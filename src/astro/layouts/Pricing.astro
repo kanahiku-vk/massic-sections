@@ -1,0 +1,37 @@
+---
+import { records, text, type SectionProps } from '../types.ts';
+import type { LayoutMode } from '../../core/catalog.ts';
+import Panel from '../primitives/Panel.astro';
+import Actions from '../primitives/Actions.astro';
+type Props = SectionProps & { mode: LayoutMode<'pricing'> };
+const { section, headingId, options, mode } = Astro.props;
+const items = mode === 'featured' ? [section] : records(section.items);
+---
+
+<Panel {section} {headingId}>
+  <div class:list={['ms-grid', mode === 'list' || mode === 'featured' ? 'ms-cols-1' : 'ms-cols-2']}>
+    {
+      items.map((item) => (
+        <article
+          class:list={[
+            'ms-card ms-stack',
+            (item.featured === true || mode === 'featured') && 'ms-emphasis',
+            mode === 'list' && 'ms-plan-row',
+          ]}
+        >
+          {mode !== 'featured' && <h3 class="ms-item-title">{text(item.name)}</h3>}
+          {item.price && <p class="ms-stat">{text(item.price)}</p>}
+          {(item.description || item.detail) && <p>{text(item.description ?? item.detail)}</p>}
+          {records(item.inclusions ?? item.points).length > 0 && (
+            <ul class="ms-checklist">
+              {records(item.inclusions ?? item.points).map((entry) => (
+                <li>{text(entry.text)}</li>
+              ))}
+            </ul>
+          )}
+          <Actions links={[item.cta_ref]} {options} />
+        </article>
+      ))
+    }
+  </div>
+</Panel>

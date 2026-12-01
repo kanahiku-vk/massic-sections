@@ -1,0 +1,1605 @@
+{
+  "schema_version": 2,
+  "page_id": "all-sections",
+  "request_status": "success",
+  "inputs": {
+    "business": {
+      "site_url": "https://example.com"
+    },
+    "page": {
+      "page_type": "service",
+      "final_url": "/all-sections"
+    }
+  },
+  "assembly": {
+    "schema_version": 2,
+    "registry_version": "1.0",
+    "meta": {
+      "title_tag": "Every Massic section",
+      "meta_description": "One instance of each Massic Web V2 registry section."
+    },
+    "sections": [
+      {
+        "instance_id": "hero-centered",
+        "registry_id": "hero.centered",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "description": "Sample description text.",
+          "primary_cta": {
+            "text": "Learn more",
+            "url": "/contact/"
+          },
+          "secondary_cta": {
+            "text": "Learn more",
+            "url": "/contact/"
+          }
+        }
+      },
+      {
+        "instance_id": "hero-split",
+        "registry_id": "hero.split",
+        "entry_version": "1.0",
+        "config": {
+          "image_position": "left"
+        },
+        "fields": {
+          "heading": "Sample heading",
+          "description": "Sample description text.",
+          "image_ref": {
+            "placeholder": true,
+            "need": "Photo of the office",
+            "alt": ""
+          },
+          "cta_ref": {
+            "text": "Learn more",
+            "url": "/contact/"
+          },
+          "primary_cta": {
+            "text": "Learn more",
+            "url": "/contact/"
+          },
+          "secondary_cta": {
+            "text": "Learn more",
+            "url": "/contact/"
+          }
+        }
+      },
+      {
+        "instance_id": "header-compact",
+        "registry_id": "header.compact",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "description": "Sample description text."
+        }
+      },
+      {
+        "instance_id": "header-editorial",
+        "registry_id": "header.editorial",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "summary": "Sample summary text.",
+          "author": "Sample author",
+          "date": "Sample date",
+          "media_ref": {
+            "url": "https://example.com/images/sample.jpg",
+            "alt": "Sample photo"
+          }
+        }
+      },
+      {
+        "instance_id": "text-rich",
+        "registry_id": "text.rich",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "body": "Sample **body** with a [link](/contact/).\n\n- First point\n- Second point"
+        }
+      },
+      {
+        "instance_id": "text-highlight",
+        "registry_id": "text.highlight",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "statement": "Sample **statement** with a [link](/contact/).\n\n- First point\n- Second point"
+        }
+      },
+      {
+        "instance_id": "split-image_text",
+        "registry_id": "split.image_text",
+        "entry_version": "1.0",
+        "config": {
+          "image_position": "left"
+        },
+        "fields": {
+          "heading": "Sample heading",
+          "description": "Sample description text.",
+          "cta_ref": {
+            "text": "Learn more",
+            "url": "/contact/"
+          },
+          "image_ref": {
+            "placeholder": true,
+            "need": "Photo of the office",
+            "alt": ""
+          }
+        }
+      },
+      {
+        "instance_id": "grid-cards",
+        "registry_id": "grid.cards",
+        "entry_version": "1.0",
+        "config": {
+          "columns": 2
+        },
+        "fields": {
+          "heading": "Sample heading",
+          "description": "Sample description text.",
+          "cta_ref": {
+            "text": "Learn more",
+            "url": "/contact/"
+          },
+          "items": [
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "link_ref": {
+                "text": "Learn more",
+                "url": "/contact/"
+              }
+            },
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "link_ref": {
+                "text": "Learn more",
+                "url": "/contact/"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "grid-image_cards",
+        "registry_id": "grid.image_cards",
+        "entry_version": "1.0",
+        "config": {
+          "columns": 2
+        },
+        "fields": {
+          "heading": "Sample heading",
+          "description": "Sample description text.",
+          "cta_ref": {
+            "text": "Learn more",
+            "url": "/contact/"
+          },
+          "items": [
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "link_ref": {
+                "text": "Learn more",
+                "url": "/contact/"
+              },
+              "image_ref": {
+                "url": "https://example.com/images/sample.jpg",
+                "alt": "Sample photo"
+              }
+            },
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "link_ref": {
+                "text": "Learn more",
+                "url": "/contact/"
+              },
+              "image_ref": {
+                "placeholder": true,
+                "need": "Photo of the office",
+                "alt": ""
+              }
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "grid-icon_cards",
+        "registry_id": "grid.icon_cards",
+        "entry_version": "1.0",
+        "config": {
+          "columns": 2
+        },
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "icon": "Sample icon"
+            },
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "icon": "Sample icon"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "list-checklist",
+        "registry_id": "list.checklist",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "description": "Sample description text.",
+          "cta_ref": {
+            "text": "Learn more",
+            "url": "/contact/"
+          },
+          "items": [
+            {
+              "text": "Sample text"
+            },
+            {
+              "text": "Sample text"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "list-detailed",
+        "registry_id": "list.detailed",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point"
+            },
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "process-steps",
+        "registry_id": "process.steps",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point"
+            },
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "data-comparison_table",
+        "registry_id": "data.comparison_table",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "columns": [
+            {
+              "label": "Sample label"
+            },
+            {
+              "label": "Sample label"
+            }
+          ],
+          "rows": [
+            {
+              "label": "Sample label",
+              "cells": [
+                {
+                  "text": "Cell 1"
+                },
+                {
+                  "text": "Cell 2"
+                }
+              ]
+            },
+            {
+              "label": "Sample label",
+              "cells": [
+                {
+                  "text": "Cell 1"
+                },
+                {
+                  "text": "Cell 2"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "data-pros_cons",
+        "registry_id": "data.pros_cons",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "pros": [
+            {
+              "text": "Sample text"
+            },
+            {
+              "text": "Sample text"
+            }
+          ],
+          "cons": [
+            {
+              "text": "Sample text"
+            },
+            {
+              "text": "Sample text"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "proof-kpi_strip",
+        "registry_id": "proof.kpi_strip",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "value": 42,
+              "label": "Sample label"
+            },
+            {
+              "value": 42,
+              "label": "Sample label"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "testimonial-featured",
+        "registry_id": "testimonial.featured",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "quote": "Sample quote text.",
+          "attribution": "Sample attribution",
+          "role": "Sample role"
+        }
+      },
+      {
+        "instance_id": "testimonial-cards",
+        "registry_id": "testimonial.cards",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "quote": "Sample quote text.",
+              "attribution": "Sample attribution",
+              "role": "Sample role"
+            },
+            {
+              "quote": "Sample quote text.",
+              "attribution": "Sample attribution",
+              "role": "Sample role"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "pricing-cards",
+        "registry_id": "pricing.cards",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "name": "Sample name",
+              "price": "Sample price",
+              "description": "Sample description text.",
+              "inclusions": [
+                {
+                  "text": "Sample text"
+                },
+                {
+                  "text": "Sample text"
+                }
+              ],
+              "cta_ref": {
+                "text": "Learn more",
+                "url": "/contact/"
+              },
+              "featured": true
+            },
+            {
+              "name": "Sample name",
+              "price": "Sample price",
+              "description": "Sample description text.",
+              "inclusions": [
+                {
+                  "text": "Sample text"
+                },
+                {
+                  "text": "Sample text"
+                }
+              ],
+              "cta_ref": {
+                "text": "Learn more",
+                "url": "/contact/"
+              },
+              "featured": true
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "interaction-accordion",
+        "registry_id": "interaction.accordion",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "question": "Sample question",
+              "answer": "Sample **answer** with a [link](/contact/).\n\n- First point\n- Second point"
+            },
+            {
+              "question": "Sample question",
+              "answer": "Sample **answer** with a [link](/contact/).\n\n- First point\n- Second point"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "media-gallery",
+        "registry_id": "media.gallery",
+        "entry_version": "1.0",
+        "config": {
+          "columns": 2
+        },
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "image_ref": {
+                "url": "https://example.com/images/sample.jpg",
+                "alt": "Sample photo"
+              },
+              "caption": "Sample caption"
+            },
+            {
+              "image_ref": {
+                "placeholder": true,
+                "need": "Photo of the office",
+                "alt": ""
+              },
+              "caption": "Sample caption"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "navigation-related_cards",
+        "registry_id": "navigation.related_cards",
+        "entry_version": "1.0",
+        "config": {
+          "columns": 2
+        },
+        "fields": {
+          "heading": "Sample heading",
+          "description": "Sample description text.",
+          "cta_ref": {
+            "text": "Learn more",
+            "url": "/contact/"
+          },
+          "items": [
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "link_ref": {
+                "text": "Learn more",
+                "url": "/contact/"
+              }
+            },
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "link_ref": {
+                "text": "Learn more",
+                "url": "/contact/"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "location-map_details",
+        "registry_id": "location.map_details",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "address": "Sample address text.",
+          "hours": "Sample hours text.",
+          "map_ref": {
+            "text": "Learn more",
+            "url": "/contact/"
+          }
+        }
+      },
+      {
+        "instance_id": "conversion-cta_band",
+        "registry_id": "conversion.cta_band",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "description": "Sample description text.",
+          "cta_ref": {
+            "text": "Learn more",
+            "url": "/contact/"
+          }
+        }
+      },
+      {
+        "instance_id": "conversion-lead_form",
+        "registry_id": "conversion.lead_form",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "description": "Sample description text.",
+          "cta_ref": {
+            "text": "Learn more",
+            "url": "/contact/"
+          },
+          "submit_label": "Sample submit label"
+        }
+      },
+      {
+        "instance_id": "hero-full_media",
+        "registry_id": "hero.full_media",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "description": "Sample description text.",
+          "media_ref": {
+            "url": "https://example.com/images/sample.jpg",
+            "alt": "Sample photo"
+          },
+          "cta_ref": {
+            "text": "Learn more",
+            "url": "/contact/"
+          }
+        }
+      },
+      {
+        "instance_id": "hero-minimal",
+        "registry_id": "hero.minimal",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "description": "Sample description text.",
+          "cta_ref": {
+            "text": "Learn more",
+            "url": "/contact/"
+          }
+        }
+      },
+      {
+        "instance_id": "hero-media_showcase",
+        "registry_id": "hero.media_showcase",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "description": "Sample description text.",
+          "media_ref": {
+            "placeholder": true,
+            "need": "Photo of the office",
+            "alt": ""
+          },
+          "cta_ref": {
+            "text": "Learn more",
+            "url": "/contact/"
+          }
+        }
+      },
+      {
+        "instance_id": "text-two_column",
+        "registry_id": "text.two_column",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "left": "Sample **left** with a [link](/contact/).\n\n- First point\n- Second point",
+          "right": "Sample **right** with a [link](/contact/).\n\n- First point\n- Second point"
+        }
+      },
+      {
+        "instance_id": "text-editorial_wide",
+        "registry_id": "text.editorial_wide",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "body": "Sample **body** with a [link](/contact/).\n\n- First point\n- Second point"
+        }
+      },
+      {
+        "instance_id": "split-video_text",
+        "registry_id": "split.video_text",
+        "entry_version": "1.0",
+        "config": {
+          "video_position": "left"
+        },
+        "fields": {
+          "heading": "Sample heading",
+          "description": "Sample description text.",
+          "cta_ref": {
+            "text": "Learn more",
+            "url": "/contact/"
+          },
+          "video_ref": {
+            "placeholder": true,
+            "need": "Short walkthrough video"
+          }
+        }
+      },
+      {
+        "instance_id": "split-text_text",
+        "registry_id": "split.text_text",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "left_heading": "Sample left heading",
+          "left": "Sample **left** with a [link](/contact/).\n\n- First point\n- Second point",
+          "right_heading": "Sample right heading",
+          "right": "Sample **right** with a [link](/contact/).\n\n- First point\n- Second point"
+        }
+      },
+      {
+        "instance_id": "split-feature_list",
+        "registry_id": "split.feature_list",
+        "entry_version": "1.0",
+        "config": {
+          "list_position": "left"
+        },
+        "fields": {
+          "heading": "Sample heading",
+          "description": "Sample description text.",
+          "cta_ref": {
+            "text": "Learn more",
+            "url": "/contact/"
+          },
+          "items": [
+            {
+              "text": "Sample text"
+            },
+            {
+              "text": "Sample text"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "grid-scrolling",
+        "registry_id": "grid.scrolling",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "link_ref": {
+                "text": "Learn more",
+                "url": "/contact/"
+              },
+              "image_ref": {
+                "url": "https://example.com/images/sample.jpg",
+                "alt": "Sample photo"
+              }
+            },
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "link_ref": {
+                "text": "Learn more",
+                "url": "/contact/"
+              },
+              "image_ref": {
+                "placeholder": true,
+                "need": "Photo of the office",
+                "alt": ""
+              }
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "grid-feature_rows",
+        "registry_id": "grid.feature_rows",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "image_ref": {
+                "url": "https://example.com/images/sample.jpg",
+                "alt": "Sample photo"
+              }
+            },
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "image_ref": {
+                "placeholder": true,
+                "need": "Photo of the office",
+                "alt": ""
+              }
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "grid-link_tiles",
+        "registry_id": "grid.link_tiles",
+        "entry_version": "1.0",
+        "config": {
+          "columns": 2
+        },
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "title": "Sample title",
+              "link_ref": {
+                "text": "Learn more",
+                "url": "/contact/"
+              }
+            },
+            {
+              "title": "Sample title",
+              "link_ref": {
+                "text": "Learn more",
+                "url": "/contact/"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "bento-features",
+        "registry_id": "bento.features",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "emphasis": true
+            },
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "emphasis": true
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "bento-media",
+        "registry_id": "bento.media",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "image_ref": {
+                "url": "https://example.com/images/sample.jpg",
+                "alt": "Sample photo"
+              },
+              "caption": "Sample caption"
+            },
+            {
+              "image_ref": {
+                "placeholder": true,
+                "need": "Photo of the office",
+                "alt": ""
+              },
+              "caption": "Sample caption"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "list-numbered",
+        "registry_id": "list.numbered",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point"
+            },
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "list-included_excluded",
+        "registry_id": "list.included_excluded",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "included": [
+            {
+              "text": "Sample text"
+            },
+            {
+              "text": "Sample text"
+            }
+          ],
+          "excluded": [
+            {
+              "text": "Sample text"
+            },
+            {
+              "text": "Sample text"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "people-profile_grid",
+        "registry_id": "people.profile_grid",
+        "entry_version": "1.0",
+        "config": {
+          "columns": 2
+        },
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "name": "Sample name",
+              "role": "Sample role",
+              "biography": "Sample **biography** with a [link](/contact/).\n\n- First point\n- Second point",
+              "photo_ref": {
+                "url": "https://example.com/images/sample.jpg",
+                "alt": "Sample photo"
+              }
+            },
+            {
+              "name": "Sample name",
+              "role": "Sample role",
+              "biography": "Sample **biography** with a [link](/contact/).\n\n- First point\n- Second point",
+              "photo_ref": {
+                "placeholder": true,
+                "need": "Photo of the office",
+                "alt": ""
+              }
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "people-featured",
+        "registry_id": "people.featured",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "name": "Sample name",
+          "role": "Sample role",
+          "biography": "Sample **biography** with a [link](/contact/).\n\n- First point\n- Second point",
+          "photo_ref": {
+            "url": "https://example.com/images/sample.jpg",
+            "alt": "Sample photo"
+          }
+        }
+      },
+      {
+        "instance_id": "people-profile_list",
+        "registry_id": "people.profile_list",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "name": "Sample name",
+              "role": "Sample role",
+              "biography": "Sample **biography** with a [link](/contact/).\n\n- First point\n- Second point"
+            },
+            {
+              "name": "Sample name",
+              "role": "Sample role",
+              "biography": "Sample **biography** with a [link](/contact/).\n\n- First point\n- Second point"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "process-vertical_timeline",
+        "registry_id": "process.vertical_timeline",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "when": "Sample when"
+            },
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "when": "Sample when"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "process-horizontal",
+        "registry_id": "process.horizontal",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point"
+            },
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "process-illustrated",
+        "registry_id": "process.illustrated",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "image_ref": {
+                "placeholder": true,
+                "need": "Photo of the office",
+                "alt": ""
+              }
+            },
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "image_ref": {
+                "url": "https://example.com/images/sample.jpg",
+                "alt": "Sample photo"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "data-specifications",
+        "registry_id": "data.specifications",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "rows": [
+            {
+              "label": "Sample label",
+              "value": "Sample value"
+            },
+            {
+              "label": "Sample label",
+              "value": "Sample value"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "data-option_cards",
+        "registry_id": "data.option_cards",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "name": "Sample name",
+              "points": [
+                {
+                  "text": "Sample text"
+                },
+                {
+                  "text": "Sample text"
+                }
+              ]
+            },
+            {
+              "name": "Sample name",
+              "points": [
+                {
+                  "text": "Sample text"
+                },
+                {
+                  "text": "Sample text"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "data-chart",
+        "registry_id": "data.chart",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "points": [
+            {
+              "label": "Sample label",
+              "value": 42
+            },
+            {
+              "label": "Sample label",
+              "value": 42
+            }
+          ],
+          "caption": "Sample caption"
+        }
+      },
+      {
+        "instance_id": "proof-credential_grid",
+        "registry_id": "proof.credential_grid",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "name": "Sample name",
+              "detail": "Sample detail text."
+            },
+            {
+              "name": "Sample name",
+              "detail": "Sample detail text."
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "proof-before_after",
+        "registry_id": "proof.before_after",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "before": "Sample **before** with a [link](/contact/).\n\n- First point\n- Second point",
+          "after": "Sample **after** with a [link](/contact/).\n\n- First point\n- Second point",
+          "caption": "Sample caption"
+        }
+      },
+      {
+        "instance_id": "proof-results_highlight",
+        "registry_id": "proof.results_highlight",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "result": "Sample result",
+          "detail": "Sample detail text."
+        }
+      },
+      {
+        "instance_id": "testimonial-carousel",
+        "registry_id": "testimonial.carousel",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "quote": "Sample quote text.",
+              "attribution": "Sample attribution",
+              "role": "Sample role"
+            },
+            {
+              "quote": "Sample quote text.",
+              "attribution": "Sample attribution",
+              "role": "Sample role"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "testimonial-case_study",
+        "registry_id": "testimonial.case_study",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "problem": "Sample **problem** with a [link](/contact/).\n\n- First point\n- Second point",
+          "solution": "Sample **solution** with a [link](/contact/).\n\n- First point\n- Second point",
+          "result": "Sample **result** with a [link](/contact/).\n\n- First point\n- Second point",
+          "attribution": "Sample attribution"
+        }
+      },
+      {
+        "instance_id": "media-video",
+        "registry_id": "media.video",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "video_ref": {
+            "placeholder": true,
+            "need": "Short walkthrough video"
+          },
+          "caption": "Sample caption"
+        }
+      },
+      {
+        "instance_id": "media-carousel",
+        "registry_id": "media.carousel",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "image_ref": {
+                "placeholder": true,
+                "need": "Photo of the office",
+                "alt": ""
+              },
+              "caption": "Sample caption"
+            },
+            {
+              "image_ref": {
+                "url": "https://example.com/images/sample.jpg",
+                "alt": "Sample photo"
+              },
+              "caption": "Sample caption"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "media-before_after",
+        "registry_id": "media.before_after",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "before_ref": {
+            "placeholder": true,
+            "need": "Photo of the office",
+            "alt": ""
+          },
+          "after_ref": {
+            "url": "https://example.com/images/sample.jpg",
+            "alt": "Sample photo"
+          },
+          "caption": "Sample caption"
+        }
+      },
+      {
+        "instance_id": "pricing-comparison",
+        "registry_id": "pricing.comparison",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "packages": [
+            {
+              "name": "Sample name",
+              "price": "Sample price"
+            },
+            {
+              "name": "Sample name",
+              "price": "Sample price"
+            }
+          ],
+          "rows": [
+            {
+              "label": "Sample label",
+              "cells": [
+                {
+                  "text": "Cell 1"
+                },
+                {
+                  "text": "Cell 2"
+                }
+              ]
+            },
+            {
+              "label": "Sample label",
+              "cells": [
+                {
+                  "text": "Cell 1"
+                },
+                {
+                  "text": "Cell 2"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "pricing-simple_list",
+        "registry_id": "pricing.simple_list",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "name": "Sample name",
+              "detail": "Sample detail text.",
+              "price": "Sample price"
+            },
+            {
+              "name": "Sample name",
+              "detail": "Sample detail text.",
+              "price": "Sample price"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "pricing-featured",
+        "registry_id": "pricing.featured",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "name": "Sample name",
+          "price": "Sample price",
+          "description": "Sample description text.",
+          "inclusions": [
+            {
+              "text": "Sample text"
+            },
+            {
+              "text": "Sample text"
+            }
+          ],
+          "cta_ref": {
+            "text": "Learn more",
+            "url": "/contact/"
+          }
+        }
+      },
+      {
+        "instance_id": "interaction-tabs",
+        "registry_id": "interaction.tabs",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "label": "Sample label",
+              "body": "Sample **body** with a [link](/contact/).\n\n- First point\n- Second point"
+            },
+            {
+              "label": "Sample label",
+              "body": "Sample **body** with a [link](/contact/).\n\n- First point\n- Second point"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "interaction-expandable",
+        "registry_id": "interaction.expandable",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "summary": "Sample summary",
+          "detail": "Sample **detail** with a [link](/contact/).\n\n- First point\n- Second point"
+        }
+      },
+      {
+        "instance_id": "navigation-category_list",
+        "registry_id": "navigation.category_list",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "categories": [
+            {
+              "name": "Sample name",
+              "links": [
+                {
+                  "title": "Sample title",
+                  "link_ref": {
+                    "text": "Learn more",
+                    "url": "/contact/"
+                  }
+                },
+                {
+                  "title": "Sample title",
+                  "link_ref": {
+                    "text": "Learn more",
+                    "url": "/contact/"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Sample name",
+              "links": [
+                {
+                  "title": "Sample title",
+                  "link_ref": {
+                    "text": "Learn more",
+                    "url": "/contact/"
+                  }
+                },
+                {
+                  "title": "Sample title",
+                  "link_ref": {
+                    "text": "Learn more",
+                    "url": "/contact/"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "navigation-filterable_grid",
+        "registry_id": "navigation.filterable_grid",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "link_ref": {
+                "text": "Learn more",
+                "url": "/contact/"
+              },
+              "category": "Sample category"
+            },
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "link_ref": {
+                "text": "Learn more",
+                "url": "/contact/"
+              },
+              "category": "Sample category"
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "navigation-featured_links",
+        "registry_id": "navigation.featured_links",
+        "entry_version": "1.0",
+        "config": {
+          "columns": 2
+        },
+        "fields": {
+          "heading": "Sample heading",
+          "description": "Sample description text.",
+          "cta_ref": {
+            "text": "Learn more",
+            "url": "/contact/"
+          },
+          "items": [
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "link_ref": {
+                "text": "Learn more",
+                "url": "/contact/"
+              }
+            },
+            {
+              "title": "Sample title",
+              "description": "Sample **description** with a [link](/contact/).\n\n- First point\n- Second point",
+              "link_ref": {
+                "text": "Learn more",
+                "url": "/contact/"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "location-cards",
+        "registry_id": "location.cards",
+        "entry_version": "1.0",
+        "config": {
+          "columns": 2
+        },
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "name": "Sample name",
+              "address": "Sample address text.",
+              "detail": "Sample detail text.",
+              "map_ref": {
+                "text": "Learn more",
+                "url": "/contact/"
+              }
+            },
+            {
+              "name": "Sample name",
+              "address": "Sample address text.",
+              "detail": "Sample detail text.",
+              "map_ref": {
+                "text": "Learn more",
+                "url": "/contact/"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "location-coverage",
+        "registry_id": "location.coverage",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "name": "Sample name",
+              "detail": "Sample detail text."
+            },
+            {
+              "name": "Sample name",
+              "detail": "Sample detail text."
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "location-contact_details",
+        "registry_id": "location.contact_details",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "address": "Sample address text.",
+          "phone": "Sample phone",
+          "hours": "Sample hours text.",
+          "directions": "Sample **directions** with a [link](/contact/).\n\n- First point\n- Second point",
+          "map_ref": {
+            "text": "Learn more",
+            "url": "/contact/"
+          }
+        }
+      },
+      {
+        "instance_id": "conversion-split_cta",
+        "registry_id": "conversion.split_cta",
+        "entry_version": "1.0",
+        "config": {
+          "image_position": "left"
+        },
+        "fields": {
+          "heading": "Sample heading",
+          "description": "Sample description text.",
+          "cta_ref": {
+            "text": "Learn more",
+            "url": "/contact/"
+          },
+          "image_ref": {
+            "placeholder": true,
+            "need": "Photo of the office",
+            "alt": ""
+          }
+        }
+      },
+      {
+        "instance_id": "conversion-booking_embed",
+        "registry_id": "conversion.booking_embed",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "description": "Sample description text.",
+          "cta_ref": {
+            "text": "Learn more",
+            "url": "/contact/"
+          },
+          "embed_ref": {
+            "text": "Learn more",
+            "url": "/contact/"
+          }
+        }
+      },
+      {
+        "instance_id": "conversion-contact_options",
+        "registry_id": "conversion.contact_options",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Sample heading",
+          "items": [
+            {
+              "label": "Sample label",
+              "detail": "Sample detail text.",
+              "cta_ref": {
+                "text": "Learn more",
+                "url": "/contact/"
+              }
+            },
+            {
+              "label": "Sample label",
+              "detail": "Sample detail text.",
+              "cta_ref": {
+                "text": "Learn more",
+                "url": "/contact/"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

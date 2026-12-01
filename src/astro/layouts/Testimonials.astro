@@ -1,0 +1,42 @@
+---
+import { records, text, type SectionProps } from '../types.ts';
+import type { LayoutMode } from '../../core/catalog.ts';
+import Panel from '../primitives/Panel.astro';
+import RichText from '../primitives/RichText.astro';
+type Props = SectionProps & { mode: LayoutMode<'testimonials'> };
+const { section, headingId, mode } = Astro.props;
+const quotes = mode === 'featured' ? [section] : records(section.items);
+---
+
+<Panel {section} {headingId}>
+  {
+    mode === 'case' ? (
+      <div class="ms-card ms-stack">
+        {[
+          ['Problem', section.problem],
+          ['Solution', section.solution],
+          ['Result', section.result],
+        ].map(([label, value]) => (
+          <div class="ms-stack">
+            <h3 class="ms-item-title">{text(label)}</h3>
+            <RichText {value} />
+          </div>
+        ))}
+        {section.attribution && <p class="ms-muted">{text(section.attribution)}</p>}
+      </div>
+    ) : (
+      <div class:list={[mode === 'featured' ? 'ms-stack' : mode === 'scroll' ? 'ms-scroll' : 'ms-grid ms-cols-2']}>
+        {quotes.map((item) => (
+          <figure class:list={['ms-card ms-stack', mode === 'featured' && 'ms-featured-quote']}>
+            <blockquote>“{text(item.quote)}”</blockquote>
+            {(item.attribution || item.role) && (
+              <figcaption class="ms-muted">
+                {[text(item.attribution), text(item.role)].filter(Boolean).join(' · ')}
+              </figcaption>
+            )}
+          </figure>
+        ))}
+      </div>
+    )
+  }
+</Panel>

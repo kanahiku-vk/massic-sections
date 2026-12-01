@@ -1,0 +1,24 @@
+---
+import { layoutColumns, records, text, type SectionProps } from '../types.ts';
+import type { LayoutMode } from '../../core/catalog.ts';
+import Panel from '../primitives/Panel.astro';
+import Media from '../primitives/Media.astro';
+type Props = SectionProps & { mode: LayoutMode<'gallery'> };
+const { section, headingId, options, mode } = Astro.props;
+const items = mode === 'video' ? [section] : records(section.items);
+---
+
+<Panel {section} {headingId}>
+  <div
+    class:list={[mode === 'scroll' ? 'ms-scroll' : mode === 'video' ? 'ms-stack' : `ms-grid ${layoutColumns(section)}`]}
+  >
+    {
+      items.map((item, index) => (
+        <figure class:list={['ms-stack', mode === 'bento' && index === 0 && 'ms-bento-span']}>
+          <Media value={item.image_ref ?? item.video_ref} resolveAsset={options?.resolveAsset} />
+          {item.caption && <figcaption class="ms-muted">{text(item.caption)}</figcaption>}
+        </figure>
+      ))
+    }
+  </div>
+</Panel>

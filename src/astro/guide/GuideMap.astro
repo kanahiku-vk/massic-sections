@@ -1,0 +1,95 @@
+---
+import type { LayoutName } from '../../core/catalog.ts';
+import type { GuideEntry } from './guide.ts';
+
+interface Props {
+  groups: { layout: LayoutName; file: string; summary: string; modes: string[]; entries: GuideEntry[] }[];
+}
+const { groups } = Astro.props;
+const reasons = [
+  ['One fix, everywhere', 'Fixing the card grid fixes every card-style section on every site at once.'],
+  ['Consistent pages', 'Sections with the same shape always look the same, instead of drifting copies.'],
+  ['Less to style', 'A new client site matches 13 shapes, not 71 separate designs.'],
+  ['New sections are quick', 'A new Massic section with an existing shape is one row in the lookup table.'],
+];
+const sends = [
+  'Which section type each block is (its registry ID)',
+  'The words: headings, paragraphs, list items, FAQs',
+  'Links, button labels and image references',
+  'Page title and description for search engines',
+  'A few layout choices: number of columns, image left or right',
+];
+const omits = [
+  'Colours or backgrounds',
+  'Fonts or text sizes',
+  'Spacing, padding or page width',
+  'Button shape or size',
+  'Anything about this site’s brand',
+];
+---
+
+<section class="ms-block msg-chapter">
+  <div class="ms-frame msg-flow">
+    <div class="ms-stack">
+      <p class="msg-kicker">Sections and layouts</p>
+      <h2 class="ms-title">71 sections, drawn by 13 layouts</h2>
+      <p class="msg-lead">
+        A <strong>section</strong> is a type of content Massic can send, like “icon cards” or “FAQ”. A
+        <strong>layout</strong> is a component that draws one page shape. Many sections share a shape, so they share a layout.
+        Think of a menu with 71 dishes served on 13 kinds of plates: every dish is served, and similar dishes share a plate.
+      </p>
+    </div>
+    <div class="msg-map">
+      {
+        groups.map((group) => (
+          <a class="msg-tile" href={'#layout-' + group.layout}>
+            <span class="msg-tile-head">
+              <strong class="msg-heading">{group.file}</strong>
+              <span class="msg-value">{group.entries.length} sections</span>
+            </span>
+            <span class="msg-small">{group.summary}</span>
+            <span class="msg-chips">
+              {group.entries.map((item) => (
+                <span class="msg-chip">{item.id}</span>
+              ))}
+            </span>
+          </a>
+        ))
+      }
+    </div>
+    <h3 class="msg-heading msg-heading-lg">Why shared layouts instead of 71 separate components?</h3>
+    <div class="msg-stats">
+      {
+        reasons.map(([title, body]) => (
+          <div class="msg-box">
+            <strong>{title}</strong>
+            <span class="msg-small">{body}</span>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<section class="ms-block msg-chapter" data-surface="subtle">
+  <div class="ms-frame msg-flow">
+    <div class="ms-stack">
+      <p class="msg-kicker">The input</p>
+      <h2 class="ms-title">What Massic sends, and what it doesn’t</h2>
+      <p class="msg-lead">
+        Massic sends content and structure only. Everything about how the page looks comes from our library and this
+        site’s style settings.
+      </p>
+    </div>
+    <div class="msg-two">
+      <div class="msg-box">
+        <h3 class="msg-heading">Massic sends</h3>
+        <ul class="msg-yes">{sends.map((item) => <li>{item}</li>)}</ul>
+      </div>
+      <div class="msg-box">
+        <h3 class="msg-heading">Massic does not send</h3>
+        <ul class="msg-no">{omits.map((item) => <li>{item}</li>)}</ul>
+      </div>
+    </div>
+  </div>
+</section>

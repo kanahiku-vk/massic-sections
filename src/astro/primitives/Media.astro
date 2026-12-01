@@ -1,0 +1,21 @@
+---
+import { object, text, webUrl, type AssetResolver } from '../types.ts';
+interface Props {
+  value?: unknown;
+  resolveAsset?: AssetResolver;
+  priority?: boolean;
+}
+const { value, resolveAsset, priority } = Astro.props;
+const media = object(value);
+const src = webUrl(resolveAsset?.(text(object(media.asset)._ref), media));
+const alt = text(media.alt);
+---
+
+{
+  src &&
+    (media._type === 'file' ? (
+      <video class="ms-media" src={src} controls preload="none" aria-label={alt || undefined} />
+    ) : (
+      <img class="ms-media" src={src} alt={alt} loading={priority ? 'eager' : 'lazy'} decoding="async" />
+    ))
+}

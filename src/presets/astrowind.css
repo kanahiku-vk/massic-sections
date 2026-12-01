@@ -1,0 +1,71 @@
+/*
+  AstroWind preset: reads the --aw-* tokens emitted by the template's brand.ts (and Tailwind's --font-* theme values).
+  It only sets --ms-preset-*, so any --ms-* the site sets wins regardless of stylesheet order.
+  Fallbacks match the AstroWind container (`max-w-container px-5 md:px-16`) for sites without layout tokens.
+*/
+:root {
+  --ms-preset-surface: var(--aw-color-bg-page);
+  --ms-preset-subtle: var(--aw-color-bg-section-grey, var(--aw-color-bg-page));
+  --ms-preset-card: var(--aw-color-bg-card, var(--aw-color-bg-page));
+  --ms-preset-text: var(--aw-color-text-default);
+  --ms-preset-heading: var(--aw-color-text-heading);
+  --ms-preset-muted: var(--aw-color-text-muted);
+  --ms-preset-accent: var(--aw-color-accent);
+  --ms-preset-border: var(--aw-color-card-border-outlined);
+  --ms-preset-shadow: var(--aw-shadow-card);
+
+  --ms-preset-action: var(--aw-color-btn-primary-bg);
+  --ms-preset-action-text: var(--aw-color-btn-primary-text);
+  --ms-preset-action-hover: var(--aw-color-btn-primary-bg-hover);
+  --ms-preset-action-text-hover: var(--aw-color-btn-primary-text-hover);
+  --ms-preset-action-border: var(--aw-color-btn-primary-border);
+  --ms-preset-action-secondary: var(--aw-color-btn-secondary-bg);
+  --ms-preset-action-secondary-text: var(--aw-color-btn-secondary-text);
+  --ms-preset-action-secondary-hover: var(--aw-color-btn-secondary-bg-hover);
+  --ms-preset-action-secondary-text-hover: var(--aw-color-btn-secondary-text-hover);
+  --ms-preset-action-secondary-border: var(--aw-color-btn-secondary-border);
+
+  --ms-preset-button-font: var(--font-sans, var(--aw-font-sans));
+  --ms-preset-button-size: var(--aw-text-button);
+  --ms-preset-button-weight: 700;
+  --ms-preset-button-tracking: var(--aw-tracking-button, 0.08em);
+  --ms-preset-button-transform: uppercase;
+  --ms-preset-button-leading: 1;
+  --ms-preset-button-padding: 1.125em 1.75em;
+  --ms-preset-button-radius: var(--aw-radius);
+
+  --ms-preset-heading-font: var(--font-heading, var(--aw-font-heading));
+  --ms-preset-heading-weight: var(--aw-weight-heading, 400);
+  --ms-preset-heading-leading: var(--aw-leading-h2);
+  --ms-preset-heading-tracking: var(--aw-tracking-heading, var(--aw-tracking-h2));
+  --ms-preset-h1-mobile: var(--aw-text-h1-mobile);
+  --ms-preset-h1-desktop: var(--aw-text-h1);
+  --ms-preset-h2-mobile: var(--aw-text-h2-mobile);
+  --ms-preset-h2-desktop: var(--aw-text-h2);
+  --ms-preset-h3-mobile: var(--aw-text-h3-mobile);
+  --ms-preset-h3-desktop: var(--aw-text-h3);
+  --ms-preset-h4-mobile: var(--aw-text-h4-mobile);
+  --ms-preset-h4-desktop: var(--aw-text-h4);
+
+  --ms-preset-body-font: var(--font-sans, var(--aw-font-sans));
+  --ms-preset-body-size-mobile: var(--aw-text-body-mobile);
+  --ms-preset-body-size: var(--aw-text-body);
+  --ms-preset-body-leading: var(--aw-leading-body);
+  --ms-preset-lead-size-mobile: var(--aw-text-body-lg-mobile);
+  --ms-preset-lead-size: var(--aw-text-body-lg);
+  --ms-preset-small-size: var(--aw-text-small);
+  --ms-preset-measure: var(--aw-reading-width, 72ch);
+
+  --ms-preset-width: var(--aw-layout-max-width, var(--max-width-container, 1440px));
+  --ms-preset-gutter-mobile: var(--aw-layout-padding-x-mobile, 1.25rem);
+  --ms-preset-gutter-desktop: var(--aw-layout-padding-x, 4rem);
+  --ms-preset-space-mobile: var(--aw-section-padding-mobile, 3.5rem);
+  --ms-preset-space-desktop: var(--aw-section-padding-desktop, 6rem);
+  --ms-preset-compact-space-mobile: var(--aw-compact-hero-padding-mobile, 2.5rem);
+  --ms-preset-compact-space-desktop: var(--aw-compact-hero-padding-desktop, 4rem);
+  --ms-preset-section-gap-mobile: var(--aw-section-gap-mobile, 2rem);
+  --ms-preset-section-gap-desktop: var(--aw-section-gap-desktop, 3rem);
+  --ms-preset-reading-width: var(--aw-reading-width, 72ch);
+
+  --ms-preset-radius: var(--aw-radius-md, var(--aw-radius));
+}

@@ -1,0 +1,176 @@
+{
+  "schema_version": 2,
+  "page_id": "sample-blog-01",
+  "request_status": "success",
+  "inputs": {
+    "business": {
+      "site_url": "https://example.com"
+    },
+    "page": {
+      "page_type": "editorial",
+      "final_url": "/resources/water-heater-guide"
+    }
+  },
+  "assembly": {
+    "schema_version": 2,
+    "registry_version": "1.0",
+    "meta": {
+      "title_tag": "Tank vs Tankless Water Heaters: A Plain Guide",
+      "meta_description": "How long tank and tankless water heaters last, what they cost to run, signs yours is failing, and how a replacement visit works. A fictional sample guide."
+    },
+    "sections": [
+      {
+        "instance_id": "hdr-1",
+        "registry_id": "header.editorial",
+        "entry_version": "1.0",
+        "config": {},
+        "fields": {
+          "heading": "Tank vs Tankless Water Heaters: Lifespan, Running Costs, and When to Replace",
+          "summary": "A water heater is easy to forget until the shower runs cold. This sample guide compares tank and tankless units, lists the signs of a failing heater, and walks through a replacement visit. Fernwood Plumbing & Heating is a fictional company used to demonstrate this package."
+        }
+      },
+      {
+        "instance_id": "short-1",
+        "registry_id": "text.rich",
+        "entry_version": "1.0",
+        "config": {},
+        "fields": {
+          "heading": "The short answer",
+          "body": "- **Tank heaters** store hot water and usually last 8 to 12 years.\n- **Tankless heaters** heat water on demand and often last 15 years or more.\n- **Replace when** the tank leaks, the water turns rusty, or repairs cost more than half a new unit."
+        }
+      },
+      {
+        "instance_id": "life-1",
+        "registry_id": "data.comparison_table",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "How long does a water heater last?",
+          "columns": [{ "label": "Type" }, { "label": "Typical lifespan" }],
+          "rows": [
+            { "label": "Tank", "cells": [{ "text": "Tank" }, { "text": "8 to 12 years" }] },
+            { "label": "Tankless", "cells": [{ "text": "Tankless" }, { "text": "15 to 20 years" }] },
+            { "label": "Heat pump", "cells": [{ "text": "Heat pump" }, { "text": "10 to 15 years" }] }
+          ]
+        }
+      },
+      {
+        "instance_id": "life-2",
+        "registry_id": "text.rich",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "body": "These ranges assume yearly flushing. Hard water shortens them. The [U.S. Department of Energy](https://www.energy.gov/energysaver/water-heating) has more detail on efficiency ratings.\n\n**An illustration:** the numbers below are invented. A household that flushes its tank every year might get 12 years from it; the same tank left alone might fail at 8."
+        }
+      },
+      {
+        "instance_id": "example-1",
+        "registry_id": "text.rich",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "A replacement visit, step by step",
+          "body": "The example below is invented for illustration.\n\n1. **Morning: the old tank comes out.** The crew shuts off water and power, drains the tank and disconnects it.\n2. **Midday: the new unit goes in.** Connections, venting and the pressure relief valve are fitted and checked.\n3. **Afternoon: hot water is back.** The crew tests for leaks, explains the settings and hauls the old tank away.\n\nMost straight swaps take half a day."
+        }
+      },
+      {
+        "instance_id": "steps-1",
+        "registry_id": "process.steps",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "How to keep a tank heater healthy",
+          "items": [
+            {
+              "title": "Flush the tank once a year",
+              "description": "Draining a few gallons clears sediment that makes the heater work harder."
+            },
+            {
+              "title": "Test the relief valve",
+              "description": "Lift the lever briefly. Water should flow and then stop when you let go."
+            },
+            {
+              "title": "Check the anode rod",
+              "description": "A worn rod lets the tank rust from inside. Replacing it can add years."
+            },
+            {
+              "title": "Set the temperature to 120°F",
+              "description": "Hot enough for most homes, and it lowers the risk of scalding."
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "warn-1",
+        "registry_id": "text.highlight",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Safety first",
+          "statement": "If you smell gas near a gas water heater, leave the house and call your gas utility from outside. Do not switch lights or appliances on or off."
+        }
+      },
+      {
+        "instance_id": "types-1",
+        "registry_id": "data.comparison_table",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Tank vs tankless vs heat pump",
+          "columns": [{ "label": "Type" }, { "label": "How it works" }, { "label": "Good fit for" }],
+          "rows": [
+            {
+              "label": "Tank",
+              "cells": [{ "text": "Tank" }, { "text": "Keeps a tank of water hot" }, { "text": "Lower upfront budget, simple swaps" }]
+            },
+            {
+              "label": "Tankless",
+              "cells": [{ "text": "Tankless" }, { "text": "Heats water as it flows" }, { "text": "Small spaces, long-term savings" }]
+            },
+            {
+              "label": "Heat pump",
+              "cells": [
+                { "text": "Heat pump" },
+                { "text": "Moves heat from the air into the water" },
+                { "text": "Garages and basements with room around the unit" }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "faq-1",
+        "registry_id": "interaction.accordion",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Frequently asked questions",
+          "items": [
+            {
+              "question": "How much does a replacement cost?",
+              "answer": "It depends on the type, size and venting. [Contact us](https://example.com/contact) for a written quote."
+            },
+            {
+              "question": "Can I switch from tank to tankless?",
+              "answer": "Usually, but gas line size and venting may need upgrades. We check both during the quote visit."
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "cta-1",
+        "registry_id": "conversion.cta_band",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Get hot water back without the guesswork",
+          "description": "Tell us the age and type of your heater and we will recommend repair or replacement. Call +1 555-555-0142. This sample page is general information only.",
+          "cta_ref": {
+            "text": "Book a visit",
+            "url": "https://example.com/contact"
+          }
+        }
+      }
+    ]
+  }
+}

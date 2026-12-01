@@ -1,0 +1,37 @@
+---
+import { richHeadingKey, sectionHeading, text, type SectionProps } from '../types.ts';
+import type { LayoutMode } from '../../core/catalog.ts';
+import Panel from '../primitives/Panel.astro';
+import RichText from '../primitives/RichText.astro';
+type Props = SectionProps & { mode: LayoutMode<'prose'> };
+const { section, headingId, headingIds, mode } = Astro.props;
+const body = section.statement ?? section.body;
+const hasColumns = mode === 'columns' || mode === 'split';
+const idForBody = !sectionHeading(section)
+  ? (key: unknown) => headingIds?.get(richHeadingKey(section._key, 'body', key))
+  : undefined;
+---
+
+<Panel {section} {headingId}>
+  {
+    hasColumns ? (
+      <div class="ms-grid ms-cols-2">
+        {[
+          ['left', section.left_heading],
+          ['right', section.right_heading],
+        ].map(([field, heading]) => (
+          <div class="ms-stack">
+            {heading && <h3 class="ms-subtitle">{text(heading)}</h3>}
+            <RichText value={section[String(field)]} />
+          </div>
+        ))}
+      </div>
+    ) : mode === 'highlight' ? (
+      <blockquote class="ms-note">
+        <RichText value={body} />
+      </blockquote>
+    ) : (
+      <RichText value={body} headingId={idForBody} />
+    )
+  }
+</Panel>

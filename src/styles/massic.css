@@ -1,0 +1,638 @@
+/*
+  @massic/sections — structure + theme contract.
+
+  - Every rule is in the `components` cascade layer: any site utility, `@layer utilities` rule or unlayered rule wins.
+  - Every visual value is a token. Resolution order: site `--ms-*` → preset `--ms-preset-*` → neutral fallback.
+    A site value always beats a preset, whatever the stylesheet order.
+  - Breakpoints match Tailwind: 40rem (sm), 48rem (md), 64rem (lg).
+*/
+@layer theme, base, components, utilities;
+
+@layer components {
+  .ms-block {
+    /* Colour */
+    --_ms-surface: var(--ms-surface, var(--ms-preset-surface, Canvas));
+    --_ms-subtle: var(--ms-subtle, var(--ms-preset-subtle, color-mix(in srgb, CanvasText 4%, Canvas)));
+    --_ms-card: var(--ms-card, var(--ms-preset-card, var(--_ms-surface)));
+    --_ms-text: var(--ms-text, var(--ms-preset-text, CanvasText));
+    --_ms-heading: var(--ms-heading, var(--ms-preset-heading, var(--_ms-text)));
+    --_ms-muted: var(--ms-muted, var(--ms-preset-muted, color-mix(in srgb, var(--_ms-text) 72%, transparent)));
+    --_ms-accent: var(--ms-accent, var(--ms-preset-accent, LinkText));
+    --_ms-border: var(--ms-border, var(--ms-preset-border, color-mix(in srgb, var(--_ms-text) 18%, transparent)));
+    --_ms-shadow: var(--ms-shadow, var(--ms-preset-shadow, none));
+    --_ms-overlay: var(--ms-overlay, var(--ms-preset-overlay, rgb(0 0 0 / 72%)));
+    --_ms-overlay-text: var(--ms-overlay-text, var(--ms-preset-overlay-text, white));
+
+    /* Actions */
+    --_ms-action: var(--ms-action, var(--ms-preset-action, var(--_ms-accent)));
+    --_ms-action-text: var(--ms-action-text, var(--ms-preset-action-text, Canvas));
+    --_ms-action-hover: var(--ms-action-hover, var(--ms-preset-action-hover, var(--_ms-action)));
+    --_ms-action-text-hover: var(--ms-action-text-hover, var(--ms-preset-action-text-hover, var(--_ms-action-text)));
+    --_ms-action-border: var(--ms-action-border, var(--ms-preset-action-border, transparent));
+    --_ms-action-secondary: var(--ms-action-secondary, var(--ms-preset-action-secondary, transparent));
+    --_ms-action-secondary-text: var(
+      --ms-action-secondary-text,
+      var(--ms-preset-action-secondary-text, var(--_ms-action))
+    );
+    --_ms-action-secondary-hover: var(
+      --ms-action-secondary-hover,
+      var(--ms-preset-action-secondary-hover, var(--_ms-subtle))
+    );
+    --_ms-action-secondary-text-hover: var(
+      --ms-action-secondary-text-hover,
+      var(--ms-preset-action-secondary-text-hover, var(--_ms-action-secondary-text))
+    );
+    --_ms-action-secondary-border: var(
+      --ms-action-secondary-border,
+      var(--ms-preset-action-secondary-border, currentColor)
+    );
+
+    /* Button shape */
+    --_ms-button-font: var(--ms-button-font, var(--ms-preset-button-font, inherit));
+    --_ms-button-size: var(--ms-button-size, var(--ms-preset-button-size, 1rem));
+    --_ms-button-weight: var(--ms-button-weight, var(--ms-preset-button-weight, 650));
+    --_ms-button-tracking: var(--ms-button-tracking, var(--ms-preset-button-tracking, normal));
+    --_ms-button-transform: var(--ms-button-transform, var(--ms-preset-button-transform, none));
+    --_ms-button-leading: var(--ms-button-leading, var(--ms-preset-button-leading, 1.2));
+    --_ms-button-padding: var(--ms-button-padding, var(--ms-preset-button-padding, 0.75em 1.25em));
+    --_ms-button-radius: var(--ms-button-radius, var(--ms-preset-button-radius, var(--_ms-radius)));
+    --_ms-button-min-height: var(--ms-button-min-height, var(--ms-preset-button-min-height, auto));
+
+    /* Headings */
+    --_ms-heading-font: var(--ms-heading-font, var(--ms-preset-heading-font, var(--_ms-body-font)));
+    --_ms-heading-weight: var(--ms-heading-weight, var(--ms-preset-heading-weight, 650));
+    --_ms-heading-leading: var(--ms-heading-leading, var(--ms-preset-heading-leading, 1.2));
+    --_ms-heading-tracking: var(--ms-heading-tracking, var(--ms-preset-heading-tracking, normal));
+    --_ms-heading-transform: var(--ms-heading-transform, var(--ms-preset-heading-transform, none));
+    --_ms-heading-measure: var(--ms-heading-measure, var(--ms-preset-heading-measure, none));
+    --_ms-h1-m: var(--ms-h1-mobile, var(--ms-preset-h1-mobile, 2.5rem));
+    --_ms-h1-d: var(--ms-h1-desktop, var(--ms-preset-h1-desktop, 3.5rem));
+    --_ms-h2-m: var(--ms-h2-mobile, var(--ms-preset-h2-mobile, 1.65rem));
+    --_ms-h2-d: var(--ms-h2-desktop, var(--ms-preset-h2-desktop, 2.25rem));
+    --_ms-h3-m: var(--ms-h3-mobile, var(--ms-preset-h3-mobile, 1.2rem));
+    --_ms-h3-d: var(--ms-h3-desktop, var(--ms-preset-h3-desktop, 1.4rem));
+    --_ms-h4-m: var(--ms-h4-mobile, var(--ms-preset-h4-mobile, 1.05rem));
+    --_ms-h4-d: var(--ms-h4-desktop, var(--ms-preset-h4-desktop, 1.15rem));
+
+    /* Body */
+    --_ms-body-font: var(--ms-body-font, var(--ms-preset-body-font, system-ui, sans-serif));
+    --_ms-body-m: var(--ms-body-size-mobile, var(--ms-preset-body-size-mobile, 1rem));
+    --_ms-body-d: var(--ms-body-size, var(--ms-preset-body-size, var(--_ms-body-m)));
+    --_ms-body-leading: var(--ms-body-leading, var(--ms-preset-body-leading, 1.6));
+    --_ms-lead-m: var(--ms-lead-size-mobile, var(--ms-preset-lead-size-mobile, 1.125rem));
+    --_ms-lead-d: var(--ms-lead-size, var(--ms-preset-lead-size, 1.25rem));
+    --_ms-small: var(--ms-small-size, var(--ms-preset-small-size, 0.875rem));
+    --_ms-measure: var(--ms-measure, var(--ms-preset-measure, 72ch));
+    --_ms-prose-gap: var(--ms-prose-gap, var(--ms-preset-prose-gap, 0.8em));
+
+    /* Layout */
+    --_ms-width: var(--ms-width, var(--ms-preset-width, 75rem));
+    --_ms-gutter-m: var(--ms-gutter-mobile, var(--ms-preset-gutter-mobile, 1.25rem));
+    --_ms-gutter-d: var(--ms-gutter-desktop, var(--ms-preset-gutter-desktop, 2rem));
+    --_ms-space-m: var(--ms-space-mobile, var(--ms-preset-space-mobile, 3rem));
+    --_ms-space-d: var(--ms-space-desktop, var(--ms-preset-space-desktop, 5rem));
+    --_ms-compact-m: var(--ms-compact-space-mobile, var(--ms-preset-compact-space-mobile, 2rem));
+    --_ms-compact-d: var(--ms-compact-space-desktop, var(--ms-preset-compact-space-desktop, 3rem));
+    --_ms-section-gap-m: var(--ms-section-gap-mobile, var(--ms-preset-section-gap-mobile, 1.75rem));
+    --_ms-section-gap-d: var(--ms-section-gap-desktop, var(--ms-preset-section-gap-desktop, 2.5rem));
+    --_ms-heading-gap: var(--ms-heading-gap, var(--ms-preset-heading-gap, 0.75rem));
+    --_ms-gap: var(--ms-gap, var(--ms-preset-gap, 1rem));
+    --_ms-grid-gap: var(--ms-grid-gap, var(--ms-preset-grid-gap, 1.5rem));
+    --_ms-actions-space: var(--ms-actions-space, var(--ms-preset-actions-space, 0.5rem));
+    --_ms-reading-width: var(--ms-reading-width, var(--ms-preset-reading-width, 48rem));
+
+    /* Shapes and media */
+    --_ms-radius: var(--ms-radius, var(--ms-preset-radius, 0.5rem));
+    --_ms-card-padding: var(--ms-card-padding, var(--ms-preset-card-padding, 1.5rem));
+    --_ms-band-padding: var(--ms-band-padding, var(--ms-preset-band-padding, 2.5rem));
+    --_ms-cell-padding: var(--ms-cell-padding, var(--ms-preset-cell-padding, 0.6em 0.85em));
+    --_ms-carousel-width: var(--ms-carousel-width, var(--ms-preset-carousel-width, 17rem));
+    --_ms-media-max-height: var(--ms-media-max-height, var(--ms-preset-media-max-height, 32rem));
+    --_ms-hero-media-height: var(--ms-hero-media-height, var(--ms-preset-hero-media-height, 22rem));
+    --_ms-embed-height: var(--ms-embed-height, var(--ms-preset-embed-height, 20rem));
+    --_ms-anchor-offset: var(--ms-anchor-offset, var(--ms-preset-anchor-offset, 7rem));
+
+    /* Articles */
+    --_ms-article-spacing: var(--ms-article-spacing, var(--ms-preset-article-spacing, 1.5rem));
+    --_ms-article-gap: var(--ms-article-gap, var(--ms-preset-article-gap, var(--_ms-gap)));
+
+    /* Current breakpoint values */
+    --_ms-h1: var(--_ms-h1-m);
+    --_ms-h2: var(--_ms-h2-m);
+    --_ms-h3: var(--_ms-h3-m);
+    --_ms-h4: var(--_ms-h4-m);
+    --_ms-body: var(--_ms-body-m);
+    --_ms-lead: var(--_ms-lead-m);
+    --_ms-gutter: var(--_ms-gutter-m);
+    --_ms-space: var(--_ms-space-m);
+    --_ms-compact: var(--_ms-compact-m);
+    --_ms-panel-gap: var(--_ms-section-gap-m);
+
+    min-width: 0;
+    padding-block: var(--_ms-space);
+    background: var(--_ms-surface);
+    color: var(--_ms-text);
+    font-family: var(--_ms-body-font);
+    font-size: var(--_ms-body);
+    line-height: var(--_ms-body-leading);
+  }
+
+  /* Reset with zero specificity so every rule below wins. */
+  :where(.ms-block) :where(h1, h2, h3, h4, p, figure, blockquote, dl, dd, ul, ol) {
+    margin: 0;
+    overflow-wrap: break-word;
+  }
+
+  .ms-block[data-surface='subtle'] {
+    background: var(--_ms-subtle);
+  }
+  .ms-block[data-surface='base'] + .ms-block[data-surface='base'] {
+    padding-block-start: 0;
+  }
+  .ms-block.ms-lead:is([data-massic-section='massic_header_compact'], [data-massic-section='massic_hero_minimal']) {
+    --_ms-space: var(--_ms-compact);
+  }
+  .ms-block.ms-article-block {
+    --_ms-panel-gap: var(--_ms-article-gap);
+    padding-block: var(--_ms-article-spacing);
+    background: transparent;
+  }
+
+  /* Width system: frame = site container, inner = section width. */
+  .ms-frame {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: var(--_ms-width);
+    padding-inline: var(--_ms-gutter);
+    margin-inline: auto;
+  }
+  .ms-block.ms-article-block > .ms-frame {
+    max-width: none;
+    padding-inline: 0;
+  }
+  .ms-inner {
+    min-width: 0;
+  }
+  .ms-block[data-ms-width='reading'] > .ms-frame > .ms-inner {
+    max-width: var(--_ms-reading-width);
+  }
+  .ms-block[data-ms-width='full'] > .ms-frame {
+    max-width: none !important;
+  }
+  .ms-block[data-ms-align='center'] > .ms-frame > .ms-inner {
+    margin-inline: auto;
+  }
+
+  /* Line length: text never runs wider than the measure, whatever the section width. */
+  .ms-block :is(p, li, blockquote, dd, figcaption, summary) {
+    max-width: var(--_ms-measure);
+  }
+  .ms-title,
+  .ms-subtitle {
+    max-width: var(--_ms-heading-measure);
+  }
+  .ms-centered,
+  .ms-block[data-ms-align='center'] .ms-panel-head {
+    text-align: center;
+  }
+  :is(.ms-centered, .ms-block[data-ms-align='center'] .ms-panel-head)
+    :is(p, li, blockquote, dd, figcaption, .ms-title) {
+    margin-inline: auto;
+  }
+  .ms-lines {
+    white-space: pre-line;
+  }
+  .ms-muted {
+    color: var(--_ms-muted);
+  }
+
+  /* Stacks and grids */
+  .ms-stack {
+    display: grid;
+    align-content: start;
+    gap: var(--_ms-gap);
+    min-width: 0;
+  }
+  .ms-panel {
+    gap: var(--_ms-panel-gap);
+  }
+  .ms-panel-head {
+    display: grid;
+    gap: var(--_ms-heading-gap);
+    min-width: 0;
+  }
+  .ms-grid,
+  .ms-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--_ms-grid-gap);
+  }
+  .ms-split {
+    align-items: center;
+  }
+
+  /* Type */
+  .ms-title,
+  .ms-subtitle,
+  .ms-item-title,
+  .ms-stat,
+  .ms-prose :is(h2, h3, h4) {
+    color: var(--_ms-heading);
+    font-family: var(--_ms-heading-font);
+    font-weight: var(--_ms-heading-weight);
+    line-height: var(--_ms-heading-leading);
+    letter-spacing: var(--_ms-heading-tracking);
+  }
+  .ms-title,
+  .ms-subtitle,
+  .ms-prose :is(h2, h3) {
+    text-transform: var(--_ms-heading-transform);
+  }
+  .ms-title,
+  .ms-prose h2 {
+    font-size: var(--_ms-h2);
+    scroll-margin-top: var(--_ms-anchor-offset);
+  }
+  h1.ms-title {
+    font-size: var(--_ms-h1);
+  }
+  .ms-subtitle,
+  .ms-prose h3 {
+    font-size: var(--_ms-h3);
+    scroll-margin-top: var(--_ms-anchor-offset);
+  }
+  .ms-item-title,
+  .ms-prose h4 {
+    font-size: var(--_ms-h4);
+  }
+  .ms-lede,
+  .ms-featured-quote {
+    font-size: var(--_ms-lead);
+  }
+  .ms-small {
+    font-size: var(--_ms-small);
+  }
+
+  .ms-prose > * + * {
+    margin-block-start: var(--_ms-prose-gap);
+  }
+  .ms-prose :is(ul, ol) {
+    padding-inline-start: 1.4em;
+  }
+  .ms-prose ul {
+    list-style: disc;
+  }
+  .ms-prose ol {
+    list-style: decimal;
+  }
+  .ms-prose blockquote {
+    border-inline-start: 0.2em solid var(--_ms-accent);
+    padding-inline-start: var(--_ms-gap);
+  }
+  .ms-prose a,
+  .ms-link {
+    color: var(--_ms-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+  .ms-prose code {
+    border-radius: var(--_ms-radius);
+    background: var(--_ms-subtle);
+    padding-inline: 0.25em;
+  }
+
+  /* Actions. `.ms-action` is structural and stays on site button classes; `.ms-button*` is the default look. */
+  .ms-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--_ms-gap) * 0.75);
+  }
+  .ms-stack > .ms-actions {
+    margin-block-start: var(--_ms-actions-space);
+  }
+  .ms-centered .ms-actions {
+    justify-content: center;
+  }
+  .ms-action {
+    flex: none;
+    justify-self: start;
+    width: auto;
+    max-width: 100%;
+  }
+  .ms-button,
+  .ms-button-secondary,
+  .ms-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    min-height: var(--_ms-button-min-height);
+    padding: var(--_ms-button-padding);
+    border: 1px solid var(--_ms-action-border);
+    border-radius: var(--_ms-button-radius);
+    font-family: var(--_ms-button-font);
+    font-size: var(--_ms-button-size);
+    font-weight: var(--_ms-button-weight);
+    line-height: var(--_ms-button-leading);
+    letter-spacing: var(--_ms-button-tracking);
+    text-align: center;
+    text-decoration: none;
+    text-transform: var(--_ms-button-transform);
+    cursor: pointer;
+    transition:
+      background-color 0.15s,
+      color 0.15s,
+      border-color 0.15s;
+  }
+  .ms-button,
+  .ms-chip:is([aria-pressed='true'], [aria-selected='true']) {
+    background: var(--_ms-action);
+    color: var(--_ms-action-text);
+  }
+  .ms-button:hover {
+    background: var(--_ms-action-hover);
+    color: var(--_ms-action-text-hover);
+  }
+  .ms-button-secondary {
+    border-color: var(--_ms-action-secondary-border);
+    background: var(--_ms-action-secondary);
+    color: var(--_ms-action-secondary-text);
+  }
+  .ms-button-secondary:hover {
+    background: var(--_ms-action-secondary-hover);
+    color: var(--_ms-action-secondary-text-hover);
+  }
+  .ms-chip {
+    border-color: var(--_ms-border);
+    background: transparent;
+    color: var(--_ms-text);
+  }
+  .ms-block :focus-visible {
+    outline: 0.15em solid var(--_ms-accent);
+    outline-offset: 0.2em;
+  }
+  .ms-block [hidden] {
+    display: none !important;
+  }
+
+  /* Cards: equal height, actions pinned to the bottom edge. */
+  .ms-card,
+  .ms-note,
+  .ms-band {
+    box-sizing: border-box;
+    min-width: 0;
+    height: 100%;
+    padding: var(--_ms-card-padding);
+    border: 1px solid var(--_ms-border);
+    border-radius: var(--_ms-radius);
+    background: var(--_ms-card);
+    box-shadow: var(--_ms-shadow);
+  }
+  .ms-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--_ms-gap);
+  }
+  .ms-card > .ms-stack {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .ms-card > .ms-actions:last-child,
+  .ms-card > .ms-stack > .ms-actions:last-child {
+    margin-block-start: auto;
+    padding-block-start: var(--_ms-actions-space);
+  }
+  .ms-emphasis,
+  .ms-note {
+    background: var(--_ms-subtle);
+  }
+  .ms-note {
+    border-inline-start: 0.25em solid var(--_ms-accent);
+  }
+  .ms-band {
+    padding: var(--_ms-band-padding);
+    background: var(--_ms-subtle);
+  }
+  .ms-icon {
+    color: var(--_ms-accent);
+    font-size: var(--_ms-h3);
+  }
+
+  /* Media */
+  .ms-media {
+    display: block;
+    width: 100%;
+    max-height: var(--_ms-media-max-height);
+    object-fit: contain;
+    border-radius: var(--_ms-radius);
+  }
+  .ms-card > .ms-media {
+    object-fit: cover;
+  }
+  .ms-hero .ms-media {
+    margin-inline: auto;
+  }
+  .ms-hero-copy {
+    min-width: 0;
+  }
+  .ms-overlay {
+    display: grid;
+    align-items: end;
+    overflow: hidden;
+    border-radius: var(--_ms-radius);
+  }
+  .ms-overlay > * {
+    grid-area: 1 / 1;
+  }
+  .ms-overlay .ms-media {
+    max-height: none;
+    min-height: var(--_ms-hero-media-height);
+    object-fit: cover;
+  }
+  .ms-overlay .ms-hero-copy {
+    z-index: 1;
+    padding: var(--_ms-band-padding);
+    background: var(--_ms-overlay);
+    color: var(--_ms-overlay-text);
+  }
+  .ms-overlay :is(.ms-title, .ms-muted) {
+    color: inherit;
+  }
+  .ms-scroll {
+    display: grid;
+    grid-auto-columns: min(var(--_ms-carousel-width), 82%);
+    grid-auto-flow: column;
+    gap: var(--_ms-grid-gap);
+    overflow-x: auto;
+    padding-block-end: 0.5rem;
+    scroll-snap-type: x mandatory;
+  }
+  .ms-scroll > * {
+    scroll-snap-align: start;
+  }
+  .ms-embed {
+    width: 100%;
+    min-height: var(--_ms-embed-height);
+    border: 0;
+    border-radius: var(--_ms-radius);
+  }
+
+  /* Lists */
+  .ms-list,
+  .ms-checklist {
+    display: grid;
+    gap: var(--_ms-gap);
+    padding-inline-start: 0;
+    list-style: none;
+  }
+  .ms-list {
+    gap: var(--_ms-grid-gap);
+  }
+  .ms-list > li.ms-stack {
+    gap: calc(var(--_ms-gap) / 2);
+  }
+  .ms-checklist li {
+    display: list-item;
+    margin-inline-start: 1.35em;
+  }
+  .ms-checklist li::marker {
+    content: '✓  ';
+    color: var(--_ms-accent);
+  }
+  .ms-checklist-minus li::marker {
+    content: '−  ';
+  }
+  .ms-numbered {
+    padding-inline-start: 1.6em;
+    list-style: decimal;
+  }
+  .ms-numbered > li {
+    display: list-item;
+    padding-inline: 0.25em;
+  }
+  .ms-numbered > li::marker {
+    color: var(--_ms-accent);
+    font-weight: 650;
+  }
+  .ms-timeline {
+    margin-inline-start: 0.25em;
+    padding-block: 0.75em;
+    border-inline-start: 1px solid var(--_ms-border);
+  }
+
+  /* Tables */
+  .ms-table-scroll {
+    overflow-x: auto;
+  }
+  .ms-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .ms-table :is(td, th) {
+    padding: var(--_ms-cell-padding);
+    border-block-end: 1px solid var(--_ms-border);
+    text-align: start;
+    vertical-align: top;
+  }
+  .ms-table thead {
+    background: var(--_ms-subtle);
+  }
+  .ms-table-price {
+    display: block;
+    font-weight: normal;
+  }
+
+  /* Metrics, quotes, disclosures */
+  .ms-stat {
+    font-size: var(--_ms-h2);
+    font-variant-numeric: tabular-nums;
+  }
+  .ms-stat-card {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    text-align: center;
+  }
+  .ms-chart-label {
+    display: flex;
+    gap: var(--_ms-gap);
+    justify-content: space-between;
+  }
+  .ms-meter {
+    width: 100%;
+    accent-color: var(--_ms-accent);
+  }
+  .ms-disclosures details {
+    padding-block: var(--_ms-gap);
+    border-block-start: 1px solid var(--_ms-border);
+  }
+  .ms-disclosures details:last-child {
+    border-block-end: 1px solid var(--_ms-border);
+  }
+  .ms-disclosures summary {
+    color: var(--_ms-heading);
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .ms-disclosures .ms-prose {
+    margin-block-start: calc(var(--_ms-gap) / 2);
+  }
+
+  @media (min-width: 40rem) {
+    .ms-cols-2,
+    .ms-cols-3,
+    .ms-cols-4,
+    .ms-card-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ms-card-row {
+      display: grid;
+      align-items: center;
+    }
+    .ms-card-row > :only-child {
+      grid-column: 1 / -1;
+    }
+    .ms-bento-span {
+      grid-column: span 2;
+    }
+    .ms-plan-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .ms-block {
+      --_ms-h1: var(--_ms-h1-d);
+      --_ms-h2: var(--_ms-h2-d);
+      --_ms-h3: var(--_ms-h3-d);
+      --_ms-h4: var(--_ms-h4-d);
+      --_ms-body: var(--_ms-body-d);
+      --_ms-lead: var(--_ms-lead-d);
+      --_ms-gutter: var(--_ms-gutter-d);
+      --_ms-space: var(--_ms-space-d);
+      --_ms-compact: var(--_ms-compact-d);
+      --_ms-panel-gap: var(--_ms-section-gap-d);
+    }
+    .ms-block.ms-article-block {
+      --_ms-panel-gap: var(--_ms-article-gap);
+    }
+    .ms-split {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: calc(var(--_ms-grid-gap) * 2);
+    }
+    .ms-order-last {
+      order: 2;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .ms-cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .ms-cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+}

@@ -1,0 +1,42 @@
+---
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
+import MassicSections from './MassicSections.astro';
+import { isMassicSection } from '../core/catalog.ts';
+import { collectHeadings, headingIdMap } from '../core/headings.ts';
+import type { RenderOptions, Section } from './types.ts';
+
+interface Props {
+  /** A Sanity array that mixes Massic sections with the host's own blocks, in document order. */
+  blocks: readonly unknown[];
+  /** Renders each run of consecutive host blocks. Receives `blocks` and `headingIds`. */
+  fallback?: AstroComponentFactory;
+  options?: RenderOptions;
+  article?: boolean;
+  headingIds?: ReadonlyMap<string, string>;
+}
+
+const { blocks, fallback: Fallback, options, article, headingIds: supplied } = Astro.props;
+const headingIds = supplied ?? headingIdMap(collectHeadings(blocks));
+type Run = { massic: true; sections: Section[]; offset: number } | { massic: false; blocks: unknown[] };
+const runs: Run[] = [];
+let count = 0;
+for (const block of blocks) {
+  const last = runs.at(-1);
+  if (isMassicSection(block)) {
+    if (last?.massic) last.sections.push(block);
+    else runs.push({ massic: true, sections: [block], offset: count });
+    count++;
+  } else if (last && !last.massic) last.blocks.push(block);
+  else runs.push({ massic: false, blocks: [block] });
+}
+---
+
+{
+  runs.map((run) =>
+    run.massic ? (
+      <MassicSections sections={run.sections} {options} {article} {headingIds} offset={run.offset} />
+    ) : (
+      Fallback && <Fallback blocks={run.blocks} {headingIds} />
+    )
+  )
+}

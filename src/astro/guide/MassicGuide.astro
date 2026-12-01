@@ -1,0 +1,56 @@
+---
+// Visual explainer for the library: how sections map to layouts, what Massic sends, where the look comes
+// from, and every registry section drawn live from fixtures/all-sections.json. Render inside the host page layout.
+import '../../styles/guide.css';
+import type { RenderOptions } from '../types.ts';
+import { buildExample, buildGuide } from './guide.ts';
+import GuideIntro from './GuideIntro.astro';
+import GuideMap from './GuideMap.astro';
+import GuideTheme from './GuideTheme.astro';
+import GuideCheck from './GuideCheck.astro';
+import GuideLayout from './GuideLayout.astro';
+
+interface Props {
+  options?: RenderOptions;
+}
+const { options } = Astro.props;
+const { entries, groups } = buildGuide();
+const example = buildExample();
+---
+
+<div class="ms-guide">
+  <GuideIntro {example} {options} totals={{ sections: entries.length, layouts: groups.length }} />
+  <GuideMap {groups} />
+  <GuideTheme />
+  <GuideCheck />
+
+  <section class="ms-block msg-chapter">
+    <div class="ms-frame msg-flow">
+      <div class="ms-stack">
+        <p class="msg-kicker">Live examples</p>
+        <h2 class="ms-title">Every section, drawn by the real library</h2>
+        <p class="msg-lead">
+          Grouped by the layout component that draws them. The text is sample copy and photo areas stay empty because
+          the sample file has no images. Space above and below each example is reduced so the page is easier to scan.
+        </p>
+      </div>
+      <div class="msg-toolbar">
+        <label class="msg-toggle">
+          <input type="checkbox" id="msg-outline" />
+          Show content edges (dotted: page container · dashed: section width · solid: buttons)
+        </label>
+      </div>
+      <nav class="msg-chips" aria-label="Jump to a layout">
+        {
+          groups.map((group) => (
+            <a class="msg-chip" href={'#layout-' + group.layout}>
+              {group.file}
+            </a>
+          ))
+        }
+      </nav>
+    </div>
+  </section>
+
+  {groups.map((group) => <GuideLayout {group} {options} />)}
+</div>

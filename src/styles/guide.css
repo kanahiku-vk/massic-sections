@@ -1,0 +1,255 @@
+/* Massic guide page only (astro/guide). Reads the resolved section tokens, so it follows the site. */
+@layer theme, base, components, utilities;
+
+@layer components {
+  .ms-guide .ms-block {
+    --msg-line: var(--_ms-border);
+    --msg-code-bg: color-mix(in srgb, var(--_ms-text) 92%, transparent);
+    --msg-code-text: var(--_ms-surface);
+  }
+  .msg-checks {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0;
+    list-style: none;
+  }
+  .msg-checks li {
+    max-width: none;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--msg-line);
+    border-radius: var(--_ms-radius);
+    background: var(--_ms-card);
+  }
+  .msg-checks li[data-ok='false'] {
+    border-inline-start: 4px solid var(--_ms-accent);
+    font-weight: 650;
+  }
+  .ms-guide .ms-block.msg-chapter {
+    --_ms-space-d: 4.5rem;
+  }
+  .ms-guide .ms-block.msg-strip {
+    padding-block: 0.75rem;
+    border-block: 1px solid var(--msg-line);
+    background: var(--_ms-subtle);
+    scroll-margin-top: var(--_ms-anchor-offset);
+  }
+  .msg-flow {
+    display: grid;
+    gap: 2rem;
+    min-width: 0;
+  }
+  .msg-kicker {
+    color: var(--_ms-accent);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .msg-heading {
+    margin: 0;
+    color: var(--_ms-heading);
+    font-family: var(--_ms-heading-font);
+    font-size: 1.2rem;
+    font-weight: var(--_ms-heading-weight);
+    line-height: 1.2;
+  }
+  .msg-heading-lg {
+    font-size: 1.6rem;
+  }
+  .msg-lead {
+    max-width: 62ch;
+    font-size: var(--_ms-lead);
+  }
+  .msg-stats,
+  .msg-steps,
+  .msg-map,
+  .msg-two,
+  .msg-tokens {
+    display: grid;
+    gap: 1rem;
+  }
+  .msg-stat {
+    padding: 1.25rem;
+    border: 1px solid var(--msg-line);
+    border-radius: var(--_ms-radius);
+    background: var(--_ms-card);
+  }
+  .msg-stat strong {
+    display: block;
+    color: var(--_ms-heading);
+    font-family: var(--_ms-heading-font);
+    font-size: 2.5rem;
+    line-height: 1;
+  }
+  .msg-step,
+  .msg-tile,
+  .msg-box {
+    display: grid;
+    align-content: start;
+    gap: 0.6rem;
+    min-width: 0;
+    padding: 1.25rem;
+    border: 1px solid var(--msg-line);
+    border-radius: var(--_ms-radius);
+    background: var(--_ms-card);
+  }
+  .msg-step-number {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--_ms-action);
+    color: var(--_ms-action-text);
+    font-weight: 700;
+  }
+  .msg-tile {
+    color: inherit;
+    text-decoration: none;
+  }
+  .msg-tile:hover {
+    border-color: var(--_ms-accent);
+  }
+  .msg-tile-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    align-items: baseline;
+  }
+  .msg-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .msg-chip {
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--msg-line);
+    border-radius: 999px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.75rem;
+  }
+  .msg-chip-accent {
+    border-color: var(--_ms-accent);
+    color: var(--_ms-accent);
+  }
+  .msg-code {
+    max-height: 22rem;
+    margin: 0;
+    overflow: auto;
+    padding: 1rem;
+    border-radius: var(--_ms-radius);
+    background: var(--msg-code-bg);
+    color: var(--msg-code-text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .msg-small {
+    font-size: 0.85rem;
+  }
+  .msg-yes li::marker {
+    content: '✓  ';
+    color: var(--_ms-accent);
+  }
+  .msg-no li::marker {
+    content: '✕  ';
+  }
+  .msg-yes,
+  .msg-no {
+    display: grid;
+    gap: 0.4rem;
+    padding-inline-start: 1.4em;
+    list-style: disc;
+  }
+  .msg-steps {
+    padding: 0;
+    list-style: none;
+  }
+  .msg-swatch {
+    width: 100%;
+    height: 3rem;
+    border: 1px solid var(--msg-line);
+    border-radius: var(--_ms-radius);
+  }
+  .msg-bar {
+    height: 0.6rem;
+    border-radius: 999px;
+    background: var(--_ms-accent);
+  }
+  .msg-value {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.75rem;
+    opacity: 0.75;
+  }
+
+  /* Live previews: one labelled strip per section, the section itself rendered full width below it. */
+  .msg-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    align-items: center;
+  }
+  .msg-toggle {
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: center;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .msg-group-head {
+    border-block-start: 4px solid var(--_ms-accent);
+  }
+  .msg-label {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .msg-label details {
+    flex-basis: 100%;
+  }
+  .msg-label summary {
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .msg-preview .ms-block {
+    --_ms-space-d: 3rem;
+    --_ms-space-m: 2rem;
+  }
+  .ms-guide:has(#msg-outline:checked) .msg-preview .ms-frame {
+    outline: 1px dotted color-mix(in srgb, currentColor 45%, transparent);
+    outline-offset: -1px;
+  }
+  .ms-guide:has(#msg-outline:checked) .msg-preview .ms-inner {
+    outline: 2px dashed var(--_ms-accent);
+  }
+  .ms-guide:has(#msg-outline:checked) .msg-preview .ms-action {
+    outline: 3px solid var(--_ms-heading);
+    outline-offset: 2px;
+  }
+
+  @media (min-width: 40rem) {
+    .msg-stats,
+    .msg-steps,
+    .msg-two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .msg-map,
+    .msg-tokens {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 64rem) {
+    .msg-stats {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .msg-map,
+    .msg-tokens {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+}

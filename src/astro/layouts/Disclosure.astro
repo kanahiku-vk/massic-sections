@@ -1,0 +1,94 @@
+---
+import { records, text, type SectionProps } from '../types.ts';
+import type { LayoutMode } from '../../core/catalog.ts';
+import Panel from '../primitives/Panel.astro';
+import RichText from '../primitives/RichText.astro';
+type Props = SectionProps & { mode: LayoutMode<'disclosure'> };
+const { section, headingId, mode } = Astro.props;
+const items = mode === 'expand' ? [{ question: section.summary, answer: section.detail }] : records(section.items);
+const base = 'ms-' + section._key;
+---
+
+<Panel {section} {headingId}>
+  {
+    mode === 'tabs' ? (
+      <div class="ms-stack" data-ms-tabs>
+        <div class="ms-actions" role="tablist" aria-label={text(section.heading) || 'Topics'} hidden>
+          {items.map((item, index) => (
+            <button
+              type="button"
+              class="ms-chip"
+              role="tab"
+              id={base + '-tab-' + index}
+              aria-controls={base + '-panel-' + index}
+              aria-selected={index === 0 ? 'true' : 'false'}
+              tabindex={index === 0 ? 0 : -1}
+            >
+              {text(item.label)}
+            </button>
+          ))}
+        </div>
+        {items.map((item, index) => (
+          <div class="ms-card ms-stack" id={base + '-panel-' + index} data-ms-tab-panel>
+            <h3 class="ms-item-title" data-ms-tab-title>
+              {text(item.label)}
+            </h3>
+            <RichText value={item.body} />
+          </div>
+        ))}
+      </div>
+    ) : (
+      <div class="ms-disclosures">
+        {items.map((item) => (
+          <details>
+            <summary>{text(item.question)}</summary>
+            <RichText value={item.answer} />
+          </details>
+        ))}
+      </div>
+    )
+  }
+</Panel>
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-ms-tabs]')) {
+    const tablist = root.querySelector<HTMLElement>('[role=tablist]');
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-ms-tab-panel]')];
+    if (!tablist || !tabs.length || tabs.length !== panels.length) continue;
+    function select(index: number) {
+      tabs.forEach((tab, position) => {
+        tab.setAttribute('aria-selected', String(index === position));
+        tab.tabIndex = index === position ? 0 : -1;
+        panels[position].hidden = index !== position;
+      });
+    }
+    panels.forEach((panel, index) => {
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('aria-labelledby', tabs[index].id);
+      panel.tabIndex = 0;
+      const title = panel.querySelector<HTMLElement>('[data-ms-tab-title]');
+      if (title) title.hidden = true;
+    });
+    tablist.hidden = false;
+    select(0);
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => select(index));
+      tab.addEventListener('keydown', (event) => {
+        const next =
+          event.key === 'ArrowRight'
+            ? (index + 1) % tabs.length
+            : event.key === 'ArrowLeft'
+              ? (index + tabs.length - 1) % tabs.length
+              : event.key === 'Home'
+                ? 0
+                : event.key === 'End'
+                  ? tabs.length - 1
+                  : undefined;
+        if (next === undefined) return;
+        event.preventDefault();
+        select(next);
+        tabs[next].focus();
+      });
+    });
+  }
+</script>

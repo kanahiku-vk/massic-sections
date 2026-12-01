@@ -1,0 +1,109 @@
+---
+import { object, records, safeHref, text, webUrl, type SectionProps } from '../types.ts';
+import type { LayoutMode } from '../../core/catalog.ts';
+import Panel from '../primitives/Panel.astro';
+import Actions from '../primitives/Actions.astro';
+import Link from '../primitives/Link.astro';
+import RichText from '../primitives/RichText.astro';
+type Props = SectionProps & { mode: LayoutMode<'contact'> };
+const { section, headingId, options, mode } = Astro.props;
+const Form = options?.formComponent;
+const destination = section.embed_ref ?? section.map_ref;
+const href = webUrl(object(destination).href);
+const url = href ? new URL(href) : undefined;
+const provider =
+  url && options?.embedProviders && Object.hasOwn(options.embedProviders, url.hostname)
+    ? options.embedProviders[url.hostname]
+    : undefined;
+const embed = (mode === 'map' || mode === 'booking') && url ? webUrl(provider?.(url)) : undefined;
+const fallback = section.cta_ref ?? options?.formFallback;
+---
+
+<div class:list={[mode === 'cta' && 'ms-band ms-centered']}>
+  <Panel {section} {headingId} description>
+    {
+      (mode === 'location' || mode === 'map') && (
+        <div class:list={['ms-grid', embed && 'ms-cols-2']}>
+          <div class="ms-stack">
+            <dl class="ms-stack">
+              {[
+                ['Address', section.address],
+                ['Phone', section.phone],
+                ['Hours', section.hours],
+              ]
+                .filter(([, value]) => text(value))
+                .map(([label, value]) => (
+                  <div>
+                    <dt class="ms-item-title">{text(label)}</dt>
+                    <dd class="ms-lines">{text(value)}</dd>
+                  </div>
+                ))}
+            </dl>
+            <RichText value={section.directions} />
+            {safeHref(object(destination).href) && <Link value={destination} label="Open map" {options} />}
+          </div>
+          {embed && (
+            <iframe
+              src={embed}
+              title="Location map"
+              class="ms-embed"
+              loading="lazy"
+              sandbox="allow-scripts allow-same-origin"
+              referrerpolicy="no-referrer"
+            />
+          )}
+        </div>
+      )
+    }
+    {mode === 'cta' && <Actions links={[section.cta_ref]} {options} />}
+    {
+      mode === 'booking' && (
+        <div class="ms-stack">
+          {embed && (
+            <iframe
+              src={embed}
+              title="Booking"
+              class="ms-embed"
+              loading="lazy"
+              sandbox="allow-scripts allow-same-origin allow-forms"
+              referrerpolicy="no-referrer"
+            />
+          )}
+          <Actions links={[destination]} label={text(object(destination).label) || 'Open booking'} {options} />
+        </div>
+      )
+    }
+    {mode === 'form' && (Form ? <Form section={section} /> : <Actions links={[fallback]} {options} />)}
+    {
+      mode === 'categories' && (
+        <div class="ms-grid ms-cols-2">
+          {records(section.categories).map((category) => (
+            <div class="ms-card ms-stack">
+              <h3 class="ms-item-title">{text(category.name)}</h3>
+              <ul class="ms-list">
+                {records(category.links).map((link) => (
+                  <li>
+                    <Link value={link.link_ref} label={text(link.title)} {options} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )
+    }
+    {
+      mode === 'options' && (
+        <div class="ms-grid ms-cols-2">
+          {records(section.items).map((item) => (
+            <div class="ms-card ms-stack">
+              <h3 class="ms-item-title">{text(item.label)}</h3>
+              <p>{text(item.detail)}</p>
+              <Link value={item.cta_ref} {options} />
+            </div>
+          ))}
+        </div>
+      )
+    }
+  </Panel>
+</div>

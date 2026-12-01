@@ -1,0 +1,131 @@
+{
+  "schema_version": 2,
+  "page_id": "sample-loc-01",
+  "request_status": "success",
+  "inputs": {
+    "business": {
+      "site_url": "https://example.com"
+    },
+    "page": {
+      "page_type": "location",
+      "final_url": "/locations/downtown-office"
+    }
+  },
+  "assembly": {
+    "schema_version": 2,
+    "registry_version": "1.0",
+    "meta": {
+      "title_tag": "Downtown Office | Fernwood Plumbing & Heating",
+      "meta_description": "Fernwood Plumbing & Heating's downtown office handles plumbing and heating calls across the city center. A fictional sample page. Contact us."
+    },
+    "sections": [
+      {
+        "instance_id": "hero-1",
+        "registry_id": "hero.minimal",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Fernwood Downtown Office: Plumbing and Heating",
+          "description": "Fernwood Plumbing & Heating is a fictional company. Its downtown office at 45 Example Avenue dispatches crews to apartments, shops and offices across the city center.",
+          "cta_ref": {
+            "text": "Contact us",
+            "url": "https://example.com/contact"
+          }
+        }
+      },
+      {
+        "instance_id": "loc-1",
+        "registry_id": "location.contact_details",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Downtown office details",
+          "address": "45 Example Avenue, 2nd Floor, Riverside, OR 97001",
+          "phone": "+1 555-555-0142 (main line). Email: hello@example.com",
+          "directions": "Visitor parking is behind the building, off Second Street. Call ahead if you need to drop off parts. Main shop: 120 Sample Street, Suite 4."
+        }
+      },
+      {
+        "instance_id": "text-1",
+        "registry_id": "text.rich",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "How the downtown office fits our team",
+          "body": "Our main shop holds the trucks and parts. The downtown office is a small dispatch base, so crews working in tall buildings and tight streets can reach you faster."
+        }
+      },
+      {
+        "instance_id": "list-1",
+        "registry_id": "list.detailed",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Services for downtown buildings",
+          "items": [
+            {
+              "title": "Leak Repair",
+              "description": "Fast response for leaks that can reach the unit below. [Learn more](https://example.com/services/leak-repair)"
+            },
+            {
+              "title": "Drain Cleaning",
+              "description": "Shared and private drains in apartment and office buildings. [Learn more](https://example.com/services/drain-cleaning)"
+            },
+            {
+              "title": "Water Heaters",
+              "description": "Compact and tankless units for small utility closets. [Learn more](https://example.com/services/water-heaters)"
+            },
+            {
+              "title": "Commercial Restrooms",
+              "description": "[Fixture Installation](https://example.com/services/fixtures) and [Remodel Plumbing](https://example.com/services/remodel-plumbing) for shops and offices."
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "text-2",
+        "registry_id": "text.two_column",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Who we work with and how we schedule",
+          "left": "We work with tenants, property managers and small business owners. For multi-unit buildings we coordinate access and water shut-offs with building management.",
+          "right": "Book online or by phone. We give a two-hour arrival window and text when the crew is on the way."
+        }
+      },
+      {
+        "instance_id": "text-3",
+        "registry_id": "text.highlight",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "What we don't do",
+          "statement": "We are clear about scope. We do not work on gas mains, fire sprinkler systems or the public sewer. For those we can refer you to a licensed specialist."
+        }
+      },
+      {
+        "instance_id": "text-4",
+        "registry_id": "text.rich",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "body": "Looking for another office? See all [Fernwood locations](https://example.com/locations), or browse our [service areas](https://example.com/service-areas)."
+        }
+      },
+      {
+        "instance_id": "cta-1",
+        "registry_id": "conversion.cta_band",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Talk to the downtown team",
+          "description": "Tell us about the problem and the building, and we will find a slot. You can also email hello@example.com.",
+          "cta_ref": {
+            "text": "Contact us",
+            "url": "https://example.com/contact"
+          }
+        }
+      }
+    ]
+  }
+}

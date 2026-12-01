@@ -1,0 +1,31 @@
+---
+import siteOptions from 'virtual:massic/options';
+import MassicSection from './MassicSection.astro';
+import { collectHeadings, headingIdMap } from '../core/headings.ts';
+import type { RenderOptions, Section } from './types.ts';
+
+interface Props {
+  sections: Section[];
+  options?: RenderOptions;
+  article?: boolean;
+  headingIds?: ReadonlyMap<string, string>;
+  /** Index of the first section in the whole body, so surfaces keep alternating across host blocks. */
+  offset?: number;
+}
+const { sections, options = siteOptions, article, headingIds: supplied, offset = 0 } = Astro.props;
+const headingIds = supplied ?? headingIdMap(collectHeadings(sections));
+const alternate = (options.surfaces ?? 'alternate') === 'alternate';
+---
+
+{
+  sections.map((section, index) => (
+    <MassicSection
+      {section}
+      {options}
+      {article}
+      {headingIds}
+      headingId={headingIds.get(section._key)}
+      surface={alternate && (offset + index) % 2 === 1 ? 'subtle' : 'base'}
+    />
+  ))
+}

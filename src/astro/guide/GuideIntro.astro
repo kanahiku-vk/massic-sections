@@ -1,0 +1,100 @@
+---
+import MassicSection from '../MassicSection.astro';
+import type { RenderOptions } from '../types.ts';
+import type { GuideEntry } from './guide.ts';
+import { fileFor } from './guide.ts';
+
+interface Props {
+  example: GuideEntry;
+  options?: RenderOptions;
+  totals: { sections: number; layouts: number };
+}
+const { example, options, totals } = Astro.props;
+const file = fileFor(example.layout);
+const stats = [
+  [totals.sections, 'section types Massic can send'],
+  [totals.layouts, 'layout components that draw them'],
+  [7, 'small building blocks inside every layout'],
+  [0, 'style settings in what Massic sends'],
+];
+const steps = [
+  {
+    title: 'Massic sends the content',
+    body: 'Words, links and images, labelled with a section type. No colours, fonts or spacing.',
+    code: example.input,
+  },
+  {
+    title: 'The lookup table picks a layout',
+    body: `"${example.id}" is a heading with a grid of cards, so the catalog points it at ${file} in "${example.mode}" mode.`,
+    code: `// core/catalog.ts — one row per section type (${totals.sections} rows)\n${example.lookup}`,
+  },
+  {
+    title: 'The layout component draws it',
+    body: `${file} lays out the heading, the cards and the button, using the shared building blocks.`,
+    code: `<MassicSection section={section} />\n\n→ astro/layouts/${file}  (mode: ${example.mode})\n   → Panel   heading + intro\n   → Card    each card\n   → Actions buttons (site button class or .ms-button)`,
+  },
+  {
+    title: "The site's style fills it in",
+    body: 'The layout only uses --ms-* settings. A preset maps them to the template tokens; the site can override any of them.',
+    code: `// astro.config.ts\nmassic({ preset: 'astrowind' })\n\n/* optional, the site's own CSS wins over the preset */\n:root {\n  --ms-heading-weight: 300;\n  --ms-reading-width: 760px;\n}`,
+  },
+];
+---
+
+<section class="ms-block msg-chapter">
+  <div class="ms-frame msg-flow">
+    <div class="ms-stack">
+      <p class="msg-kicker">Massic sections guide</p>
+      <h1 class="ms-title">How a Massic page gets built</h1>
+      <p class="msg-lead">
+        Massic writes the content. Our section library decides how it looks, using this site's own style. Every example
+        on this page is drawn live by the real library, not a screenshot.
+      </p>
+    </div>
+    <div class="msg-stats">
+      {
+        stats.map(([value, label]) => (
+          <div class="msg-stat">
+            <strong>{value}</strong>
+            <span>{label}</span>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<section class="ms-block msg-chapter" data-surface="subtle">
+  <div class="ms-frame msg-flow">
+    <div class="ms-stack">
+      <p class="msg-kicker">One section, start to finish</p>
+      <h2 class="ms-title">The journey of a section</h2>
+      <p class="msg-lead">A section from a sample service-area page, followed through the four steps.</p>
+    </div>
+    <ol class="msg-steps">
+      {
+        steps.map((step, index) => (
+          <li class="msg-step">
+            <span class="msg-step-number">{index + 1}</span>
+            <h3 class="msg-heading">{step.title}</h3>
+            <p>{step.body}</p>
+            <pre class="msg-code" set:text={step.code} />
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<div class="ms-block msg-strip">
+  <div class="ms-frame msg-label">
+    <strong>Result</strong>
+    <span class="msg-chips">
+      <span class="msg-chip">{example.id}</span>
+      <span class="msg-chip msg-chip-accent">{file} · {example.mode}</span>
+    </span>
+  </div>
+</div>
+<div class="msg-preview">
+  <MassicSection section={example.section} {options} surface="base" />
+</div>

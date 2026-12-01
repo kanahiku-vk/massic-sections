@@ -1,0 +1,60 @@
+---
+import MassicSection from '../MassicSection.astro';
+import type { RenderOptions } from '../types.ts';
+import type { LayoutName } from '../../core/catalog.ts';
+import type { GuideEntry } from './guide.ts';
+
+interface Props {
+  group: { layout: LayoutName; file: string; summary: string; modes: string[]; entries: GuideEntry[] };
+  options?: RenderOptions;
+}
+const { group, options } = Astro.props;
+---
+
+<section class="ms-block msg-chapter msg-group-head" id={'layout-' + group.layout}>
+  <div class="ms-frame ms-stack">
+    <p class="msg-kicker">Layout component · astro/layouts/{group.file}</p>
+    <h2 class="ms-title">{group.file}</h2>
+    <p class="msg-lead">{group.summary}</p>
+    <p class="msg-small">
+      Draws <strong>{group.entries.length}</strong> section types. Modes are the variations inside this one component:
+    </p>
+    <span class="msg-chips">
+      {group.modes.map((mode) => <span class="msg-chip msg-chip-accent">{mode}</span>)}
+    </span>
+  </div>
+</section>
+
+{
+  group.entries.map((item) => (
+    <>
+      <div class="ms-block msg-strip" id={item.anchor}>
+        <div class="ms-frame msg-label">
+          <strong>{item.title}</strong>
+          <span class="msg-chips">
+            <span class="msg-chip">{item.id}</span>
+            <span class="msg-chip msg-chip-accent">
+              {group.file} · {item.mode}
+            </span>
+          </span>
+          <details>
+            <summary>Show the code: what Massic sends and the lookup row</summary>
+            <div class="msg-two">
+              <pre class="msg-code" set:text={item.input} />
+              <div class="ms-stack">
+                <pre class="msg-code" set:text={`// core/catalog.ts\n${item.lookup}`} />
+                <p class="msg-small">
+                  Fields: {item.fields.join(', ')}
+                  {item.config.length > 0 && <> · Layout choices: {item.config.join(', ')}</>}
+                </p>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+      <div class="msg-preview">
+        <MassicSection section={item.section} {options} surface="base" />
+      </div>
+    </>
+  ))
+}

@@ -1,0 +1,40 @@
+---
+import { text, type Data, type RenderOptions } from '../types.ts';
+import Actions from './Actions.astro';
+import Link from './Link.astro';
+import Media from './Media.astro';
+import RichText from './RichText.astro';
+interface Props {
+  item: Data;
+  options?: RenderOptions;
+  mode?: string;
+}
+const { item, options, mode } = Astro.props;
+const title = text(item.title ?? item.name ?? item.label);
+const picture = item.image_ref ?? item.photo_ref;
+---
+
+<article class:list={['ms-card', mode === 'rows' && 'ms-card-row', item.emphasis === true && 'ms-emphasis']}>
+  {picture && <Media value={picture} resolveAsset={options?.resolveAsset} />}
+  <div class="ms-stack">
+    {
+      item.icon && (
+        <span class="ms-icon" aria-hidden="true">
+          {text(item.icon)}
+        </span>
+      )
+    }
+    {
+      title && (
+        <h3 class="ms-item-title">
+          <Link value={item.link_ref ?? item.map_ref} label={title} {options} />
+        </h3>
+      )
+    }
+    {item.role && <p class="ms-muted">{text(item.role)}</p>}
+    {item.address && <p class="ms-lines">{text(item.address)}</p>}
+    {item.detail && <p>{text(item.detail)}</p>}
+    <RichText value={item.description ?? item.biography} />
+    <Actions links={[item.cta_ref]} {options} />
+  </div>
+</article>

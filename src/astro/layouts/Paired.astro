@@ -1,0 +1,53 @@
+---
+import { records, text, type SectionProps } from '../types.ts';
+import type { LayoutMode } from '../../core/catalog.ts';
+import Panel from '../primitives/Panel.astro';
+import RichText from '../primitives/RichText.astro';
+import Media from '../primitives/Media.astro';
+type Props = SectionProps & { mode: LayoutMode<'paired'> };
+const { section, headingId, options, mode } = Astro.props;
+const pairs =
+  mode === 'included'
+    ? [
+        ['Included', 'included'],
+        ['Excluded', 'excluded'],
+      ]
+    : mode === 'pros'
+      ? [
+          ['Pros', 'pros'],
+          ['Cons', 'cons'],
+        ]
+      : mode === 'media'
+        ? [
+            ['Before', 'before_ref'],
+            ['After', 'after_ref'],
+          ]
+        : [
+            ['Before', 'before'],
+            ['After', 'after'],
+          ];
+---
+
+<Panel {section} {headingId}>
+  <div class="ms-grid ms-cols-2">
+    {
+      pairs.map(([label, field]) => (
+        <div class="ms-card ms-stack">
+          <h3 class="ms-item-title">{label}</h3>
+          {mode === 'included' || mode === 'pros' ? (
+            <ul class:list={['ms-checklist', (field === 'excluded' || field === 'cons') && 'ms-checklist-minus']}>
+              {records(section[field]).map((item) => (
+                <li>{text(item.text)}</li>
+              ))}
+            </ul>
+          ) : mode === 'media' ? (
+            <Media value={section[field]} resolveAsset={options?.resolveAsset} />
+          ) : (
+            <RichText value={section[field]} />
+          )}
+        </div>
+      ))
+    }
+  </div>
+  {section.caption && <p class="ms-muted">{text(section.caption)}</p>}
+</Panel>

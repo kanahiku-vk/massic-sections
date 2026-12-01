@@ -1,0 +1,102 @@
+---
+// Token readout: the value each section actually uses, and where it came from (site, preset or library default).
+type Token = [name: string, label: string];
+const colours: Token[] = [
+  ['surface', 'Page background'],
+  ['subtle', 'Alternate section background'],
+  ['card', 'Card background'],
+  ['heading', 'Headings'],
+  ['text', 'Body text'],
+  ['accent', 'Links and accents'],
+  ['action', 'Button fill'],
+  ['action-text', 'Button text'],
+  ['border', 'Lines and borders'],
+];
+const sizes: [name: string, label: string, resolved: string][] = [
+  ['width', 'Maximum page width', 'width'],
+  ['gutter-desktop', 'Side padding (desktop)', 'gutter-d'],
+  ['gutter-mobile', 'Side padding (mobile)', 'gutter-m'],
+  ['space-desktop', 'Space above and below a section', 'space-d'],
+  ['section-gap-desktop', 'Space between heading and content', 'section-gap-d'],
+  ['reading-width', 'Reading column width', 'reading-width'],
+  ['measure', 'Longest text line', 'measure'],
+  ['radius', 'Corner rounding', 'radius'],
+];
+const fonts: [name: string, label: string, size: string][] = [
+  ['heading-font', 'Heading font', 'h2-d'],
+  ['body-font', 'Body font', 'body-d'],
+];
+---
+
+<div class="ms-block" data-msg-probe hidden></div>
+<section class="ms-block msg-chapter">
+  <div class="ms-frame msg-flow">
+    <div class="ms-stack">
+      <p class="msg-kicker">The look</p>
+      <h2 class="ms-title">Where this site’s look comes from</h2>
+      <p class="msg-lead">
+        Layouts never contain colours or sizes. They read <code>--ms-*</code> settings. A site sets them itself, or a preset
+        fills them from the template’s tokens; anything left unset falls back to a plain library default.
+      </p>
+    </div>
+    <h3 class="msg-heading msg-heading-lg">Colours</h3>
+    <div class="msg-tokens">
+      {
+        colours.map(([name, label]) => (
+          <div class="msg-box">
+            <span class="msg-swatch" style={`background: var(--_ms-${name})`} />
+            <strong>{label}</strong>
+            <span class="msg-value" data-msg-token={name} data-msg-resolved={name} />
+          </div>
+        ))
+      }
+    </div>
+    <h3 class="msg-heading msg-heading-lg">Spacing and width</h3>
+    <div class="msg-tokens">
+      {
+        sizes.map(([name, label, resolved]) => (
+          <div class="msg-box">
+            <span class="msg-bar" style={`width: min(100%, var(--_ms-${resolved}))`} />
+            <strong>{label}</strong>
+            <span class="msg-value" data-msg-token={name} data-msg-resolved={resolved} />
+          </div>
+        ))
+      }
+    </div>
+    <h3 class="msg-heading msg-heading-lg">Type</h3>
+    <div class="msg-two">
+      {
+        fonts.map(([name, label, size]) => (
+          <div class="msg-box">
+            <span style={`font-family: var(--_ms-${name}); font-size: var(--_ms-${size}); line-height: 1.2`}>
+              Aa Bb Cc 123
+            </span>
+            <strong>{label}</strong>
+            <span class="msg-value" data-msg-token={name} data-msg-resolved={name} />
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+<script>
+  const probe = document.querySelector<HTMLElement>('[data-msg-probe]');
+  const root = getComputedStyle(document.documentElement);
+  const resolved = probe ? getComputedStyle(probe) : root;
+  for (const element of document.querySelectorAll<HTMLElement>('[data-msg-token]')) {
+    const name = element.dataset.msgToken ?? '';
+    const value = resolved.getPropertyValue(`--_ms-${element.dataset.msgResolved}`).trim();
+    const source = root.getPropertyValue(`--ms-${name}`).trim()
+      ? 'site'
+      : root.getPropertyValue(`--ms-preset-${name}`).trim()
+        ? 'preset'
+        : 'library default';
+    const shown = name.endsWith('-font')
+      ? value
+          .split(',')[0]
+          .replace(/["']/g, '')
+          .replace(/-[0-9a-f]{8,}$/, '')
+      : value;
+    element.textContent = `--ms-${name}: ${shown || '—'} (${source})`;
+  }
+</script>

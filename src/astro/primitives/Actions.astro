@@ -1,0 +1,23 @@
+---
+import { object, safeHref, text, type RenderOptions } from '../types.ts';
+import Link from './Link.astro';
+interface Props {
+  /** Link objects (`{ href, label }`). The first is primary, the rest secondary. */
+  links: unknown[];
+  options?: RenderOptions;
+  /** Label for a link object without its own label. */
+  label?: string;
+}
+const { links, options, label } = Astro.props;
+const valid = links.filter((link) => safeHref(object(link).href) && (label || text(object(link).label)));
+---
+
+{
+  valid.length > 0 && (
+    <div class="ms-actions">
+      {valid.map((link, index) => (
+        <Link value={link} {label} variant={index === 0 ? 'primary' : 'secondary'} {options} />
+      ))}
+    </div>
+  )
+}

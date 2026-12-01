@@ -1,0 +1,8 @@
+---
+description: Rules for the @massic/sections package
+alwaysApply: true
+---
+
+Follow AGENTS.md. Before finishing a change run `npm test`, `npm run check:css` and `npm run build`.
+Never hardcode a colour, font or size in `src/`; add an `--ms-*` token (README table) instead.
+Library CSS stays inside `@layer components`. Breaking token, class, prop or schema changes need a major version.

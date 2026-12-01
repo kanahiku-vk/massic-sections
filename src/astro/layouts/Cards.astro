@@ -1,0 +1,72 @@
+---
+import { layoutColumns, records, text, type SectionProps } from '../types.ts';
+import type { LayoutMode } from '../../core/catalog.ts';
+import Panel from '../primitives/Panel.astro';
+import Actions from '../primitives/Actions.astro';
+import Link from '../primitives/Link.astro';
+import Card from '../primitives/Card.astro';
+type Props = SectionProps & { mode?: LayoutMode<'cards'> };
+const { section, options, headingId, mode = 'grid' } = Astro.props;
+const items = section._type === 'massic_people_featured' ? [section] : records(section.items);
+const categories = [...new Set(items.map((item) => text(item.category)).filter(Boolean))];
+---
+
+<Panel {section} {headingId} description>
+  <div data-ms-filter={mode === 'filter' ? '' : undefined}>
+    {
+      mode === 'filter' && categories.length > 0 && (
+        <div class="ms-actions" data-ms-filters hidden>
+          <button type="button" class="ms-chip" data-value="" aria-pressed="true">
+            All categories
+          </button>
+          {categories.map((category) => (
+            <button type="button" class="ms-chip" data-value={category} aria-pressed="false">
+              {category}
+            </button>
+          ))}
+        </div>
+      )
+    }
+    <div
+      class:list={[
+        mode === 'scroll' ? 'ms-scroll' : 'ms-grid',
+        mode === 'rows' ? 'ms-cols-1' : layoutColumns(section),
+        mode === 'bento' && 'ms-bento',
+      ]}
+    >
+      {
+        items.map((item) => (
+          <div
+            class:list={[item.emphasis === true && 'ms-bento-span']}
+            data-ms-category={mode === 'filter' ? text(item.category) : undefined}
+          >
+            {mode === 'links' ? (
+              <article class="ms-card">
+                <Link value={item.link_ref} label={text(item.title)} {options} />
+              </article>
+            ) : (
+              <Card {item} {options} {mode} />
+            )}
+          </div>
+        ))
+      }
+    </div>
+  </div>
+  <Actions links={[section.cta_ref]} {options} />
+</Panel>
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-ms-filter]')) {
+    const filter = root.querySelector<HTMLElement>('[data-ms-filters]');
+    if (!filter) continue;
+    filter.hidden = false;
+    filter.addEventListener('click', (event) => {
+      if (!(event.target instanceof HTMLButtonElement)) return;
+      const { value } = event.target.dataset;
+      for (const button of filter.querySelectorAll('button'))
+        button.setAttribute('aria-pressed', String(button === event.target));
+      for (const item of root.querySelectorAll<HTMLElement>('[data-ms-category]')) {
+        item.hidden = Boolean(value && item.dataset.msCategory !== value);
+      }
+    });
+  }
+</script>

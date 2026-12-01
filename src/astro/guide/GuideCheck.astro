@@ -1,0 +1,104 @@
+---
+// Live setup check: what `massic doctor` cannot see without a browser.
+const required = [
+  'surface',
+  'text',
+  'heading',
+  'accent',
+  'action',
+  'action-text',
+  'heading-font',
+  'body-font',
+  'h1-desktop',
+  'h2-desktop',
+  'width',
+  'gutter-mobile',
+  'gutter-desktop',
+  'space-desktop',
+];
+---
+
+<section class="ms-block msg-chapter" data-surface="subtle">
+  <div class="ms-frame msg-flow">
+    <div class="ms-stack">
+      <p class="msg-kicker">Setup check</p>
+      <h2 class="ms-title">Is this site connected properly?</h2>
+      <p class="msg-lead">
+        Checked in this browser, at this window width. Resize the window and reload to check mobile. Run
+        <code>npx massic doctor</code> for the file checks.
+      </p>
+    </div>
+    <ul class="msg-checks" data-msg-checks data-required={required.join(' ')}>
+      <li>Running checks…</li>
+    </ul>
+  </div>
+</section>
+<script>
+  type Result = [ok: boolean, text: string];
+  const list = document.querySelector<HTMLElement>('[data-msg-checks]');
+  const root = getComputedStyle(document.documentElement);
+  const results: Result[] = [];
+
+  const unset = (list?.dataset.required ?? '')
+    .split(' ')
+    .filter(
+      (name) => !root.getPropertyValue(`--ms-${name}`).trim() && !root.getPropertyValue(`--ms-preset-${name}`).trim()
+    );
+  results.push(
+    unset.length
+      ? [false, `Not connected to the site (library default in use): ${unset.map((name) => `--ms-${name}`).join(', ')}`]
+      : [true, 'Every required setting is connected to the site or the preset.']
+  );
+
+  const contentLeft = (element: Element) => {
+    let left = Infinity;
+    for (const node of element.querySelectorAll('a, img, svg, button, span, p')) {
+      const box = node.getBoundingClientRect();
+      if (box.width > 0 && box.height > 0) left = Math.min(left, box.left);
+    }
+    return left;
+  };
+  const header = document.querySelector('header');
+  const inner = document.querySelector('.msg-preview .ms-block[data-ms-width="content"] .ms-inner');
+  if (header && inner) {
+    const gap = Math.round(inner.getBoundingClientRect().left - contentLeft(header));
+    results.push(
+      Math.abs(gap) <= 2
+        ? [true, 'Section content lines up with the header content.']
+        : [
+            false,
+            `Section content starts ${Math.abs(gap)}px ${gap > 0 ? 'right' : 'left'} of the header content. Check --ms-width and --ms-gutter-*.`,
+          ]
+    );
+  }
+
+  const wide = [...document.querySelectorAll<HTMLElement>('.msg-preview .ms-action')].filter((button) => {
+    const frame = button.closest('.ms-inner')?.getBoundingClientRect().width ?? Infinity;
+    const width = button.getBoundingClientRect().width;
+    return width > 320 && width > frame * 0.6;
+  });
+  results.push(
+    wide.length
+      ? [false, `${wide.length} buttons are wider than 60% of their section. A site rule is overriding .ms-action.`]
+      : [true, 'Buttons size to their label.']
+  );
+
+  const siteButton = document.querySelector('.msg-preview .ms-action:not(.ms-button):not(.ms-button-secondary)');
+  results.push([
+    true,
+    siteButton
+      ? `Buttons use the site’s own class: “${siteButton.className.replace('ms-action', '').trim()}”.`
+      : 'Buttons use the library look (.ms-button) themed by tokens.',
+  ]);
+
+  if (list) {
+    list.replaceChildren(
+      ...results.map(([ok, text]) => {
+        const item = document.createElement('li');
+        item.dataset.ok = String(ok);
+        item.textContent = `${ok ? '✓' : '⚠'} ${text}`;
+        return item;
+      })
+    );
+  }
+</script>

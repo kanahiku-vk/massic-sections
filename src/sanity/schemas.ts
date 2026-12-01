@@ -1,0 +1,258 @@
+import { catalog, isHeader, sectionIds, sectionType, type Field, type Fields } from '../core/catalog.ts';
+import { defaultDocuments } from '../core/config.ts';
+import { pagePath, safeHref } from '../core/links.ts';
+
+// Sanity accepts schema objects directly. Keeping these definitions declarative lets
+// the site and its separately installed Studio share one folder without importing `sanity`.
+export type Rule = {
+  required(): Rule;
+  min(size: number): Rule;
+  max(size: number): Rule;
+  warning(message?: string): Rule;
+  custom(validate: (value: unknown) => true | string): Rule;
+};
+export type FieldDefinition = {
+  name: string;
+  type: string;
+  title?: string;
+  validation?: (rule: Rule) => Rule;
+  [property: string]: unknown;
+};
+const defineField = <T extends FieldDefinition>(field: T) => field;
+const defineArrayMember = <T extends { type: string }>(member: T) => member;
+const defineType = <T extends { name: string; type: 'object' | 'document' }>(schema: T) => schema;
+
+const label = (name: string) =>
+  name
+    .replace(/_ref$/, '')
+    .replaceAll('_', ' ')
+    .replace(/^./, (c) => c.toUpperCase());
+
+const richBlock = defineArrayMember({
+  type: 'block',
+  styles: [
+    { title: 'Paragraph', value: 'normal' },
+    { title: 'Heading 2', value: 'h2' },
+    { title: 'Heading 3', value: 'h3' },
+    { title: 'Heading 4', value: 'h4' },
+    { title: 'Quote', value: 'blockquote' },
+  ],
+  marks: {
+    decorators: [
+      { title: 'Bold', value: 'strong' },
+      { title: 'Italic', value: 'em' },
+      { title: 'Code', value: 'code' },
+    ],
+    annotations: [
+      {
+        name: 'link',
+        type: 'object',
+        fields: [
+          defineField({
+            name: 'href',
+            type: 'string',
+            validation: (rule) => rule.required().custom((value) => (safeHref(value) ? true : 'Enter a valid link')),
+          }),
+        ],
+      },
+    ],
+  },
+});
+
+const hasAsset = (value: unknown) =>
+  Boolean((value as { asset?: { _ref?: string } } | undefined)?.asset?._ref) || 'Add this media before publishing';
+
+function namedFields(fields: Fields): FieldDefinition[] {
+  return Object.entries(fields).map(([name, field]) => studioField(name, field));
+}
+
+function studioField(name: string, field: Field): FieldDefinition {
+  const base = { name, title: label(name) };
+  switch (field.kind) {
+    case 'string':
+      return defineField({ ...base, type: 'string', validation: (r) => (field.required ? r.required() : r) });
+    case 'text':
+      return defineField({ ...base, type: 'text', rows: 3, validation: (r) => (field.required ? r.required() : r) });
+    case 'boolean':
+      return defineField({ ...base, type: 'boolean' });
+    case 'number':
+      return defineField({ ...base, type: 'number', validation: (r) => (field.required ? r.required() : r) });
+    case 'choice':
+      return typeof field.values[0] === 'number'
+        ? defineField({ ...base, type: 'number', options: { list: field.values.map(Number) } })
+        : defineField({ ...base, type: 'string', options: { list: field.values.map(String) } });
+    case 'link':
+      return defineField({
+        ...base,
+        type: 'object',
+        validation: (r) => (field.required ? r.required() : r),
+        fields: [
+          defineField({ name: 'label', type: 'string' }),
+          defineField({
+            name: 'href',
+            title: 'URL',
+            type: 'string',
+            validation: (r) => r.required().custom((value) => (safeHref(value) ? true : 'Enter a valid link')),
+          }),
+        ],
+      });
+    // Generated drafts can arrive before the photography, so missing media warns instead of blocking publish.
+    case 'image':
+      return defineField({
+        ...base,
+        type: 'image',
+        options: { hotspot: true },
+        validation: (r) => (field.required ? r.custom(hasAsset).warning() : r),
+        fields: [defineField({ name: 'alt', title: 'Alternative text', type: 'string' })],
+      });
+    case 'video':
+      return defineField({
+        ...base,
+        type: 'file',
+        options: { accept: 'video/mp4,video/webm,video/ogg,video/quicktime', storeOriginalFilename: true },
+        validation: (r) => (field.required ? r.custom(hasAsset).warning() : r),
+        fields: [defineField({ name: 'alt', title: 'Accessible label', type: 'string' })],
+      });
+    case 'rich':
+      return defineField({
+        ...base,
+        type: 'array',
+        of: [richBlock],
+        validation: (r) => (field.required ? r.required().min(1) : r),
+      });
+    case 'items':
+      return defineField({
+        ...base,
+        type: 'array',
+        of: [
+          defineArrayMember({
+            name: 'item',
+            type: 'object',
+            fields: namedFields(field.fields),
+          }),
+        ],
+        validation: (r) => (field.required ? r.required().min(1) : r),
+      });
+  }
+}
+
+/** Editor override for the section's width and alignment. Empty = the site's default. */
+const displayField = defineField({
+  name: 'display',
+  title: 'Display',
+  type: 'object',
+  description: 'Leave empty to use the site default.',
+  options: { collapsible: true, collapsed: true },
+  fields: [
+    defineField({
+      name: 'width',
+      title: 'Width',
+      type: 'string',
+      options: {
+        layout: 'radio',
+        list: [
+          { title: 'Page container (lines up with the header)', value: 'content' },
+          { title: 'Reading column', value: 'reading' },
+          { title: 'Full width', value: 'full' },
+        ],
+      },
+    }),
+    defineField({
+      name: 'align',
+      title: 'Alignment of a narrow section',
+      type: 'string',
+      options: {
+        layout: 'radio',
+        list: [
+          { title: 'Left edge', value: 'start' },
+          { title: 'Centered', value: 'center' },
+        ],
+      },
+    }),
+  ],
+});
+
+export const massicSectionTypes = sectionIds.map((id) => {
+  const { title, fields, config } = catalog[id];
+  return defineType({
+    name: sectionType(id),
+    title,
+    type: 'object',
+    fields: [
+      ...namedFields(fields),
+      ...(Object.keys(config).length
+        ? [defineField({ name: 'config', title: 'Layout', type: 'object', fields: namedFields(config) })]
+        : []),
+      displayField,
+    ],
+    preview: {
+      select: { heading: 'heading', name: 'name', quote: 'quote' },
+      prepare: ({ heading, name, quote }: Record<string, string | undefined>) => ({
+        title: heading || name || quote || title,
+        subtitle: title,
+      }),
+    },
+  });
+});
+
+const massicSourceType = defineType({
+  name: 'massicSource',
+  title: 'Massic source',
+  type: 'object',
+  readOnly: true,
+  fields: [
+    defineField({ name: 'pageId', title: 'Massic page ID', type: 'string' }),
+    defineField({ name: 'registryVersion', title: 'Registry version', type: 'string' }),
+    defineField({ name: 'contentHash', title: 'Imported content hash', type: 'string' }),
+    defineField({ name: 'importedAt', title: 'Imported at', type: 'datetime' }),
+  ],
+});
+
+/** Every object type the library needs. Append to Studio's `schema.types`. */
+export const massicSchemaTypes = [...massicSectionTypes, massicSourceType];
+
+export const massicSectionMembers = sectionIds.map((id) => defineArrayMember({ type: sectionType(id) }));
+export const massicHeroField = defineField({
+  name: defaultDocuments.hero,
+  title: 'Generated hero',
+  type: 'array',
+  of: sectionIds.filter(isHeader).map((id) => defineArrayMember({ type: sectionType(id) })),
+  validation: (r) => r.max(1),
+});
+
+/** Written by the publish CLI. It lets a re-import detect editor changes; editors never edit it. */
+export const massicSourceField = defineField({
+  name: 'massicSource',
+  title: 'Generated by Massic',
+  type: 'massicSource',
+  readOnly: true,
+  hidden: ({ value }: { value?: unknown }) => !value,
+});
+
+export function createMassicSitePageSchema(isReservedPath: (path: string) => boolean = () => false) {
+  return defineType({
+    name: defaultDocuments.page,
+    title: 'Page',
+    type: 'document',
+    fields: [
+      defineField({ name: 'title', type: 'string', validation: (r) => r.required() }),
+      defineField({
+        name: defaultDocuments.pagePath,
+        type: 'string',
+        validation: (r) =>
+          r
+            .required()
+            .custom(
+              (value) =>
+                (typeof value === 'string' && pagePath(value) === value && !isReservedPath(value)) ||
+                'Enter a full, available path with a trailing slash'
+            ),
+      }),
+      defineField({ name: 'seoTitle', title: 'Title tag', type: 'string' }),
+      defineField({ name: 'seoDescription', title: 'Meta description', type: 'text' }),
+      massicHeroField,
+      defineField({ name: defaultDocuments.pageSections, type: 'array', of: massicSectionMembers }),
+      massicSourceField,
+    ],
+  });
+}

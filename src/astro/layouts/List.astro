@@ -1,0 +1,37 @@
+---
+import { records, text, type SectionProps } from '../types.ts';
+import type { LayoutMode } from '../../core/catalog.ts';
+import Panel from '../primitives/Panel.astro';
+import Actions from '../primitives/Actions.astro';
+import RichText from '../primitives/RichText.astro';
+import Media from '../primitives/Media.astro';
+type Props = SectionProps & { mode: LayoutMode<'list'> };
+const { section, headingId, options, mode } = Astro.props;
+const numbered = ['number', 'timeline', 'horizontal', 'illustrated'].includes(mode);
+const Tag = numbered ? 'ol' : 'ul';
+---
+
+<Panel {section} {headingId} description>
+  <Tag
+    class:list={[
+      mode === 'check' ? 'ms-checklist' : 'ms-list',
+      numbered && 'ms-numbered',
+      mode === 'horizontal' && ['ms-grid', records(section.items).length > 3 ? 'ms-cols-4' : 'ms-cols-3'],
+      mode === 'timeline' && 'ms-timeline',
+      mode === 'illustrated' && 'ms-grid ms-cols-3',
+    ]}
+  >
+    {
+      records(section.items).map((item) => (
+        <li class="ms-stack">
+          {item.image_ref && <Media value={item.image_ref} resolveAsset={options?.resolveAsset} />}
+          {item.when && <span class="ms-muted">{text(item.when)}</span>}
+          {(item.title || item.name) && <h3 class="ms-item-title">{text(item.title ?? item.name)}</h3>}
+          {(item.text || item.detail) && <p>{text(item.text ?? item.detail)}</p>}
+          <RichText value={item.description} />
+        </li>
+      ))
+    }
+  </Tag>
+  <Actions links={[section.cta_ref]} {options} />
+</Panel>

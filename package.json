@@ -1,0 +1,95 @@
+{
+  "name": "@massic/sections",
+  "version": "0.1.0",
+  "description": "Render Massic page artifacts as themeable sections on Astro + Sanity sites.",
+  "license": "MIT",
+  "author": "Kanahiku",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kanahiku-vk/massic-sections.git"
+  },
+  "homepage": "https://github.com/kanahiku-vk/massic-sections#readme",
+  "bugs": {
+    "url": "https://github.com/kanahiku-vk/massic-sections/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "type": "module",
+  "keywords": [
+    "astro",
+    "astro-component",
+    "astro-integration",
+    "sanity",
+    "massic"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "bin": {
+    "massic": "./dist/cli/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/core/index.d.ts",
+      "default": "./dist/core/index.js"
+    },
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "default": "./dist/core/index.js"
+    },
+    "./convert": {
+      "types": "./dist/core/convert.d.ts",
+      "default": "./dist/core/convert.js"
+    },
+    "./sanity": {
+      "types": "./dist/sanity/index.d.ts",
+      "default": "./dist/sanity/index.js"
+    },
+    "./integration": {
+      "types": "./dist/integration/index.d.ts",
+      "default": "./dist/integration/index.js"
+    },
+    "./astro": "./src/astro/index.ts",
+    "./astro/*": "./src/astro/*",
+    "./styles.css": "./src/styles/massic.css",
+    "./guide.css": "./src/styles/guide.css",
+    "./presets/*": "./src/presets/*",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/cli/bin.js",
+    "typecheck": "astro check --root . && tsc -p tsconfig.build.json --noEmit",
+    "test": "node --experimental-strip-types --no-warnings --test test/*.test.ts",
+    "check:css": "node --experimental-strip-types --no-warnings scripts/check-css.ts",
+    "check:package": "npm run build && publint && npm pack --dry-run",
+    "prepublishOnly": "npm run build && npm test && npm run check:css",
+    "check:format": "prettier --check .",
+    "format": "prettier --write ."
+  },
+  "peerDependencies": {
+    "astro": ">=5.0.0"
+  },
+  "dependencies": {
+    "@sanity/client": "^8.4.0",
+    "mdast-util-from-markdown": "^2.1.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.10",
+    "@types/mdast": "^4.0.4",
+    "@types/node": "^22.10.0",
+    "astro": "^7.2.0",
+    "prettier": "^3.10.1",
+    "prettier-plugin-astro": "^0.14.1",
+    "publint": "^0.3.25",
+    "typescript": "^5.9.3"
+  }
+}

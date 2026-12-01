@@ -1,0 +1,161 @@
+import { existsSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { findFirst, packageName, packageVersion, read, walk } from './files.ts';
+import { loadConfig } from './index.ts';
+
+type Level = 'ok' | 'warn' | 'error';
+type Check = [level: Level, message: string];
+
+/** Template tokens the AstroWind preset reads, and the fallback used when a site lacks them. */
+const presetTokens: [token: string, fallback: string][] = [
+  ['--aw-color-bg-page', 'system background'],
+  ['--aw-color-text-default', 'system text colour'],
+  ['--aw-color-text-heading', 'body text colour'],
+  ['--aw-color-accent', 'system link colour'],
+  ['--aw-color-btn-primary-bg', 'accent colour'],
+  ['--aw-text-h1', 'library heading sizes'],
+  ['--aw-text-h4', 'library card title size'],
+  ['--aw-text-body', 'library body size'],
+  ['--aw-layout-max-width', '1440px container'],
+  ['--aw-layout-padding-x', '4rem desktop gutter (AstroWind md:px-16)'],
+  ['--aw-layout-padding-x-mobile', '1.25rem mobile gutter (AstroWind px-5)'],
+  ['--aw-section-padding-desktop', '6rem section spacing'],
+  ['--aw-reading-width', '72ch reading column'],
+];
+
+const sources = (root: string) => walk(join(root, 'src'), ['.ts', '.mts', '.js', '.mjs', '.astro', '.css']);
+
+function setupChecks(root: string): Check[] {
+  const checks: Check[] = [];
+  const astroFile = findFirst(root, ['astro.config.ts', 'astro.config.mts', 'astro.config.mjs', 'astro.config.js']);
+  const astro = astroFile ? read(astroFile) : '';
+  if (!astroFile) checks.push(['error', 'No astro.config.* found. Run doctor from the site root or pass --root.']);
+  else if (!astro.includes(`${packageName}/integration`))
+    checks.push(['error', `astro config does not use ${packageName}/integration. Run \`npx massic init\`.`]);
+  else checks.push(['ok', 'Astro integration is installed.']);
+  if (/guide:\s*true/.test(astro))
+    checks.push([
+      'warn',
+      'The guide is enabled in production builds (guide: true). Use the default (dev only) before launch.',
+    ]);
+
+  const studioFiles = [
+    ...walk(join(root, 'studio'), ['.ts', '.js', '.tsx']),
+    ...['sanity.config.ts', 'sanity.config.js'].map((f) => join(root, f)),
+  ];
+  if (studioFiles.some((file) => /massicPlugin|massicSchemaTypes/.test(read(file))))
+    checks.push(['ok', 'Studio registers the Massic section types.']);
+  else
+    checks.push([
+      'error',
+      `Studio does not register Massic section types. Add massicPlugin() from ${packageName}/sanity.`,
+    ]);
+  const studioManifest = join(root, 'studio/package.json');
+  if (
+    existsSync(studioManifest) &&
+    !read(studioManifest).includes(packageName) &&
+    !existsSync(join(root, 'src/massic-sections/.ejected'))
+  ) {
+    checks.push([
+      'error',
+      `studio/package.json does not depend on ${packageName}. Run \`npm i ${packageName} --prefix studio\`.`,
+    ]);
+  }
+
+  const files = sources(root);
+  const usesComponents = files.some((file) => /MassicBody|MassicSection/.test(read(file)));
+  checks.push(
+    usesComponents
+      ? ['ok', 'Templates render Massic sections.']
+      : ['warn', 'No template renders <MassicBody> or <MassicSection> yet.']
+  );
+
+  const copy = join(root, 'src/massic-sections');
+  if (existsSync(join(copy, '.ejected')))
+    checks.push(['ok', 'Library is ejected into src/massic-sections (package updates no longer apply).']);
+  else if (existsSync(copy))
+    checks.push([
+      'warn',
+      'A hand-copied src/massic-sections folder exists. Switch its imports to the package and delete it.',
+    ]);
+  const doubleCss = files.filter(
+    (file) =>
+      file.endsWith('.css') && /massic-sections\/styles\/massic\.css|@massic\/sections\/styles\.css/.test(read(file))
+  );
+  for (const file of doubleCss)
+    checks.push(['warn', `${relative(root, file)} imports the Massic stylesheet; the integration already injects it.`]);
+
+  const gitignore = read(join(root, '.gitignore'));
+  if (!/^\.env$/m.test(gitignore) && !/^\.env\*?$/m.test(gitignore))
+    checks.push(['error', '.env is not in .gitignore. The Sanity write token must never be committed.']);
+  if (!existsSync(join(root, '.astro/massic-routes.json')))
+    checks.push(['warn', 'Site routes are not recorded yet. Run `astro dev` or `astro build` once.']);
+  return checks;
+}
+
+function themeChecks(root: string, astro: string): Check[] {
+  const preset = /preset:\s*['"]none['"]/.test(astro) ? 'none' : 'astrowind';
+  const text = sources(root).map(read).join('\n');
+  const checks: Check[] = [];
+  if (preset === 'none') {
+    const mapped = new Set(text.match(/--ms-[a-z0-9-]+(?=\s*:)/g) ?? []);
+    const needed = [
+      '--ms-surface',
+      '--ms-text',
+      '--ms-accent',
+      '--ms-action',
+      '--ms-heading-font',
+      '--ms-width',
+      '--ms-gutter-desktop',
+    ];
+    const missing = needed.filter((token) => !mapped.has(token));
+    checks.push(
+      missing.length
+        ? ['warn', `preset: 'none' and these tokens are not set: ${missing.join(', ')}`]
+        : ['ok', 'Core --ms-* tokens are set.']
+    );
+    return checks;
+  }
+  const missing = presetTokens.filter(([token]) => !text.includes(token));
+  for (const [token, fallback] of missing) checks.push(['warn', `${token} not found; the preset uses ${fallback}.`]);
+  if (!missing.length) checks.push(['ok', 'Every template token the AstroWind preset reads exists.']);
+  for (const name of ['btn-primary', 'btn-secondary']) {
+    if (!new RegExp(`(@utility\\s+${name}\\b|\\.${name}\\b)`).test(text)) {
+      checks.push([
+        'warn',
+        `The preset uses the site class "${name}" for buttons but the site does not define it. Set render.classes or define it.`,
+      ]);
+    }
+  }
+  return checks;
+}
+
+export async function runDoctor(args: string[]) {
+  const { values } = parseArgs({ args, options: { root: { type: 'string' }, config: { type: 'string' } } });
+  const root = resolve(values.root ?? '.');
+  console.log(`${packageName} ${packageVersion()} — ${root}\n`);
+  const astro = read(
+    findFirst(root, ['astro.config.ts', 'astro.config.mts', 'astro.config.mjs', 'astro.config.js']) ?? ''
+  );
+  const checks = [...setupChecks(root), ...themeChecks(root, astro)];
+  try {
+    const { config, file } = await loadConfig(root, values.config);
+    checks.push(
+      file ? ['ok', `Config loads: ${relative(root, file)}`] : ['warn', 'No src/massic.config.ts; using defaults.']
+    );
+    if (!config.sanity.projectId)
+      checks.push([
+        'warn',
+        'Sanity project id is empty here (set SANITY_PROJECT_ID); images resolve only when it is set.',
+      ]);
+  } catch (error) {
+    checks.push(['error', `Config failed to load: ${(error as Error).message}`]);
+  }
+  const icon = { ok: '✓', warn: '⚠', error: '✗' };
+  for (const [level, message] of checks) console.log(`${icon[level]} ${message}`);
+  const errors = checks.filter(([level]) => level === 'error').length;
+  const warnings = checks.filter(([level]) => level === 'warn').length;
+  console.log(`\n${errors} errors, ${warnings} warnings. Open /massic-guide/ in dev for the visual setup check.`);
+  if (errors) process.exitCode = 1;
+}

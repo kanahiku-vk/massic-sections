@@ -1,0 +1,29 @@
+---
+import { sectionHeading, text, type Section } from '../types.ts';
+import Title from './Title.astro';
+interface Props {
+  section: Section;
+  headingId?: string;
+  headingLevel?: 1 | 2;
+  description?: boolean;
+  title?: boolean;
+  /** Larger intro paragraph under the title (hero summaries). */
+  lede?: string;
+}
+const { section, headingId, headingLevel, description = false, title = true, lede } = Astro.props;
+const heading = title ? sectionHeading(section) : '';
+const intro = description ? text(section.description) : '';
+---
+
+<div class="ms-stack ms-panel">
+  {
+    (heading || intro || lede) && (
+      <div class="ms-panel-head">
+        <Title text={heading} id={headingId} level={headingLevel} />
+        {lede && <p class="ms-lede">{lede}</p>}
+        {intro && <p class="ms-muted">{intro}</p>}
+      </div>
+    )
+  }
+  <slot />
+</div>

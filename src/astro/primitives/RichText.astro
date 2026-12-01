@@ -1,0 +1,10 @@
+---
+import { portableHtml } from '../portable.ts';
+interface Props {
+  value?: unknown;
+  headingId?: (key: unknown) => string | undefined;
+}
+const html = portableHtml(Astro.props.value, Astro.props.headingId);
+---
+
+{html && <div class="ms-prose" set:html={html} />}

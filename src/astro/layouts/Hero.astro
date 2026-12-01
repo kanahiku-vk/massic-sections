@@ -1,0 +1,52 @@
+---
+import { object, text, type SectionProps } from '../types.ts';
+import type { LayoutMode } from '../../core/catalog.ts';
+import Panel from '../primitives/Panel.astro';
+import Actions from '../primitives/Actions.astro';
+import Media from '../primitives/Media.astro';
+type Props = SectionProps & { mode: LayoutMode<'hero'> };
+const { section, options, headingId, headingLevel, mode } = Astro.props;
+const hasDetails = Astro.slots.has('default');
+const media = section.media_ref ?? section.image_ref;
+const copy = text(section.summary ?? section.description);
+const actions = [section.primary_cta ?? section.cta_ref, section.secondary_cta].filter(Boolean);
+const split = mode === 'split' && media;
+---
+
+<div
+  class:list={[
+    'ms-hero ms-stack',
+    (mode === 'centered' || mode === 'showcase' || mode === 'editorial') && 'ms-centered',
+    split && 'ms-split',
+    mode === 'overlay' && 'ms-overlay',
+  ]}
+>
+  {
+    media && mode !== 'showcase' && mode !== 'editorial' && (
+      <div
+        class:list={['ms-hero-media', split && object(section.config).image_position === 'right' && 'ms-order-last']}
+      >
+        <Media value={media} resolveAsset={options?.resolveAsset} priority={headingLevel === 1} />
+      </div>
+    )
+  }
+  <div class="ms-hero-copy">
+    <Panel {section} {headingId} {headingLevel} lede={copy}>
+      {
+        hasDetails ? (
+          <slot />
+        ) : (
+          (section.author || section.date) && (
+            <p class="ms-muted">{[text(section.author), text(section.date)].filter(Boolean).join(' · ')}</p>
+          )
+        )
+      }
+      <Actions links={actions} {options} />
+    </Panel>
+  </div>
+  {
+    media && (mode === 'showcase' || mode === 'editorial') && (
+      <Media value={media} resolveAsset={options?.resolveAsset} priority={headingLevel === 1} />
+    )
+  }
+</div>

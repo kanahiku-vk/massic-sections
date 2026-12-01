@@ -1,0 +1,201 @@
+{
+  "schema_version": 2,
+  "page_id": "sample-svc-01",
+  "request_status": "success",
+  "inputs": {
+    "business": {
+      "site_url": "https://example.com"
+    },
+    "page": {
+      "page_type": "service_area",
+      "final_url": "/service-areas/riverside"
+    }
+  },
+  "assembly": {
+    "schema_version": 2,
+    "registry_version": "1.0",
+    "meta": {
+      "title_tag": "Plumbing in Riverside | Fernwood Plumbing & Heating",
+      "meta_description": "Licensed plumbers serving Riverside homes and small businesses: repairs, water heaters, drain cleaning and remodel plumbing, with upfront quotes."
+    },
+    "sections": [
+      {
+        "instance_id": "hero-1",
+        "registry_id": "hero.centered",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Plumbing Repairs and Installs for Riverside Homes",
+          "description": "Fernwood Plumbing & Heating is a fictional company used to demonstrate this package. Our sample team fixes leaks, replaces water heaters and clears drains across Riverside, with a written quote before any work starts.",
+          "primary_cta": {
+            "text": "Book a plumber",
+            "url": "https://www.example.com/contact"
+          }
+        }
+      },
+      {
+        "instance_id": "office-1",
+        "registry_id": "location.contact_details",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Our Riverside shop",
+          "address": "120 Sample Street, Suite 4, Riverside, OR 97000",
+          "phone": "+1 555-555-0142",
+          "hours": "Monday to Friday, 8:00 a.m. to 6:00 p.m."
+        }
+      },
+      {
+        "instance_id": "services-1",
+        "registry_id": "grid.cards",
+        "entry_version": "1.0",
+        "config": {
+          "columns": 3
+        },
+        "fields": {
+          "heading": "Plumbing services for Riverside homes",
+          "description": "Start with the job in front of you, from a dripping tap to a full bathroom remodel.",
+          "items": [
+            {
+              "title": "Leak Repair",
+              "description": "Find and fix leaks in supply lines, fixtures and under-sink plumbing before they damage floors and cabinets.",
+              "link_ref": {
+                "page_id": "sample-svc-02",
+                "final_url": "https://example.com/services/leak-repair"
+              }
+            },
+            {
+              "title": "Water Heaters",
+              "description": "Repair, flush and replace tank and tankless water heaters, including haul-away of the old unit.",
+              "link_ref": {
+                "page_id": "sample-svc-03",
+                "final_url": "https://example.com/services/water-heaters"
+              }
+            },
+            {
+              "title": "Drain Cleaning",
+              "description": "Clear slow and blocked kitchen, bathroom and main drains, with a camera check when a clog keeps coming back.",
+              "link_ref": {
+                "page_id": "sample-svc-04",
+                "final_url": "https://example.com/services/drain-cleaning"
+              }
+            },
+            {
+              "title": "Fixture Installation",
+              "description": "Install taps, toilets, showers and garbage disposals you supply or we source.",
+              "link_ref": {
+                "page_id": "sample-svc-05",
+                "final_url": "https://example.com/services/fixtures"
+              }
+            },
+            {
+              "title": "Remodel Plumbing",
+              "description": "Rough-in and finish plumbing for kitchen and bathroom remodels, coordinated with your contractor.",
+              "link_ref": {
+                "page_id": "sample-svc-06",
+                "final_url": "https://example.com/services/remodel-plumbing"
+              }
+            },
+            {
+              "title": "Sump Pumps",
+              "description": "Test, repair and replace sump pumps, and add a battery backup for storm season.",
+              "link_ref": {
+                "page_id": "sample-svc-07",
+                "final_url": "https://example.com/services/sump-pumps"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "more-services-1",
+        "registry_id": "text.rich",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "body": "Heating jobs such as boiler service fit [Heating Repair](https://example.com/services/heating-repair). Planning a bigger project? See [Remodel Plumbing](https://example.com/services/remodel-plumbing)."
+        }
+      },
+      {
+        "instance_id": "why-1",
+        "registry_id": "list.detailed",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Why Riverside homeowners call us",
+          "items": [
+            {
+              "title": "Upfront quotes",
+              "description": "You approve a written price before work starts."
+            },
+            {
+              "title": "Licensed team",
+              "description": "Every job is done or checked by a licensed plumber, which matters for permits and inspections."
+            },
+            {
+              "title": "Same-day slots",
+              "description": "We hold a few slots each day for urgent leaks and no-hot-water calls, so a crew can usually reach you the same afternoon."
+            },
+            {
+              "title": "Clean work",
+              "description": "Shoe covers, drop cloths and a tidy-up before we leave."
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "scope-intro-1",
+        "registry_id": "text.rich",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "What we do and what stays with you",
+          "body": "Our scope is residential and light commercial plumbing inside the property line.\n\nWhat stays with you:\n- Work on the public water main or sewer (we can refer you to the utility)\n- Structural changes such as moving walls\n- Choosing finishes and fixtures"
+        }
+      },
+      {
+        "instance_id": "coverage-1",
+        "registry_id": "text.rich",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Serving Riverside and nearby towns",
+          "body": "We also serve Oakdale, Millbrook, Cedar Falls and Lakeview. Further out? Visit our [service areas page](https://example.com/service-areas)."
+        }
+      },
+      {
+        "instance_id": "faq-1",
+        "registry_id": "interaction.accordion",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Questions from Riverside homeowners",
+          "items": [
+            {
+              "question": "Do you handle emergencies?",
+              "answer": "Yes. Call for burst pipes and major leaks, and shut off your main valve while you wait. See [Leak Repair](https://example.com/services/leak-repair)."
+            },
+            {
+              "question": "Which water heater brands do you service?",
+              "answer": "Most major tank and tankless brands. Tell us the model on the label and we will confirm before the visit."
+            }
+          ]
+        }
+      },
+      {
+        "instance_id": "cta-1",
+        "registry_id": "conversion.cta_band",
+        "entry_version": "1.0",
+        "config": null,
+        "fields": {
+          "heading": "Talk with our Riverside team",
+          "description": "Tell us what is going on and we will recommend the next step. Call +1 555-555-0142 or send a message.",
+          "cta_ref": {
+            "text": "Book a plumber",
+            "url": "https://www.example.com/contact"
+          }
+        }
+      }
+    ]
+  }
+}

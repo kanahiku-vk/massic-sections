@@ -1,0 +1,61 @@
+---
+import { records, text, type SectionProps } from '../types.ts';
+import type { LayoutMode } from '../../core/catalog.ts';
+import Panel from '../primitives/Panel.astro';
+type Props = SectionProps & { mode?: LayoutMode<'table'> };
+const { section, headingId, mode = 'comparison' } = Astro.props;
+const columns = records(section.columns ?? section.packages);
+const rows = records(section.rows).map((row) => ({
+  label: text(row.label),
+  value: row.value,
+  cells: records(row.cells),
+}));
+// Massic often repeats the row label as the first cell, under its own column heading.
+const labelInCells =
+  mode !== 'specifications' &&
+  rows.length > 0 &&
+  rows.every((row) => row.cells.length === columns.length && text(row.cells[0]?.text) === row.label);
+---
+
+<Panel {section} {headingId}>
+  <div class="ms-table-scroll" role="region" aria-label={text(section.heading) || 'Data table'} tabindex="0">
+    <table class="ms-table">
+      <thead>
+        {
+          mode === 'specifications' ? (
+            <tr>
+              <>
+                <th scope="col">Specification</th>
+                <th scope="col">Value</th>
+              </>
+            </tr>
+          ) : (
+            <tr>
+              {!labelInCells && <td />}
+              {columns.map((column) => (
+                <th scope="col">
+                  {text(column.label ?? column.name)}
+                  {column.price && <span class="ms-table-price">{text(column.price)}</span>}
+                </th>
+              ))}
+            </tr>
+          )
+        }
+      </thead>
+      <tbody>
+        {
+          rows.map((row) => (
+            <tr>
+              <th scope="row">{row.label}</th>
+              {mode === 'specifications' ? (
+                <td>{text(row.value)}</td>
+              ) : (
+                (labelInCells ? row.cells.slice(1) : row.cells).map((cell) => <td>{text(cell.text)}</td>)
+              )}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+</Panel>

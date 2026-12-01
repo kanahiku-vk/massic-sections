@@ -1,0 +1,30 @@
+---
+import { object, records, text, type SectionProps } from '../types.ts';
+import type { LayoutMode } from '../../core/catalog.ts';
+import Panel from '../primitives/Panel.astro';
+import Actions from '../primitives/Actions.astro';
+import Media from '../primitives/Media.astro';
+type Props = SectionProps & { mode: LayoutMode<'split'> };
+const { section, options, headingId, mode } = Astro.props;
+const fields = object(section.config);
+const position = fields[mode === 'list' ? 'list_position' : mode === 'video' ? 'video_position' : 'image_position'];
+---
+
+<div class="ms-split">
+  <div class:list={[position === 'right' && 'ms-order-last']}>
+    {
+      mode === 'list' ? (
+        <ul class="ms-checklist">
+          {records(section.items).map((item) => (
+            <li>{text(item.text)}</li>
+          ))}
+        </ul>
+      ) : (
+        <Media value={section.video_ref ?? section.image_ref} resolveAsset={options?.resolveAsset} />
+      )
+    }
+  </div>
+  <Panel {section} {headingId} description>
+    <Actions links={[section.cta_ref]} {options} />
+  </Panel>
+</div>
