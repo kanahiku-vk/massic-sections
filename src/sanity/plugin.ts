@@ -1,4 +1,6 @@
 import { defaultDocuments, type DocumentNames } from '../core/config.ts';
+import { hasPublishingDocumentNames, publishingRouteType } from '../core/publishing.ts';
+import { object } from '../core/links.ts';
 import {
   createMassicSitePageSchema,
   massicHeroField,
@@ -29,7 +31,52 @@ export type WithMassicSchemaOptions = {
   page?: boolean;
   /** Add Massic fields to the blog document when it exists. Default `true`. */
   blog?: boolean;
+  /** Adds the Massic API routing schema and protects URL fields on managed documents. */
+  publishing?: boolean;
 };
+
+const publicationFields = ['publicationId', 'publicationPath'].map((name) => ({ name, type: 'string' }));
+const publicationRoute = {
+  name: publishingRouteType,
+  title: 'Massic publishing route',
+  type: 'document',
+  readOnly: true,
+  fields: ['path', 'documentId', 'documentType', 'kind', 'destinationPath', 'operationId', 'baseRevision'].map(
+    (name) => ({ name, type: 'string' })
+  ),
+};
+
+function withPublishing(type: SchemaType) {
+  if (!Array.isArray(type.fields)) return type;
+  const fields = type.fields as SchemaField[];
+  if (type.name === 'massicSource') {
+    return {
+      ...type,
+      fields: [...fields, ...publicationFields.filter(({ name }) => !fields.some((field) => field.name === name))],
+    };
+  }
+  const pathField =
+    type.name === defaultDocuments.page
+      ? defaultDocuments.pagePath
+      : type.name === defaultDocuments.blog
+        ? defaultDocuments.blogSlug
+        : null;
+  return pathField
+    ? {
+        ...type,
+        fields: fields.map((field) =>
+          field.name === pathField
+            ? {
+                ...field,
+                readOnly: (context: { document?: unknown }) =>
+                  Boolean(object(object(context.document).massicSource).publicationId) ||
+                  (typeof field.readOnly === 'function' ? Boolean(field.readOnly(context)) : Boolean(field.readOnly)),
+              }
+            : field
+        ),
+      }
+    : type;
+}
 
 /** Studio plugin: registers every Massic section object type. Prefer `withMassicSchema`, which also adds documents. */
 export function massicPlugin() {
@@ -76,6 +123,9 @@ export function withMassic<T extends DocumentSchema>(document: T, options: WithM
  */
 export function withMassicSchema<T extends SchemaType>(types: T[], options: WithMassicSchemaOptions = {}) {
   const documents = { ...defaultDocuments, ...options.documents };
+  if (options.publishing && !hasPublishingDocumentNames(documents)) {
+    throw new Error('Massic API publishing requires the standard page and blog document field names.');
+  }
   const names = new Set(types.map((type) => type.name));
   const blog = (type: T): T => {
     if (options.blog === false || type.name !== documents.blog || !Array.isArray(type.fields)) return type;
@@ -85,5 +135,7 @@ export function withMassicSchema<T extends SchemaType>(types: T[], options: With
   };
   const additions: SchemaType[] = massicSchemaTypes.filter((type) => !names.has(type.name));
   if (options.page !== false && !names.has(documents.page)) additions.push(createMassicSitePageSchema());
-  return [...types.map(blog), ...additions] as T[];
+  if (options.publishing && !names.has(publishingRouteType)) additions.push(publicationRoute);
+  const configured = [...types.map(blog), ...additions];
+  return (options.publishing ? configured.map(withPublishing) : configured) as T[];
 }

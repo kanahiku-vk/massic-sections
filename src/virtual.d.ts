@@ -14,3 +14,9 @@ declare module 'virtual:massic/layout' {
   const Layout: import('astro/runtime/server/index.js').AstroComponentFactory | undefined;
   export default Layout;
 }
+
+declare module 'virtual:massic/publishing' {
+  const publishing: import('./astro/publishing').MassicPublishingSettings | null;
+  export default publishing;
+  export const rendererVersion: string;
+}

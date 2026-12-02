@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- Add opt-in Massic Web V2 publishing support for Astro and Sanity Studio.
+- Ship a publishing capability endpoint, managed route rendering, native replacement hooks, and a guarded Studio Publish action.
+
 ## 0.2.1
 
 - A root catch-all written as a folder (`src/pages/[...slug]/index.astro`) is now detected, so the page route is not

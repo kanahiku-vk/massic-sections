@@ -1,6 +1,6 @@
 {
   "name": "@massic/sections",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Render Massic page artifacts as themeable sections on Astro + Sanity sites.",
   "license": "MIT",
   "author": "Kanahiku",
@@ -55,6 +55,10 @@
       "types": "./dist/sanity/index.d.ts",
       "default": "./dist/sanity/index.js"
     },
+    "./sanity/publishing": {
+      "types": "./dist/sanity/publishing.d.ts",
+      "default": "./dist/sanity/publishing.js"
+    },
     "./integration": {
       "types": "./dist/integration/index.d.ts",
       "default": "./dist/integration/index.js"
@@ -77,7 +81,17 @@
     "format": "prettier --write ."
   },
   "peerDependencies": {
-    "astro": ">=5.0.0"
+    "astro": ">=5.0.0",
+    "react": "^18.0.0 || ^19.0.0",
+    "sanity": "^3.88.0 || ^4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "sanity": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@sanity/client": "^8.4.0",
@@ -87,10 +101,15 @@
     "@astrojs/check": "^0.9.10",
     "@types/mdast": "^4.0.4",
     "@types/node": "^22.10.0",
+    "@types/react": "^18.3.0",
     "astro": "^7.2.0",
     "prettier": "^3.10.1",
     "prettier-plugin-astro": "^0.14.1",
     "publint": "^0.3.25",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "sanity": "3.99.0",
+    "styled-components": "^6.1.15",
     "typescript": "^5.9.3"
   }
 }
