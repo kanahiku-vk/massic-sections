@@ -1,4 +1,4 @@
-// Keeps the token contract honest: every --ms-* the stylesheet reads is documented in the README,
+// Keeps the token contract honest: every --ms-* the stylesheet reads is documented in TOKENS.md,
 // every documented token is read, and presets only fill tokens that exist.
 import { readdirSync, readFileSync } from 'node:fs';
 
@@ -7,7 +7,7 @@ const names = (source: string, pattern: RegExp) => new Set([...source.matchAll(p
 
 const css = read('src/styles/massic.css');
 const used = new Set([...names(css, /var\(\s*--ms-([a-z0-9-]+)/g)].filter((name) => !name.startsWith('preset-')));
-const tokenTable = read('README.md').split('## Tokens')[1]?.split('\n## ')[0] ?? '';
+const tokenTable = read('TOKENS.md').split('## Tokens')[1]?.split('\n## ')[0] ?? '';
 const documented = names(tokenTable, /`--ms-([a-z0-9-]+)`/g);
 
 const problems = [

@@ -31,7 +31,8 @@ export type SiteClasses = {
 };
 
 export type MassicConfig = {
-  sanity: { projectId: string; dataset: string };
+  /** `token` is an optional read (Viewer) token for private datasets. It is only used on the server. */
+  sanity: { projectId: string; dataset: string; token?: string };
   documents: DocumentNames;
   /** Site-specific fields written on every generated draft, e.g. `{ blog: { showSiteCta: false } }`. */
   defaults: { page?: Record<string, unknown>; blog?: Record<string, unknown> };

@@ -2,7 +2,9 @@ import { existsSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { findFirst, packageName, packageVersion, read, walk } from './files.ts';
+import { rootCatchAll } from '../integration/routes.ts';
 import { loadConfig } from './index.ts';
+import { manualSteps } from './init.ts';
 
 type Level = 'ok' | 'warn' | 'error';
 type Check = [level: Level, message: string];
@@ -44,12 +46,18 @@ function setupChecks(root: string): Check[] {
     ...walk(join(root, 'studio'), ['.ts', '.js', '.tsx']),
     ...['sanity.config.ts', 'sanity.config.js'].map((f) => join(root, f)),
   ];
-  if (studioFiles.some((file) => /massicPlugin|massicSchemaTypes/.test(read(file))))
-    checks.push(['ok', 'Studio registers the Massic section types.']);
+  const studio = studioFiles.map(read).join('\n');
+  if (studio.includes('withMassicSchema'))
+    checks.push(['ok', 'Studio schema includes the Massic sections, page document and blog fields.']);
+  else if (/massicPlugin|massicSchemaTypes/.test(studio))
+    checks.push([
+      'warn',
+      'Studio registers Massic types by hand. Use types: withMassicSchema(schemaTypes) to get the page document too.',
+    ]);
   else
     checks.push([
       'error',
-      `Studio does not register Massic section types. Add massicPlugin() from ${packageName}/sanity.`,
+      `Studio does not include Massic. Wrap the schema: types: withMassicSchema(schemaTypes) from ${packageName}/sanity.`,
     ]);
   const studioManifest = join(root, 'studio/package.json');
   if (
@@ -64,12 +72,23 @@ function setupChecks(root: string): Check[] {
   }
 
   const files = sources(root);
-  const usesComponents = files.some((file) => /MassicBody|MassicSection/.test(read(file)));
-  checks.push(
-    usesComponents
-      ? ['ok', 'Templates render Massic sections.']
-      : ['warn', 'No template renders <MassicBody> or <MassicSection> yet.']
-  );
+  const catchAll = rootCatchAll(join(root, 'src/pages'));
+  if (catchAll)
+    checks.push(
+      read(join(root, 'src/pages', catchAll)).includes('getMassicPage')
+        ? ['ok', `Massic pages are served by src/pages/${catchAll}.`]
+        : [
+            'warn',
+            `src/pages/${catchAll} answers every path, so Massic pages are off. Render <MassicPage page={await getMassicPage(path)} /> there.`,
+          ]
+    );
+  else
+    checks.push(
+      /massic\(\{[^)]*layout:/s.test(astro)
+        ? ['ok', 'Massic pages are served at their path in the site layout.']
+        : ['warn', "Massic pages are off: pass the site layout, massic({ layout: './src/layouts/PageLayout.astro' })."]
+    );
+  for (const step of manualSteps(root)) if (!step.startsWith('src/pages/')) checks.push(['warn', step]);
 
   const copy = join(root, 'src/massic-sections');
   if (existsSync(join(copy, '.ejected')))

@@ -1,36 +1,89 @@
-import { massicHeroField, massicSchemaTypes, massicSectionMembers, massicSourceField } from './schemas.ts';
+import { defaultDocuments, type DocumentNames } from '../core/config.ts';
+import {
+  createMassicSitePageSchema,
+  massicHeroField,
+  massicSchemaTypes,
+  massicSectionMembers,
+  massicSourceField,
+} from './schemas.ts';
 
-type SchemaField = { name: string; type: string; of?: unknown[]; [property: string]: unknown };
+type SchemaField = { name: string; type: string; of?: { type: string }[]; group?: string; [property: string]: unknown };
 type DocumentSchema = { name: string; fields: SchemaField[]; [property: string]: unknown };
+type SchemaType = { name: string; [property: string]: unknown };
 
 export type WithMassicOptions = {
   /** Array field that receives the 71 Massic section members. Default `sections`. */
   sections?: string;
   /** Add the generated hero field before the sections field. Default `true`. */
   hero?: boolean;
-  /** Field groups, when the document uses groups. */
+  /** Add the generated title tag and meta description fields when missing. Default `false`. */
+  seo?: boolean;
+  /** Field groups, when the document uses groups. Default: the group of the sections field. */
   heroGroup?: string;
   sourceGroup?: string;
 };
 
-/** Studio plugin: registers every Massic section object type. `plugins: [massicPlugin()]`. */
+export type WithMassicSchemaOptions = {
+  documents?: Partial<DocumentNames>;
+  /** Add the Massic page document (`sitePage`) when the schema has none. Default `true`. */
+  page?: boolean;
+  /** Add Massic fields to the blog document when it exists. Default `true`. */
+  blog?: boolean;
+};
+
+/** Studio plugin: registers every Massic section object type. Prefer `withMassicSchema`, which also adds documents. */
 export function massicPlugin() {
   return { name: '@massic/sections', schema: { types: massicSchemaTypes } };
 }
 
-/** Adds the Massic hero, source and section members to an existing document type. */
+const generatedOnly = ({ document, value }: { document?: { massicSource?: unknown }; value?: unknown }) =>
+  !document?.massicSource && !value;
+
+/** Adds the Massic hero, source and section members to an existing document type. Safe to apply twice. */
 export function withMassic<T extends DocumentSchema>(document: T, options: WithMassicOptions = {}): T {
   const name = options.sections ?? 'sections';
   const index = document.fields.findIndex((field) => field.name === name && field.type === 'array');
   if (index < 0) throw new Error(`withMassic: document "${document.name}" has no array field "${name}"`);
   const has = (fieldName: string) => document.fields.some((field) => field.name === fieldName);
+  const target = document.fields[index];
+  const known = new Set((target.of ?? []).map((member) => member.type));
+  const members = massicSectionMembers.filter((member) => !known.has(member.type));
   const fields = document.fields.map((field, position) =>
-    position === index ? { ...field, of: [...(field.of ?? []), ...massicSectionMembers] } : field
+    position === index ? { ...field, of: [...(field.of ?? []), ...members] } : field
   );
-  const group = (value?: string) => (value ? { group: value } : {});
-  if (options.hero !== false && !has(massicHeroField.name)) {
-    fields.splice(index, 0, { ...massicHeroField, ...group(options.heroGroup) });
-  }
+  const group = (value = target.group) => (value ? { group: value } : {});
+  const added: SchemaField[] = [];
+  if (options.hero !== false && !has(massicHeroField.name))
+    added.push({ ...massicHeroField, ...group(options.heroGroup) });
+  if (options.seo && !has('seoTitle'))
+    added.push({ name: 'seoTitle', title: 'Generated title tag', type: 'string', hidden: generatedOnly, ...group() });
+  if (options.seo && !has('seoDescription'))
+    added.push({
+      name: 'seoDescription',
+      title: 'Generated meta description',
+      type: 'text',
+      hidden: generatedOnly,
+      ...group(),
+    });
+  fields.splice(index, 0, ...added);
   if (!has(massicSourceField.name)) fields.push({ ...massicSourceField, ...group(options.sourceGroup) });
   return { ...document, fields };
+}
+
+/**
+ * The site's Studio schema plus everything Massic needs: section types, the page document and blog fields.
+ * `schema: { types: withMassicSchema(schemaTypes) }`. Types the schema already has are left alone.
+ */
+export function withMassicSchema<T extends SchemaType>(types: T[], options: WithMassicSchemaOptions = {}) {
+  const documents = { ...defaultDocuments, ...options.documents };
+  const names = new Set(types.map((type) => type.name));
+  const blog = (type: T): T => {
+    if (options.blog === false || type.name !== documents.blog || !Array.isArray(type.fields)) return type;
+    const fields = type.fields as SchemaField[];
+    if (!fields.some((field) => field.name === documents.blogBody && field.type === 'array')) return type;
+    return withMassic(type as unknown as DocumentSchema, { sections: documents.blogBody, seo: true }) as unknown as T;
+  };
+  const additions: SchemaType[] = massicSchemaTypes.filter((type) => !names.has(type.name));
+  if (options.page !== false && !names.has(documents.page)) additions.push(createMassicSitePageSchema());
+  return [...types.map(blog), ...additions] as T[];
 }

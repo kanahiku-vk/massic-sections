@@ -1,0 +1,16 @@
+---
+// Injected as `/[...massicPath]` on sites with an adapter: rendered on request, so a publish shows up on the next cache refresh.
+import { hasNotFoundPage } from 'virtual:massic/config';
+import { getMassicPage } from '../content.ts';
+import MassicPage from './MassicPage.astro';
+
+export const prerender = false;
+
+const page = await getMassicPage(Astro.url.pathname);
+if (!page) {
+  Astro.response.status = 404;
+  return hasNotFoundPage ? Astro.rewrite('/404') : new Response('Not found', { status: 404 });
+}
+---
+
+<MassicPage {page} />

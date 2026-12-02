@@ -1,0 +1,35 @@
+# Contributing
+
+## Add a section
+
+1. Add the entry to `src/core/catalog.ts`: title, `[layout, mode]`, fields, config. A new mode goes in
+   `layoutModes` and its layout; a genuinely new shape gets a new layout in `src/astro/layouts/` registered in
+   `src/astro/render.ts` (and a default width in `defaultWidths` if it should not fill the container).
+2. Studio schemas and the converter are generated from the catalog.
+3. Add an instance to `src/fixtures/all-sections.json`, then `npm test` and `npm run check:css`. Release as a minor.
+
+## Develop
+
+```bash
+npm install
+npm test            # converts every fixture, checks catalog ↔ Studio ↔ layouts, renders every section
+npm run check:css   # token contract
+npm run build       # compiles core, sanity, integration and cli to dist/
+npm run check:package
+```
+
+## How it works
+
+1. **Artifact.** One JSON per page; the library reads `page_id`, `inputs.page.page_type`,
+   `inputs.business.site_url`, `assembly.meta` and `assembly.sections[]` (`registry_id`, `config`, `fields`).
+2. **Catalog.** `core/catalog.ts` maps each of the 71 registry ids to fields, layout config and a `[layout, mode]`.
+   Studio types (`massic_<family>_<variant>`), the converter and the renderer are all generated from it.
+3. **Convert.** Markdown becomes Portable Text, links pass `safeHref`, media becomes Sanity references (placeholders
+   become warnings), keys and draft ids are deterministic, and the draft is stamped with a content hash so re-imports
+   detect editor changes.
+4. **Render.** `MassicSection` looks the `_type` up, picks the layout and mode, sets width/alignment and wraps it in
+   the site container. 13 layouts are built from 7 primitives (`Panel`, `Title`, `RichText`, `Card`, `Actions`,
+   `Link`, `Media`). The hero renders the page's only `h1`; section titles are `h2`, item titles `h3`.
+   Accordions are native `<details>`; tabs and the filterable grid add a small inline script and degrade to all
+   panels visible.
+
