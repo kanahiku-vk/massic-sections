@@ -14,5 +14,13 @@ export {
 } from './publishing.ts';
 export { createRenderOptions, createSanityAssetResolver } from './options.ts';
 export { defaultWidths, layouts, resolveSectionRenderer, sectionDisplay } from './render.ts';
-export type { AssetResolver, RenderOptions, SectionAlign, SectionProps, SectionWidth, SiteClasses } from './types.ts';
+export type {
+  AssetResolver,
+  RenderOptions,
+  SectionAlign,
+  SectionBand,
+  SectionProps,
+  SectionWidth,
+  SiteClasses,
+} from './types.ts';
 export * from '../core/index.ts';

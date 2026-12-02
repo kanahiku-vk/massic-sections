@@ -1,7 +1,8 @@
 /*
   AstroWind preset: reads the --aw-* tokens emitted by the template's brand.ts (and Tailwind's --font-* theme values).
   It only sets --ms-preset-*, so any --ms-* the site sets wins regardless of stylesheet order.
-  Fallbacks match the AstroWind container (`max-w-container px-5 md:px-16`) for sites without layout tokens.
+  Fallbacks match the AstroWind container (`max-w-container px-5 md:px-16`) and widget spacing (`py-12 md:py-20`)
+  for sites without layout tokens.
 */
 :root {
   --ms-preset-surface: var(--aw-color-bg-page);
@@ -59,13 +60,13 @@
   --ms-preset-width: var(--aw-layout-max-width, var(--max-width-container, 1440px));
   --ms-preset-gutter-mobile: var(--aw-layout-padding-x-mobile, 1.25rem);
   --ms-preset-gutter-desktop: var(--aw-layout-padding-x, 4rem);
-  --ms-preset-space-mobile: var(--aw-section-padding-mobile, 3.5rem);
-  --ms-preset-space-desktop: var(--aw-section-padding-desktop, 6rem);
+  --ms-preset-space-mobile: var(--aw-section-padding-mobile, 3rem);
+  --ms-preset-space-desktop: var(--aw-section-padding-desktop, 5rem);
   --ms-preset-compact-space-mobile: var(--aw-compact-hero-padding-mobile, 2.5rem);
   --ms-preset-compact-space-desktop: var(--aw-compact-hero-padding-desktop, 4rem);
   --ms-preset-section-gap-mobile: var(--aw-section-gap-mobile, 2rem);
   --ms-preset-section-gap-desktop: var(--aw-section-gap-desktop, 3rem);
-  --ms-preset-reading-width: var(--aw-reading-width, 72ch);
+  --ms-preset-reading-width: var(--aw-reading-width, 48rem);
 
   --ms-preset-radius: var(--aw-radius-md, var(--aw-radius));
 }

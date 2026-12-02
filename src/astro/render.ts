@@ -1,7 +1,8 @@
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 import { catalog, sectionIdForType, type LayoutName } from '../core/catalog.ts';
+import { sectionHeadings } from '../core/headings.ts';
 import { object } from '../core/links.ts';
-import type { RenderOptions, Section, SectionAlign, SectionWidth } from './types.ts';
+import type { RenderOptions, Section, SectionAlign, SectionBand, SectionWidth } from './types.ts';
 import Cards from './layouts/Cards.astro';
 import Contact from './layouts/Contact.astro';
 import Disclosure from './layouts/Disclosure.astro';
@@ -35,7 +36,6 @@ export const layouts = {
 /** `layout:mode` (or `layout`) → width. Anything not listed fills the site container. */
 export const defaultWidths: Readonly<Record<string, SectionWidth>> = {
   'prose:rich': 'reading',
-  'prose:highlight': 'reading',
   'testimonials:featured': 'reading',
   'gallery:video': 'reading',
   'disclosure:accordion': 'reading',
@@ -54,12 +54,39 @@ export function resolveSectionRenderer(type: string) {
   return { Layout: layouts[layout] as AstroComponentFactory, layout, mode };
 }
 
-/** Width and alignment: the editor's per-section choice, then the site's overrides, then the defaults above. */
+/**
+ * Width, alignment and band: the editor's per-section choice, then the site's per-layout overrides, then the
+ * site-wide value, then the library default. Layouts never centre themselves; alignment only comes from here.
+ */
 export function sectionDisplay(section: Section, layout: LayoutName, mode: string, options: RenderOptions) {
   const display = object(section.display);
   const key = `${layout}:${mode}`;
   const configured = options.widths?.[key] ?? options.widths?.[layout] ?? defaultWidths[key] ?? defaultWidths[layout];
   const width = (widths.has(String(display.width)) ? display.width : (configured ?? 'content')) as SectionWidth;
-  const align = (aligns.has(String(display.align)) ? display.align : (options.align ?? 'start')) as SectionAlign;
-  return { width, align };
+  const align = (
+    aligns.has(String(display.align))
+      ? display.align
+      : (options.aligns?.[key] ?? options.aligns?.[layout] ?? options.align ?? 'start')
+  ) as SectionAlign;
+  const band: SectionBand | undefined = key === 'contact:cta' ? (options.band ?? 'contained') : undefined;
+  return { width, align, band };
+}
+
+export type SectionSurface = 'base' | 'subtle';
+export type SurfacePlan = { surface: SectionSurface; joined: boolean };
+
+/**
+ * Surfaces for a run of sections. A section without a heading reads as the end of the section above it, so it
+ * keeps that surface and sits close to it (`joined`) instead of opening a band of its own. `start` is the number
+ * of bands before the run, so surfaces keep alternating across host blocks; `bands` is the count after it.
+ */
+export function planSurfaces(sections: readonly Section[], options: RenderOptions, start = 0) {
+  const alternate = (options.surfaces ?? 'alternate') === 'alternate';
+  let bands = start;
+  const plan = sections.map((section, index): SurfacePlan => {
+    const joined = index > 0 && sectionHeadings(section).length === 0;
+    if (!joined) bands++;
+    return { surface: alternate && (bands - 1) % 2 === 1 ? 'subtle' : 'base', joined };
+  });
+  return { plan, bands };
 }

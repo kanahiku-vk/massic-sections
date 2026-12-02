@@ -5,9 +5,11 @@ interface Props {
   label?: string;
   /** `primary` / `secondary` render a button (inside `Actions`); omitted renders a text link. */
   variant?: 'primary' | 'secondary';
+  /** Inside the call-to-action band: uses the site's band button classes when it has them. */
+  band?: boolean;
   options?: RenderOptions;
 }
-const { value, label, variant, options } = Astro.props;
+const { value, label, variant, band, options } = Astro.props;
 const link = object(value);
 const href = safeHref(link.href);
 const caption = label || text(link.label);
@@ -15,14 +17,14 @@ const classes = options?.classes;
 const look = !variant
   ? classes?.link || 'ms-link'
   : variant === 'secondary'
-    ? classes?.buttonSecondary || 'ms-button-secondary'
-    : classes?.button || 'ms-button';
+    ? (band && classes?.bandButtonSecondary) || classes?.buttonSecondary || 'ms-button-secondary'
+    : (band && classes?.bandButton) || classes?.button || 'ms-button';
 ---
 
 {
   caption &&
     (href ? (
-      <a class:list={[variant && 'ms-action', look]} href={href}>
+      <a class:list={[variant && 'ms-action', look]} data-ms-action={variant} href={href}>
         {caption}
       </a>
     ) : (

@@ -11,7 +11,7 @@ const max = Math.max(1, ...values.map(({ value }) => Math.abs(Number(value)) || 
 <Panel {section} {headingId}>
   {
     mode === 'result' ? (
-      <div class="ms-note ms-stack ms-centered">
+      <div class="ms-note ms-stack">
         <p class="ms-stat">{text(section.result)}</p>
         {section.detail && <p>{text(section.detail)}</p>}
       </div>

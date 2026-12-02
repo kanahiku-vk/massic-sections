@@ -7,8 +7,10 @@ interface Props {
   options?: RenderOptions;
   /** Label for a link object without its own label. */
   label?: string;
+  /** Buttons sit in the call-to-action band. */
+  band?: boolean;
 }
-const { links, options, label } = Astro.props;
+const { links, options, label, band } = Astro.props;
 const valid = links.filter((link) => safeHref(object(link).href) && (label || text(object(link).label)));
 ---
 
@@ -16,7 +18,7 @@ const valid = links.filter((link) => safeHref(object(link).href) && (label || te
   valid.length > 0 && (
     <div class="ms-actions">
       {valid.map((link, index) => (
-        <Link value={link} {label} variant={index === 0 ? 'primary' : 'secondary'} {options} />
+        <Link value={link} {label} variant={index === 0 ? 'primary' : 'secondary'} {band} {options} />
       ))}
     </div>
   )

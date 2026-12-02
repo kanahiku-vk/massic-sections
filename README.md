@@ -150,11 +150,21 @@ export default defineMassicConfig({
   sanity: { projectId: env.SANITY_PROJECT_ID ?? '', dataset: env.SANITY_DATASET || 'production' },
   isReservedPath: (path) => false, // extra paths to protect beyond the site's own routes
   render: {
-    classes: { button: 'btn-primary', buttonSecondary: 'btn-secondary' }, // the site's button classes
+    classes: {
+      button: 'btn-primary', // the site's button classes
+      buttonSecondary: 'btn-secondary',
+      bandButton: 'btn-inverse', // buttons inside the call-to-action band, when the site has a dark-band style
+      bandButtonSecondary: 'btn-ghost',
+    },
     formFallback: { label: 'Request an estimate', href: '/contact/' }, // form sections without a form component
+    band: 'full', // call-to-action band: 'contained' panel (default) or 'full' width like the site's own closer
+    aligns: { 'contact:cta': 'center' }, // per-layout alignment; everything else follows the site (start)
   },
 });
 ```
+
+Sections start-align at the site's content edge unless an editor, `aligns` or `align` says otherwise. Match what
+the site's own pages do: most left-align everything and center only a closing call to action.
 
 ## Theming
 
@@ -166,6 +176,10 @@ site's `btn-primary` / `btn-secondary` classes, so most sites need no CSS. To ch
   --ms-heading-weight: 300;
 }
 ```
+
+Map spacing to the gap between the site's content sections (not its hero), and the `--ms-cta-*` tokens to its
+closing call-to-action band. Open `/massic-guide/` in dev: its setup check flags unreadable button labels, sections
+that miss the header edge and padding beyond the section spacing.
 
 Full token list, widths and alignment: [TOKENS.md](./TOKENS.md).
 

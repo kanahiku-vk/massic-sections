@@ -25,7 +25,7 @@
 
     /* Actions */
     --_ms-action: var(--ms-action, var(--ms-preset-action, var(--_ms-accent)));
-    --_ms-action-text: var(--ms-action-text, var(--ms-preset-action-text, Canvas));
+    --_ms-action-text: var(--ms-action-text, var(--ms-preset-action-text, white));
     --_ms-action-hover: var(--ms-action-hover, var(--ms-preset-action-hover, var(--_ms-action)));
     --_ms-action-text-hover: var(--ms-action-text-hover, var(--ms-preset-action-text-hover, var(--_ms-action-text)));
     --_ms-action-border: var(--ms-action-border, var(--ms-preset-action-border, transparent));
@@ -73,6 +73,13 @@
     --_ms-h3-d: var(--ms-h3-desktop, var(--ms-preset-h3-desktop, 1.4rem));
     --_ms-h4-m: var(--ms-h4-mobile, var(--ms-preset-h4-mobile, 1.05rem));
     --_ms-h4-d: var(--ms-h4-desktop, var(--ms-preset-h4-desktop, 1.15rem));
+    --_ms-item-title-font: var(--ms-item-title-font, var(--ms-preset-item-title-font, var(--_ms-heading-font)));
+    --_ms-item-title-size: var(--ms-item-title-size, var(--ms-preset-item-title-size, var(--_ms-h4)));
+    --_ms-item-title-weight: var(--ms-item-title-weight, var(--ms-preset-item-title-weight, var(--_ms-heading-weight)));
+    --_ms-item-title-tracking: var(
+      --ms-item-title-tracking,
+      var(--ms-preset-item-title-tracking, var(--_ms-heading-tracking))
+    );
 
     /* Body */
     --_ms-body-font: var(--ms-body-font, var(--ms-preset-body-font, system-ui, sans-serif));
@@ -89,8 +96,8 @@
     --_ms-width: var(--ms-width, var(--ms-preset-width, 75rem));
     --_ms-gutter-m: var(--ms-gutter-mobile, var(--ms-preset-gutter-mobile, 1.25rem));
     --_ms-gutter-d: var(--ms-gutter-desktop, var(--ms-preset-gutter-desktop, 2rem));
-    --_ms-space-m: var(--ms-space-mobile, var(--ms-preset-space-mobile, 3rem));
-    --_ms-space-d: var(--ms-space-desktop, var(--ms-preset-space-desktop, 5rem));
+    --_ms-space-m: var(--ms-space-mobile, var(--ms-preset-space-mobile, 2.5rem));
+    --_ms-space-d: var(--ms-space-desktop, var(--ms-preset-space-desktop, 4rem));
     --_ms-compact-m: var(--ms-compact-space-mobile, var(--ms-preset-compact-space-mobile, 2rem));
     --_ms-compact-d: var(--ms-compact-space-desktop, var(--ms-preset-compact-space-desktop, 3rem));
     --_ms-section-gap-m: var(--ms-section-gap-mobile, var(--ms-preset-section-gap-mobile, 1.75rem));
@@ -105,6 +112,32 @@
     --_ms-radius: var(--ms-radius, var(--ms-preset-radius, 0.5rem));
     --_ms-card-padding: var(--ms-card-padding, var(--ms-preset-card-padding, 1.5rem));
     --_ms-band-padding: var(--ms-band-padding, var(--ms-preset-band-padding, 2.5rem));
+
+    /* Call-to-action band (`render.band`). Defaults keep the page's own colours. */
+    --_ms-cta-surface: var(--ms-cta-surface, var(--ms-preset-cta-surface, var(--_ms-subtle)));
+    --_ms-cta-border: var(--ms-cta-border, var(--ms-preset-cta-border, var(--_ms-border)));
+    --_ms-cta-heading: var(--ms-cta-heading, var(--ms-preset-cta-heading, var(--_ms-heading)));
+    --_ms-cta-text: var(--ms-cta-text, var(--ms-preset-cta-text, var(--_ms-text)));
+    --_ms-cta-muted: var(--ms-cta-muted, var(--ms-preset-cta-muted, var(--_ms-cta-text)));
+    --_ms-cta-action: var(--ms-cta-action, var(--ms-preset-cta-action, var(--_ms-action)));
+    --_ms-cta-action-text: var(--ms-cta-action-text, var(--ms-preset-cta-action-text, var(--_ms-action-text)));
+    --_ms-cta-action-hover: var(--ms-cta-action-hover, var(--ms-preset-cta-action-hover, var(--_ms-action-hover)));
+    --_ms-cta-action-text-hover: var(
+      --ms-cta-action-text-hover,
+      var(--ms-preset-cta-action-text-hover, var(--_ms-action-text-hover))
+    );
+    --_ms-cta-secondary-text: var(
+      --ms-cta-secondary-text,
+      var(--ms-preset-cta-secondary-text, var(--_ms-action-secondary-text))
+    );
+    --_ms-cta-secondary-hover: var(
+      --ms-cta-secondary-hover,
+      var(--ms-preset-cta-secondary-hover, var(--_ms-action-secondary-hover))
+    );
+    --_ms-cta-secondary-border: var(
+      --ms-cta-secondary-border,
+      var(--ms-preset-cta-secondary-border, var(--_ms-action-secondary-border))
+    );
     --_ms-cell-padding: var(--ms-cell-padding, var(--ms-preset-cell-padding, 0.6em 0.85em));
     --_ms-carousel-width: var(--ms-carousel-width, var(--ms-preset-carousel-width, 17rem));
     --_ms-media-max-height: var(--ms-media-max-height, var(--ms-preset-media-max-height, 32rem));
@@ -146,7 +179,20 @@
   .ms-block[data-surface='subtle'] {
     background: var(--_ms-subtle);
   }
-  .ms-block[data-surface='base'] + .ms-block[data-surface='base'] {
+  /* Two sections on the same surface share one gap instead of stacking two paddings. */
+  .ms-block:not([data-ms-band='full'])[data-surface='base'] + .ms-block:not([data-ms-band='full'])[data-surface='base'],
+  .ms-block:not([data-ms-band='full'])[data-surface='subtle']
+    + .ms-block:not([data-ms-band='full'])[data-surface='subtle'] {
+    padding-block-start: 0;
+  }
+  .ms-block.ms-lead:not([data-ms-band]) + .ms-block[data-surface='base']:not([data-ms-band='full']) {
+    padding-block-start: 0;
+  }
+  /* A section without a heading closes the one above it: heading-to-content distance, not a section gap. */
+  .ms-block:has(+ .ms-block[data-ms-joined]) {
+    padding-block-end: var(--_ms-panel-gap);
+  }
+  .ms-block[data-ms-joined] {
     padding-block-start: 0;
   }
   .ms-block.ms-lead:is([data-massic-section='massic_header_compact'], [data-massic-section='massic_hero_minimal']) {
@@ -179,25 +225,41 @@
   .ms-block[data-ms-width='full'] > .ms-frame {
     max-width: none !important;
   }
-  .ms-block[data-ms-align='center'] > .ms-frame > .ms-inner {
-    margin-inline: auto;
-  }
 
-  /* Line length: text never runs wider than the measure, whatever the section width. */
-  .ms-block :is(p, li, blockquote, dd, figcaption, summary) {
+  /* Line length: running text and intros stop at the measure. Grid cells, details and cards fill their column. */
+  .ms-block
+    :is(
+      .ms-prose :is(p, li, blockquote),
+      .ms-panel-head p,
+      .ms-checklist li,
+      :is(.ms-list, .ms-numbered):not(.ms-grid) > li,
+      figcaption,
+      summary
+    ) {
     max-width: var(--_ms-measure);
   }
   .ms-title,
   .ms-subtitle {
     max-width: var(--_ms-heading-measure);
   }
-  .ms-centered,
-  .ms-block[data-ms-align='center'] .ms-panel-head {
+
+  /* Alignment comes only from `data-ms-align`; layouts never centre themselves. */
+  .ms-block[data-ms-align='center'] > .ms-frame > .ms-inner {
+    margin-inline: auto;
     text-align: center;
   }
-  :is(.ms-centered, .ms-block[data-ms-align='center'] .ms-panel-head)
-    :is(p, li, blockquote, dd, figcaption, .ms-title) {
+  .ms-block[data-ms-align='center']
+    :is(.ms-card, .ms-table-scroll, .ms-disclosures, .ms-prose, .ms-checklist, .ms-numbered, .ms-list, dl, form) {
+    text-align: start;
+  }
+  .ms-block[data-ms-align='center'] .ms-inner :is(p, .ms-title, .ms-subtitle, .ms-media):not(.ms-card *, .ms-prose *) {
     margin-inline: auto;
+  }
+  .ms-block[data-ms-align='center'] .ms-actions:not(.ms-card *) {
+    justify-content: center;
+  }
+  .ms-block[data-ms-align='center'] .ms-grid {
+    justify-content: center;
   }
   .ms-lines {
     white-space: pre-line;
@@ -215,6 +277,11 @@
   }
   .ms-panel {
     gap: var(--_ms-panel-gap);
+  }
+  /* Text right under its heading reads as one block. */
+  .ms-panel > .ms-panel-head + :is(.ms-prose, .ms-note) {
+    height: auto;
+    margin-block-start: calc(var(--_ms-panel-gap) / -2);
   }
   .ms-panel-head {
     display: grid;
@@ -265,6 +332,12 @@
   .ms-prose h4 {
     font-size: var(--_ms-h4);
   }
+  .ms-item-title {
+    font-size: var(--_ms-item-title-size);
+    font-family: var(--_ms-item-title-font);
+    font-weight: var(--_ms-item-title-weight);
+    letter-spacing: var(--_ms-item-title-tracking);
+  }
   .ms-lede,
   .ms-featured-quote {
     font-size: var(--_ms-lead);
@@ -311,8 +384,9 @@
   .ms-stack > .ms-actions {
     margin-block-start: var(--_ms-actions-space);
   }
-  .ms-centered .ms-actions {
-    justify-content: center;
+  /* Buttons right under the heading block belong to it: intro → buttons, not heading → content. */
+  .ms-panel > .ms-panel-head + .ms-actions {
+    margin-block-start: calc(var(--_ms-heading-gap) * 3 + var(--_ms-actions-space) - var(--_ms-panel-gap));
   }
   .ms-action {
     flex: none;
@@ -368,6 +442,41 @@
     background: transparent;
     color: var(--_ms-text);
   }
+
+  /*
+    Button contract. Label colour, fill and decoration come from the action tokens and nothing else.
+    `!important` in this early layer beats every normal rule and every later layer's `!important`, so a
+    host wrapper such as `[&_a]:text-accent` cannot paint a label in its own fill colour. Site button
+    classes keep their background (gradients included); only the label colour is pinned.
+  */
+  .ms-block .ms-action {
+    text-decoration: none !important;
+  }
+  .ms-block .ms-action[data-ms-action='primary'] {
+    color: var(--_ms-action-text) !important;
+  }
+  .ms-block .ms-action[data-ms-action='primary']:hover {
+    color: var(--_ms-action-text-hover) !important;
+  }
+  .ms-block .ms-action[data-ms-action='secondary'] {
+    color: var(--_ms-action-secondary-text) !important;
+  }
+  .ms-block .ms-action[data-ms-action='secondary']:hover {
+    color: var(--_ms-action-secondary-text-hover) !important;
+  }
+  .ms-block .ms-action.ms-button {
+    background-color: var(--_ms-action) !important;
+  }
+  .ms-block .ms-action.ms-button:hover {
+    background-color: var(--_ms-action-hover) !important;
+  }
+  .ms-block .ms-action.ms-button-secondary {
+    border-color: var(--_ms-action-secondary-border) !important;
+    background-color: var(--_ms-action-secondary) !important;
+  }
+  .ms-block .ms-action.ms-button-secondary:hover {
+    background-color: var(--_ms-action-secondary-hover) !important;
+  }
   .ms-block :focus-visible {
     outline: 0.15em solid var(--_ms-accent);
     outline-offset: 0.2em;
@@ -413,7 +522,35 @@
   }
   .ms-band {
     padding: var(--_ms-band-padding);
-    background: var(--_ms-subtle);
+    border-color: var(--_ms-cta-border);
+    background: var(--_ms-cta-surface);
+  }
+  /* Inside the band every colour comes from the --ms-cta-* tokens, so dark bands keep readable text and buttons. */
+  .ms-block[data-ms-band='full'] > .ms-frame,
+  .ms-block[data-ms-band='contained'] .ms-band {
+    --_ms-heading: var(--_ms-cta-heading);
+    --_ms-text: var(--_ms-cta-text);
+    --_ms-muted: var(--_ms-cta-muted);
+    --_ms-action: var(--_ms-cta-action);
+    --_ms-action-text: var(--_ms-cta-action-text);
+    --_ms-action-hover: var(--_ms-cta-action-hover);
+    --_ms-action-text-hover: var(--_ms-cta-action-text-hover);
+    --_ms-action-secondary-text: var(--_ms-cta-secondary-text);
+    --_ms-action-secondary-text-hover: var(--_ms-cta-secondary-text);
+    --_ms-action-secondary-hover: var(--_ms-cta-secondary-hover);
+    --_ms-action-secondary-border: var(--_ms-cta-secondary-border);
+    color: var(--_ms-text);
+  }
+  .ms-block[data-ms-band='full'] {
+    background: var(--_ms-cta-surface);
+  }
+  /* Full band: the section is the band, so the card chrome and its padding go. */
+  .ms-block[data-ms-band='full'] .ms-band {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
   }
   .ms-icon {
     color: var(--_ms-accent);
@@ -430,9 +567,6 @@
   }
   .ms-card > .ms-media {
     object-fit: cover;
-  }
-  .ms-hero .ms-media {
-    margin-inline: auto;
   }
   .ms-hero-copy {
     min-width: 0;
@@ -522,6 +656,24 @@
     border-inline-start: 1px solid var(--_ms-border);
   }
 
+  .ms-detail-list {
+    gap: 0 calc(var(--_ms-grid-gap) * 1.5);
+  }
+  .ms-detail-list > li {
+    padding-block: calc(var(--_ms-gap) * 1.25);
+    border-block-start: 1px solid var(--_ms-border);
+  }
+  .ms-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--_ms-grid-gap);
+  }
+  .ms-details > div {
+    display: grid;
+    align-content: start;
+    gap: calc(var(--_ms-gap) / 3);
+  }
+
   /* Tables */
   .ms-table-scroll {
     overflow-x: auto;
@@ -603,6 +755,12 @@
   }
 
   @media (min-width: 48rem) {
+    .ms-detail-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ms-detail-list > li:only-child {
+      grid-column: 1 / -1;
+    }
     .ms-block {
       --_ms-h1: var(--_ms-h1-d);
       --_ms-h2: var(--_ms-h2-d);

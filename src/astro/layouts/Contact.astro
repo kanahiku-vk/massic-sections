@@ -19,13 +19,13 @@ const embed = (mode === 'map' || mode === 'booking') && url ? webUrl(provider?.(
 const fallback = section.cta_ref ?? options?.formFallback;
 ---
 
-<div class:list={[mode === 'cta' && 'ms-band ms-centered']}>
+<div class:list={[mode === 'cta' && 'ms-band']}>
   <Panel {section} {headingId} description>
     {
       (mode === 'location' || mode === 'map') && (
         <div class:list={['ms-grid', embed && 'ms-cols-2']}>
           <div class="ms-stack">
-            <dl class="ms-stack">
+            <dl class={embed ? 'ms-stack' : 'ms-details'}>
               {[
                 ['Address', section.address],
                 ['Phone', section.phone],
@@ -55,7 +55,7 @@ const fallback = section.cta_ref ?? options?.formFallback;
         </div>
       )
     }
-    {mode === 'cta' && <Actions links={[section.cta_ref]} {options} />}
+    {mode === 'cta' && <Actions links={[section.cta_ref]} band {options} />}
     {
       mode === 'booking' && (
         <div class="ms-stack">
