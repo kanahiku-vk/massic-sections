@@ -1,0 +1,18 @@
+---
+// Injected as `/[...massicPath]` on fully static sites: every published Massic page is built; publishing needs a rebuild.
+import type { GetStaticPaths } from 'astro';
+import { getMassicPage, getMassicPagePaths } from '../content.ts';
+import MassicPage from './MassicPage.astro';
+
+export const prerender = true;
+
+export const getStaticPaths = (async () => {
+  const pages = await getMassicPagePaths();
+  return pages.map(({ path }) => ({ params: { massicPath: path.slice(1) } }));
+}) satisfies GetStaticPaths;
+
+const page = await getMassicPage(Astro.url.pathname);
+if (!page) throw new Error(`Massic page ${Astro.url.pathname} disappeared during the build`);
+---
+
+<MassicPage {page} />

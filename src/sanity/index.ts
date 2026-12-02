@@ -1,4 +1,10 @@
-export { massicPlugin, withMassic, type WithMassicOptions } from './plugin.ts';
+export {
+  massicPlugin,
+  withMassic,
+  withMassicSchema,
+  type WithMassicOptions,
+  type WithMassicSchemaOptions,
+} from './plugin.ts';
 export {
   createMassicSitePageSchema,
   massicHeroField,

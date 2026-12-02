@@ -1,0 +1,35 @@
+---
+// A published Massic page inside the site layout. Rendered by the routes the integration injects.
+import Layout from 'virtual:massic/layout';
+import { isMassicSection } from '../../core/catalog.ts';
+import MassicBody from '../MassicBody.astro';
+import MassicSection from '../MassicSection.astro';
+import type { MassicPageData } from '../content.ts';
+
+const { page } = Astro.props as { page: MassicPageData };
+const hero = page.massicHero?.find(isMassicSection);
+const metadata = {
+  title: page.seoTitle || page.title,
+  description: page.seoDescription,
+  ignoreTitleTemplate: Boolean(page.seoTitle),
+};
+---
+
+{
+  Layout && (
+    <Layout {metadata}>
+      {hero ? (
+        <MassicSection section={hero} headingLevel={1} />
+      ) : (
+        <section class="ms-block ms-lead">
+          <div class="ms-frame">
+            <div class="ms-inner">
+              <h1 class="ms-title">{page.title}</h1>
+            </div>
+          </div>
+        </section>
+      )}
+      <MassicBody blocks={page.sections ?? []} />
+    </Layout>
+  )
+}

@@ -21,4 +21,5 @@ export {
   type Heading,
   type HeadingWithId,
 } from './headings.ts';
+export { massicBlogFields } from './queries.ts';
 export { object, pagePath, records, safeHref, text, webUrl, type Data, type Section } from './links.ts';

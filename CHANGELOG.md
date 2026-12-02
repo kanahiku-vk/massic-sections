@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0
+
+Most of the wiring is now done by `massic init`. Sites on 0.1.0 keep working unchanged.
+
+- Pages: `massic({ layout })` serves Massic pages at their own path inside the site layout (static or on-demand,
+  following the site adapter), with the site 404 for unknown paths. No page file, query or route list needed.
+  `getMassicPage`, `getMassicPagePaths` and `<MassicPage>` cover sites with their own catch-all or sitemap.
+- Studio: `withMassicSchema(schemaTypes)` adds the sections, a `sitePage` document and blog hero + SEO fields.
+- Reserved paths: static and dynamic site routes are protected automatically; `isReservedPath` is only for extra paths.
+- `massicBlogFields` (from `/core`) for blog queries; `sanity.token` in the site config for a server-side Viewer token.
+- `init` wires `astro.config` and the Studio schema, and lists only the edits a site still needs (blog template,
+  sitemap, custom Studio sidebar). `doctor` checks the same.
+- Docs: shorter README; tokens moved to `TOKENS.md`, contributor notes to `CONTRIBUTING.md`.
+
 ## 0.1.0
 
 First package release, replacing the `massic-sections` folder that sites copied by hand.

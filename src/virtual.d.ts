@@ -3,7 +3,14 @@ declare module 'virtual:massic/options' {
   export default options;
 }
 
-declare module 'virtual:massic/guide-layout' {
+declare module 'virtual:massic/config' {
+  const config: import('./core/config').MassicConfig;
+  export default config;
+  /** Whether the site has its own `src/pages/404.astro`. */
+  export const hasNotFoundPage: boolean;
+}
+
+declare module 'virtual:massic/layout' {
   const Layout: import('astro/runtime/server/index.js').AstroComponentFactory | undefined;
   export default Layout;
 }

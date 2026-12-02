@@ -6,6 +6,7 @@ import { defineMassicConfig, type MassicConfig } from '../core/config.ts';
 import { prepareMassicDraft, type ConvertResult, type DraftTarget } from '../core/convert.ts';
 import { uploadMedia } from './assets.ts';
 import { sanityTarget, writeClient } from './client.ts';
+import { routesFile, servedBySite } from '../integration/routes.ts';
 import { findFirst } from './files.ts';
 import { writeDraft } from './publish.ts';
 import { resolveSource } from './source.ts';
@@ -19,12 +20,11 @@ Options:
 
 const log = (line: string) => console.error(line);
 
-/** Static routes recorded by the integration on the last `astro dev` / `astro build`. */
-function siteRoutes(root: string): Set<string> | undefined {
-  const file = resolve(root, '.astro/massic-routes.json');
+/** Site routes recorded by the integration on the last `astro dev` / `astro build`. */
+function siteRoutes(root: string): { paths?: string[]; patterns?: string[] } | undefined {
+  const file = resolve(root, routesFile);
   if (!existsSync(file)) return;
-  const { paths } = JSON.parse(readFileSync(file, 'utf8')) as { paths?: string[] };
-  return new Set(paths ?? []);
+  return JSON.parse(readFileSync(file, 'utf8'));
 }
 
 export async function loadConfig(root: string, path?: string): Promise<{ config: MassicConfig; file?: string }> {
@@ -41,7 +41,8 @@ export async function loadConfig(root: string, path?: string): Promise<{ config:
   const routes = siteRoutes(root);
   if (!routes)
     log('note: no .astro/massic-routes.json yet; run `astro dev` or `astro build` once to record site routes');
-  const isReservedPath = (route: string) => loaded.isReservedPath(route) || Boolean(routes?.has(route));
+  const isReservedPath = (route: string) =>
+    loaded.isReservedPath(route) || Boolean(routes && servedBySite(routes, route));
   return { config: { ...loaded, isReservedPath }, file };
 }
 

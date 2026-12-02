@@ -1,8 +1,9 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AstroIntegration } from 'astro';
 import type { SiteClasses } from '../core/config.ts';
+import { recordRoutes, rootCatchAll } from './routes.ts';
 
 export type MassicPreset = 'astrowind' | 'none';
 export type MassicGuideOptions = {
@@ -10,10 +11,14 @@ export type MassicGuideOptions = {
   enabled?: boolean | 'dev';
   /** Route for the guide. Default `/massic-guide`. */
   path?: string;
-  /** Site layout component (receives `metadata`), e.g. `./src/layouts/PageLayout.astro`. */
+  /** Same as the top-level `layout` option, which takes precedence. */
   layout?: string;
 };
 export type MassicIntegrationOptions = {
+  /** Site layout component (receives `metadata`) for Massic pages and the guide, e.g. `./src/layouts/PageLayout.astro`. */
+  layout?: string;
+  /** Serve published Massic pages at their path. Default `true` when `layout` is set. */
+  pages?: boolean;
   /** Maps --ms-* to a template's tokens and uses its button classes. Default `astrowind`. */
   preset?: MassicPreset;
   /** Site config file. Default: the first of src/massic.config.{ts,mjs,js}. */
@@ -26,7 +31,8 @@ export type MassicIntegrationOptions = {
 };
 
 const OPTIONS_ID = 'virtual:massic/options';
-const LAYOUT_ID = 'virtual:massic/guide-layout';
+const CONFIG_ID = 'virtual:massic/config';
+const LAYOUT_ID = 'virtual:massic/layout';
 const presetClasses: Record<MassicPreset, SiteClasses> = {
   astrowind: { button: 'btn-primary', buttonSecondary: 'btn-secondary' },
   none: {},
@@ -50,17 +56,27 @@ function guideSettings(guide: MassicIntegrationOptions['guide'], command: string
   return { enabled, path: settings.path ?? '/massic-guide', layout: settings.layout };
 }
 
-function optionsModule(configFile: string | undefined, form: string | undefined, preset: MassicPreset) {
-  return [
-    `import { createRenderOptions } from ${id(source('astro/options.ts'))};`,
+function virtualModules(
+  files: { config?: string; form?: string; layout?: string },
+  preset: MassicPreset,
+  has404: boolean
+): Record<string, string> {
+  const config = [
     `import { defineMassicConfig } from ${id(source('core/config.ts'))};`,
-    configFile ? `import siteConfig from ${id(configFile)};` : 'const siteConfig = undefined;',
-    form ? `import Form from ${id(form)};` : 'const Form = undefined;',
-    'const config = siteConfig ?? defineMassicConfig();',
+    files.config ? `import siteConfig from ${id(files.config)};` : 'const siteConfig = undefined;',
+    'export default siteConfig ?? defineMassicConfig();',
+    `export const hasNotFoundPage = ${has404};`,
+  ];
+  const options = [
+    `import { createRenderOptions } from ${id(source('astro/options.ts'))};`,
+    `import config from ${id(CONFIG_ID)};`,
+    files.form ? `import Form from ${id(files.form)};` : 'const Form = undefined;',
     'const options = createRenderOptions(config);',
     `const classes = { ...${JSON.stringify(presetClasses[preset])}, ...options.classes };`,
     'export default { ...options, classes, ...(Form ? { formComponent: Form } : {}) };',
-  ].join('\n');
+  ];
+  const layout = files.layout ? `export { default } from ${id(files.layout)};` : 'export default undefined;';
+  return { [CONFIG_ID]: config.join('\n'), [OPTIONS_ID]: options.join('\n'), [LAYOUT_ID]: layout };
 }
 
 export default function massic(options: MassicIntegrationOptions = {}): AstroIntegration {
@@ -78,12 +94,16 @@ export default function massic(options: MassicIntegrationOptions = {}): AstroInt
         if (options.config && !existsSync(configFile as string))
           throw new Error(`@massic/sections: ${configFile} not found`);
         const guide = guideSettings(options.guide, command);
-        const modules: Record<string, string> = {
-          [OPTIONS_ID]: optionsModule(configFile, options.form && local(options.form), preset),
-          [LAYOUT_ID]: guide.layout
-            ? `export { default } from ${id(local(guide.layout))};`
-            : 'export default undefined;',
-        };
+        const layoutOption = options.layout ?? guide.layout;
+        const layout = layoutOption && local(layoutOption);
+        if (layout && !existsSync(layout)) throw new Error(`@massic/sections: layout ${layout} not found`);
+        const pagesDir = fileURLToPath(new URL('pages/', config.srcDir));
+        const has404 = ['404.astro', '404.md', '404.mdx'].some((name) => existsSync(resolve(pagesDir, name)));
+        const modules = virtualModules(
+          { config: configFile, form: options.form && local(options.form), layout },
+          preset,
+          has404
+        );
         updateConfig({
           vite: {
             ssr: { noExternal: ['@massic/sections'] },
@@ -109,9 +129,19 @@ export default function massic(options: MassicIntegrationOptions = {}): AstroInt
         if (guide.enabled) {
           injectRoute({ pattern: guide.path, entrypoint: source('astro/guide/GuideRoute.astro'), prerender: true });
         }
-        logger.debug(
-          `preset ${preset}, config ${configFile ?? 'defaults'}, guide ${guide.enabled ? guide.path : 'off'}`
-        );
+        const catchAll = rootCatchAll(pagesDir);
+        const pages = (options.pages ?? Boolean(layout)) && Boolean(layout) && !catchAll;
+        if (pages) {
+          const entry = config.adapter ? 'MassicPageRoute.astro' : 'MassicStaticPageRoute.astro';
+          injectRoute({ pattern: '/[...massicPath]', entrypoint: source(`astro/pages/${entry}`) });
+        } else if (options.pages && !layout) {
+          logger.warn('Massic pages need the `layout` option (the site layout component); pages are off.');
+        } else if (catchAll && layout && options.pages !== false) {
+          logger.warn(
+            `src/pages/${catchAll} serves every path, so Massic pages are off. Render getMassicPage() there or remove it.`
+          );
+        }
+        logger.debug(`preset ${preset}, config ${configFile ?? 'defaults'}, pages ${pages ? 'on' : 'off'}`);
       },
       'astro:config:done': ({ injectTypes }) => {
         injectTypes({
@@ -119,15 +149,7 @@ export default function massic(options: MassicIntegrationOptions = {}): AstroInt
           content: `declare module '${OPTIONS_ID}' {\n  const options: import('@massic/sections/astro').RenderOptions;\n  export default options;\n}\n`,
         });
       },
-      'astro:routes:resolved': ({ routes }) => {
-        // Static routes the site serves, so `massic check/publish` can reject colliding artifact paths.
-        const paths = routes
-          .filter((route) => route.origin === 'project' && route.params.length === 0 && route.type !== 'endpoint')
-          .map((route) => (route.pattern.endsWith('/') ? route.pattern : `${route.pattern}/`));
-        const file = resolve(root, '.astro/massic-routes.json');
-        mkdirSync(dirname(file), { recursive: true });
-        writeFileSync(file, `${JSON.stringify({ paths: [...new Set(paths)].sort() }, null, 2)}\n`);
-      },
+      'astro:routes:resolved': ({ routes }) => recordRoutes(root, routes),
     },
   };
 }
