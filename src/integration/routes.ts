@@ -1,21 +1,37 @@
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import type { IntegrationResolvedRoute } from 'astro';
 
 export const routesFile = '.astro/massic-routes.json';
 
-/** The site's own root catch-all (e.g. `src/pages/[...path].astro`), which would shadow the injected page route. */
+const pageFile = /\.(astro|ts|js|md|mdx)$/;
+const restParam = /^\[\.\.\.[^\]]+\]/;
+
+/**
+ * The site's own root catch-all (`src/pages/[...path].astro` or `src/pages/[...path]/index.astro`), which would
+ * shadow the injected page route. Returned relative to the pages directory.
+ */
 export function rootCatchAll(pagesDir: string): string | undefined {
   if (!existsSync(pagesDir)) return;
-  return readdirSync(pagesDir).find((name) => /^\[\.\.\.[^\]]+\]\.(astro|ts|js|md|mdx)$/.test(name));
+  for (const entry of readdirSync(pagesDir, { withFileTypes: true })) {
+    if (!restParam.test(entry.name)) continue;
+    if (entry.isFile() && pageFile.test(entry.name.slice(entry.name.indexOf(']') + 1))) return entry.name;
+    if (entry.isDirectory()) {
+      const index = readdirSync(join(pagesDir, entry.name)).find((name) => /^index\.(astro|ts|js|md|mdx)$/.test(name));
+      if (index) return `${entry.name}/${index}`;
+    }
+  }
 }
 
 /**
  * Records every route the site itself serves, so `massic check/publish` can reject artifact paths the site would
- * answer instead of the Massic page route. `patterns` covers dynamic routes such as `/blog/[slug]`.
+ * answer instead of the Massic page route. `patterns` covers dynamic routes such as `/blog/[slug]`. A root
+ * catch-all is skipped: it matches every path, and it renders Massic pages itself.
  */
 export function recordRoutes(root: string, routes: IntegrationResolvedRoute[]) {
-  const own = routes.filter((route) => route.origin === 'project' && route.type !== 'fallback');
+  const own = routes.filter(
+    (route) => route.origin === 'project' && route.type !== 'fallback' && !route.pattern.startsWith('/[...')
+  );
   const slash = (path: string) => (path.endsWith('/') ? path : `${path}/`);
   const paths = own.filter((route) => route.params.length === 0).map((route) => slash(route.pattern));
   const patterns = own.filter((route) => route.params.length > 0).map((route) => route.patternRegex.source);
