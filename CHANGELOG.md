@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- A root catch-all written as a folder (`src/pages/[...slug]/index.astro`) is now detected, so the page route is not
+  injected twice. `init` and `doctor` show how to render `<MassicPage>` from it.
+- A root catch-all no longer counts as serving every path, so `massic publish` accepts page paths on those sites.
+
 ## 0.2.0
 
 Most of the wiring is now done by `massic init`. Sites on 0.1.0 keep working unchanged.

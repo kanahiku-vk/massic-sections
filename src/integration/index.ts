@@ -1,5 +1,5 @@
-import { existsSync } from 'node:fs';
-import { dirname, isAbsolute, resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AstroIntegration } from 'astro';
 import type { SiteClasses } from '../core/config.ts';
@@ -136,9 +136,14 @@ export default function massic(options: MassicIntegrationOptions = {}): AstroInt
           injectRoute({ pattern: '/[...massicPath]', entrypoint: source(`astro/pages/${entry}`) });
         } else if (options.pages && !layout) {
           logger.warn('Massic pages need the `layout` option (the site layout component); pages are off.');
-        } else if (catchAll && layout && options.pages !== false) {
+        } else if (
+          catchAll &&
+          layout &&
+          options.pages !== false &&
+          !readFileSync(join(pagesDir, catchAll), 'utf8').includes('getMassicPage')
+        ) {
           logger.warn(
-            `src/pages/${catchAll} serves every path, so Massic pages are off. Render getMassicPage() there or remove it.`
+            `src/pages/${catchAll} serves every path, so Massic pages are off. Render <MassicPage page={await getMassicPage(path)} /> there when it finds nothing.`
           );
         }
         logger.debug(`preset ${preset}, config ${configFile ?? 'defaults'}, pages ${pages ? 'on' : 'off'}`);

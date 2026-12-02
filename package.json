@@ -1,6 +1,6 @@
 {
   "name": "@massic/sections",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Render Massic page artifacts as themeable sections on Astro + Sanity sites.",
   "license": "MIT",
   "author": "Kanahiku",
