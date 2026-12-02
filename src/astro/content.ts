@@ -1,7 +1,9 @@
 // Server-side reads of published Massic content, using the Sanity settings in the site's massic config.
 import { createClient, type SanityClient } from '@sanity/client';
 import config from 'virtual:massic/config';
+import publishing from 'virtual:massic/publishing';
 import { pagePath } from '../core/links.ts';
+import { publishingDocumentPrefix } from '../core/publishing.ts';
 
 export type MassicPageData = {
   title: string;
@@ -10,10 +12,11 @@ export type MassicPageData = {
   seoDescription?: string;
   massicHero?: unknown[];
   sections?: unknown[];
+  _rev?: string;
 };
 
 let client: SanityClient | undefined;
-function sanity(): SanityClient | undefined {
+export function getSanityReader(): SanityClient | undefined {
   const { projectId, dataset, token } = config.sanity;
   if (!projectId || !dataset) return;
   client ??= createClient({
@@ -30,21 +33,21 @@ function sanity(): SanityClient | undefined {
 /** The published Massic page at this URL path, or `null`. */
 export async function getMassicPage(pathname: string): Promise<MassicPageData | null> {
   const path = pagePath(pathname);
-  const reader = sanity();
+  const reader = getSanityReader();
   if (!path || !reader) return null;
   const { page, pagePath: pathField, pageSections, hero } = config.documents;
   return reader.fetch<MassicPageData | null>(
-    `*[_type == $type && ${pathField} == $path][0]{
-      title, "path": ${pathField}, seoTitle, seoDescription,
+    `*[_type == $type && ${pathField} == $path${publishing ? ' && !string::startsWith(_id, $managedPrefix)' : ''}][0]{
+      _rev, title, "path": ${pathField}, seoTitle, seoDescription,
       "massicHero": ${hero}[]{...}, "sections": ${pageSections}[]{...}
     }`,
-    { type: page, path }
+    { type: page, path, ...(publishing && { managedPrefix: publishingDocumentPrefix }) }
   );
 }
 
 /** Every published Massic page, for `getStaticPaths` and the sitemap. `path` has no trailing slash. */
 export async function getMassicPagePaths(): Promise<{ path: string; lastmod: string }[]> {
-  const reader = sanity();
+  const reader = getSanityReader();
   if (!reader) return [];
   const { page, pagePath: pathField } = config.documents;
   const pages = await reader.fetch<{ path?: string; _updatedAt: string }[]>(

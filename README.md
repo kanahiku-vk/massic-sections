@@ -60,6 +60,58 @@ Paths the site already serves are protected automatically. `massic publish` refu
 
 Open `/massic-guide/` on the dev server to see every section in your site's styles, with a setup check.
 
+## Connect Massic Web V2 publishing
+
+Enable API publishing in the Astro integration and Studio. An Astro server adapter serves the capability endpoint and checks
+Sanity on request. Set the workspace to the name used in `sanity.config.ts`. Use the `standard` schema profile for new sites.
+
+```ts
+// astro.config.ts
+massic({
+  layout: './src/layouts/PageLayout.astro',
+  publishing: { workspace: 'default' },
+});
+```
+
+```ts
+// sanity.config.ts
+import { withMassicSchema } from '@massic/sections/sanity';
+import { massicPublishingPlugin } from '@massic/sections/sanity/publishing';
+
+// Add to the existing Sanity configuration.
+plugins: [/* existing plugins */, massicPublishingPlugin()],
+schema: { types: withMassicSchema(schemaTypes, { publishing: true }) },
+```
+
+Deploy the website and the Studio schema to the same Sanity project and dataset, then connect that destination in Massic
+Web Channels and enable Web V2 publishing for it. Verify the site with `GET /api/massic-publishing`. Sites with standard routes get managed pages,
+draft isolation, revision verification, and URL redirects through the injected Astro route.
+
+### Use the site's existing routes
+
+- For a native page that Optimize may replace, add its exact path to `publishing.replacementPaths` and read the replacement in
+  that page template. Keep the site's original content as the fallback. Set `publishing.catchAll: true` for a site's own root
+  catch-all and pass `{ fallback: true }` to support earlier Massic pages too.
+
+  ```astro
+  ---
+  import { MassicPage, resolveMassicPageRequest } from '@massic/sections/astro';
+
+  const { page, redirect } = await resolveMassicPageRequest(Astro.url.pathname);
+  if (redirect) return redirect;
+  if (page?._rev) Astro.response.headers.set('X-Massic-Revision', page._rev);
+  ---
+  {page ? <MassicPage page={page} /> : <NativePage />}
+  ```
+
+- To publish to an existing blog, set `publishing.blogRoute` to its Astro route pattern, such as `/blog/[slug]`. Resolve
+  `getMassicPublication(Astro.url.pathname)` before loading the post. Return `massicRedirectResponse(result.redirect)`
+  for a move. When it returns `blogDocumentId`, query that exact document ID, and set `X-Massic-Revision` to the rendered
+  post's `_rev`. Apply `massicLegacyDocumentFilter` to the fallback slug query and use the Massic hero and body rendering
+  above.
+- For a custom sitemap, include `getMassicPagePaths()` and remove paths returned by `getMassicMovedPaths()`, comparing
+  without a trailing slash. Astro route discovery protects the site's other pages, endpoints and redirects.
+
 ## Publish a page or post
 
 ```bash
