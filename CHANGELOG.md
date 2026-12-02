@@ -4,6 +4,7 @@
 
 - Add opt-in Massic Web V2 publishing support for Astro and Sanity Studio.
 - Ship a publishing capability endpoint, managed route rendering, native replacement hooks, and a guarded Studio Publish action.
+- `astro` is now an optional peer, so services that only use `@massic/sections/convert` or `/core` no longer install it.
 
 ## 0.2.1
 
