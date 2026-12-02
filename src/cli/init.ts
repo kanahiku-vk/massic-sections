@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { rootCatchAll } from '../integration/routes.ts';
+import { rendersMassicPages, rootCatchAll } from '../integration/routes.ts';
 import { findFirst, packageName, read, runChanges, walk, writeChange, type Change } from './files.ts';
 
 const log = (line: string) => console.log(line);
@@ -104,7 +104,7 @@ function fileChanges(root: string): Change[] {
 export function manualSteps(root: string): string[] {
   const steps: string[] = [];
   const catchAll = rootCatchAll(join(root, 'src/pages'));
-  if (catchAll && !read(join(root, 'src/pages', catchAll)).includes('getMassicPage'))
+  if (catchAll && !rendersMassicPages(read(join(root, 'src/pages', catchAll))))
     steps.push(
       `src/pages/${catchAll} answers every path, so the built-in Massic page route is off. Render the page there:\n` +
         `    import { MassicPage, getMassicPage } from '${packageName}/astro';  →  const page = await getMassicPage(Astro.url.pathname);  →  <MassicPage page={page} />`

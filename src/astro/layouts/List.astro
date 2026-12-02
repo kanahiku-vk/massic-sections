@@ -16,6 +16,7 @@ const Tag = numbered ? 'ol' : 'ul';
     class:list={[
       mode === 'check' ? 'ms-checklist' : 'ms-list',
       numbered && 'ms-numbered',
+      mode === 'detail' && 'ms-detail-list',
       mode === 'horizontal' && ['ms-grid', records(section.items).length > 3 ? 'ms-cols-4' : 'ms-cols-3'],
       mode === 'timeline' && 'ms-timeline',
       mode === 'illustrated' && 'ms-grid ms-cols-3',

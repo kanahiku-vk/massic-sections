@@ -17,6 +17,7 @@ export type EmbedProviders = Readonly<Record<string, (url: URL) => string | unde
 
 export type SectionWidth = 'content' | 'reading' | 'full';
 export type SectionAlign = 'start' | 'center';
+export type SectionBand = 'contained' | 'full';
 
 /** Site classes used instead of the library's default look. Structural classes (`ms-action`, `ms-frame`) stay. */
 export type SiteClasses = {
@@ -26,6 +27,10 @@ export type SiteClasses = {
   button?: string;
   /** Replaces `ms-button-secondary` (second hero action). */
   buttonSecondary?: string;
+  /** Primary button inside the call-to-action band, e.g. the site's light-on-dark button. Default: `button`. */
+  bandButton?: string;
+  /** Secondary button inside the call-to-action band. Default: `buttonSecondary`. */
+  bandButtonSecondary?: string;
   /** Replaces `ms-link` (inline links outside rich text). */
   link?: string;
 };
@@ -41,8 +46,12 @@ export type MassicConfig = {
   render: {
     /** `alternate` gives every other section the `--ms-subtle` background. */
     surfaces: 'alternate' | 'none';
-    /** Alignment of sections narrower than the container. `start` keeps every section on the header's left edge. */
+    /** Alignment of every section. `start` keeps headings, text and actions on the header's left edge. */
     align: SectionAlign;
+    /** Per-layout alignment overrides, e.g. `{ 'contact:cta': 'center' }` for a site whose own CTA band is centred. */
+    aligns?: Readonly<Record<string, SectionAlign>>;
+    /** Call-to-action band: `contained` is a card inside the section, `full` paints the whole section edge to edge. */
+    band: SectionBand;
     classes?: SiteClasses;
     /** Per-layout width overrides, e.g. `{ 'prose:rich': 'content' }` or `{ cards: 'full' }`. */
     widths?: Readonly<Record<string, SectionWidth>>;
@@ -75,6 +84,6 @@ export function defineMassicConfig(input: MassicConfigInput = {}): MassicConfig 
     documents: { ...defaultDocuments, ...input.documents },
     defaults: input.defaults ?? {},
     isReservedPath: input.isReservedPath ?? (() => false),
-    render: { surfaces: 'alternate', align: 'start', ...input.render },
+    render: { surfaces: 'alternate', align: 'start', band: 'contained', ...input.render },
   };
 }

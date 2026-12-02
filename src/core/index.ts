@@ -7,6 +7,7 @@ export type {
   MassicConfig,
   MassicConfigInput,
   SectionAlign,
+  SectionBand,
   SectionWidth,
   SiteClasses,
 } from './config.ts';

@@ -1,14 +1,20 @@
 ---
 import siteOptions from 'virtual:massic/options';
-import { resolveSectionRenderer, sectionDisplay } from './render.ts';
+import { resolveSectionRenderer, sectionDisplay, type SectionSurface } from './render.ts';
 import type { SectionProps } from './types.ts';
 
-type Props = SectionProps & { article?: boolean; surface?: 'base' | 'subtle' };
-const { section, article, surface, options: supplied, ...props } = Astro.props;
+type Props = SectionProps & {
+  article?: boolean;
+  surface?: SectionSurface;
+  /** Continues the section above (no heading of its own): same surface, compact space between them. */
+  joined?: boolean;
+};
+const { section, article, surface, joined, options: supplied, ...props } = Astro.props;
 const options = supplied ?? siteOptions;
 const renderer = resolveSectionRenderer(section._type);
 const Layout = renderer?.Layout;
 const display = renderer && sectionDisplay(section, renderer.layout, renderer.mode, options);
+const banded = !article && props.headingLevel !== 1;
 ---
 
 {
@@ -19,7 +25,9 @@ const display = renderer && sectionDisplay(section, renderer.layout, renderer.mo
       data-ms-layout={`${renderer.layout}:${renderer.mode}`}
       data-ms-width={display.width}
       data-ms-align={display.align}
-      data-surface={!article && props.headingLevel !== 1 ? surface : undefined}
+      data-ms-band={display.band && (article ? 'contained' : display.band)}
+      data-ms-joined={banded && joined ? '' : undefined}
+      data-surface={banded ? surface : undefined}
     >
       <div class:list={['ms-frame', options.classes?.container]}>
         <div class="ms-inner">

@@ -1,6 +1,8 @@
 ---
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
+import siteOptions from 'virtual:massic/options';
 import MassicSections from './MassicSections.astro';
+import { planSurfaces } from './render.ts';
 import { isMassicSection } from '../core/catalog.ts';
 import { collectHeadings, headingIdMap } from '../core/headings.ts';
 import type { RenderOptions, Section } from './types.ts';
@@ -19,15 +21,19 @@ const { blocks, fallback: Fallback, options, article, headingIds: supplied } = A
 const headingIds = supplied ?? headingIdMap(collectHeadings(blocks));
 type Run = { massic: true; sections: Section[]; offset: number } | { massic: false; blocks: unknown[] };
 const runs: Run[] = [];
-let count = 0;
 for (const block of blocks) {
   const last = runs.at(-1);
   if (isMassicSection(block)) {
     if (last?.massic) last.sections.push(block);
-    else runs.push({ massic: true, sections: [block], offset: count });
-    count++;
+    else runs.push({ massic: true, sections: [block], offset: 0 });
   } else if (last && !last.massic) last.blocks.push(block);
   else runs.push({ massic: false, blocks: [block] });
+}
+let bands = 0;
+for (const run of runs) {
+  if (!run.massic) continue;
+  run.offset = bands;
+  bands = planSurfaces(run.sections, options ?? siteOptions, bands).bands;
 }
 ---
 

@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.4.0
+
+Published sections now follow the host site's alignment, rhythm and button styles.
+
+- Alignment: layouts no longer force centering (hero, call to action, result note). Every section starts at the site
+  content edge unless the editor's Display field, `render.aligns` (by `layout:variant` or `layout`) or `render.align`
+  says otherwise. Centered sections center grids and buttons too, while cards, tables and running text stay
+  start-aligned.
+- Call-to-action band: `render.band: 'full'` renders it as a full-width section, like a site's own closer. New
+  `--ms-cta-*` tokens set its surface (gradients allowed), text and buttons. New `bandButton` /
+  `bandButtonSecondary` classes use the site's dark-band button style.
+- Buttons: label and background colours are pinned with `!important` inside `@layer components`, so a site link
+  utility (`[&_a]:text-…`) can no longer hide a button label. Buttons carry `data-ms-action="primary|secondary"`.
+  The `--ms-action-text` fallback is now `white`.
+- Spacing: sections on the same surface share one gap, the first section after the hero continues its surface,
+  and a section without a heading (a closing note) joins the section before it. Surfaces now alternate by group,
+  not by index. Section spacing defaults are 2.5rem / 4rem (AstroWind preset: 3rem / 5rem).
+- Width: `list:detail` is a two-column list with dividers, location details fill the row, and the line-length
+  measure applies to running text only. AstroWind reading width fallback is 48rem.
+- Tokens: `--ms-item-title-font`, `-size`, `-weight`, `-tracking` for list and card item titles.
+- Guide setup check: flags button labels below 4.5:1, sections that miss the header edge and padding beyond 1.5×
+  the section spacing. `doctor` warns when `--ms-space-*` points at a hero token or a `[&_a]:` wrapper restyles
+  Massic buttons, accepts direct `--ms-*` overrides of preset tokens and a catch-all that renders `<MassicPage>`.
+
+Migrating from 0.3: sites that relied on the centered hero or call to action set
+`render.aligns: { 'hero:centered': 'center', 'contact:cta': 'center' }`. Check `/massic-guide/` after updating.
+
 ## 0.3.0
 
 - Add opt-in Massic Web V2 publishing support for Astro and Sanity Studio.

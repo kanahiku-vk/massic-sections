@@ -23,6 +23,11 @@ export function rootCatchAll(pagesDir: string): string | undefined {
   }
 }
 
+/** Whether a root catch-all's source renders Massic pages (through `getMassicPage` or its own `<MassicPage>` loader). */
+export function rendersMassicPages(source: string): boolean {
+  return /getMassicPage|<MassicPage\b/.test(source);
+}
+
 /**
  * Records every route the site itself serves, so `massic check/publish` can reject artifact paths the site would
  * answer instead of the Massic page route. `patterns` covers dynamic routes such as `/blog/[slug]`. A root

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { AstroIntegration, IntegrationResolvedRoute } from 'astro';
 import type { SiteClasses } from '../core/config.ts';
 import { normalizePublishingPath, publishingEndpoint } from '../core/publishing.ts';
-import { recordRoutes, rootCatchAll } from './routes.ts';
+import { recordRoutes, rendersMassicPages, rootCatchAll } from './routes.ts';
 
 export type MassicPreset = 'astrowind' | 'none';
 export type MassicGuideOptions = {
@@ -220,7 +220,7 @@ export default function massic(options: MassicIntegrationOptions = {}): AstroInt
           layout &&
           options.pages !== false &&
           !(enabled && publishing.catchAll) &&
-          !readFileSync(join(pagesDir, catchAll), 'utf8').includes('getMassicPage')
+          !rendersMassicPages(readFileSync(join(pagesDir, catchAll), 'utf8'))
         ) {
           logger.warn(
             `src/pages/${catchAll} serves every path, so Massic pages are off. Render <MassicPage page={await getMassicPage(path)} /> there when it finds nothing.`

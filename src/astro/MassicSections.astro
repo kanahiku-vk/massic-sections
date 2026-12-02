@@ -2,6 +2,7 @@
 import siteOptions from 'virtual:massic/options';
 import MassicSection from './MassicSection.astro';
 import { collectHeadings, headingIdMap } from '../core/headings.ts';
+import { planSurfaces } from './render.ts';
 import type { RenderOptions, Section } from './types.ts';
 
 interface Props {
@@ -9,12 +10,12 @@ interface Props {
   options?: RenderOptions;
   article?: boolean;
   headingIds?: ReadonlyMap<string, string>;
-  /** Index of the first section in the whole body, so surfaces keep alternating across host blocks. */
+  /** Number of surface bands before this run in the whole body, so surfaces keep alternating across host blocks. */
   offset?: number;
 }
 const { sections, options = siteOptions, article, headingIds: supplied, offset = 0 } = Astro.props;
 const headingIds = supplied ?? headingIdMap(collectHeadings(sections));
-const alternate = (options.surfaces ?? 'alternate') === 'alternate';
+const { plan } = planSurfaces(sections, options, offset);
 ---
 
 {
@@ -25,7 +26,8 @@ const alternate = (options.surfaces ?? 'alternate') === 'alternate';
       {article}
       {headingIds}
       headingId={headingIds.get(section._key)}
-      surface={alternate && (offset + index) % 2 === 1 ? 'subtle' : 'base'}
+      surface={plan[index].surface}
+      joined={plan[index].joined}
     />
   ))
 }

@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { findFirst, packageName, packageVersion, read, walk } from './files.ts';
-import { rootCatchAll } from '../integration/routes.ts';
+import { rendersMassicPages, rootCatchAll } from '../integration/routes.ts';
 import { loadConfig } from './index.ts';
 import { manualSteps } from './init.ts';
 
@@ -10,20 +10,21 @@ type Level = 'ok' | 'warn' | 'error';
 type Check = [level: Level, message: string];
 
 /** Template tokens the AstroWind preset reads, and the fallback used when a site lacks them. */
-const presetTokens: [token: string, fallback: string][] = [
-  ['--aw-color-bg-page', 'system background'],
-  ['--aw-color-text-default', 'system text colour'],
-  ['--aw-color-text-heading', 'body text colour'],
-  ['--aw-color-accent', 'system link colour'],
-  ['--aw-color-btn-primary-bg', 'accent colour'],
-  ['--aw-text-h1', 'library heading sizes'],
-  ['--aw-text-h4', 'library card title size'],
-  ['--aw-text-body', 'library body size'],
-  ['--aw-layout-max-width', '1440px container'],
-  ['--aw-layout-padding-x', '4rem desktop gutter (AstroWind md:px-16)'],
-  ['--aw-layout-padding-x-mobile', '1.25rem mobile gutter (AstroWind px-5)'],
-  ['--aw-section-padding-desktop', '6rem section spacing'],
-  ['--aw-reading-width', '72ch reading column'],
+// Template token the AstroWind preset reads, the --ms-* token a site can set instead, and the fallback.
+const presetTokens: [token: string, override: string, fallback: string][] = [
+  ['--aw-color-bg-page', '--ms-surface', 'system background'],
+  ['--aw-color-text-default', '--ms-text', 'system text colour'],
+  ['--aw-color-text-heading', '--ms-heading', 'body text colour'],
+  ['--aw-color-accent', '--ms-accent', 'system link colour'],
+  ['--aw-color-btn-primary-bg', '--ms-action', 'accent colour'],
+  ['--aw-text-h1', '--ms-h1-desktop', 'library heading sizes'],
+  ['--aw-text-h4', '--ms-h4-desktop', 'library card title size'],
+  ['--aw-text-body', '--ms-body-size', 'library body size'],
+  ['--aw-layout-max-width', '--ms-width', '1440px container'],
+  ['--aw-layout-padding-x', '--ms-gutter-desktop', '4rem desktop gutter (AstroWind md:px-16)'],
+  ['--aw-layout-padding-x-mobile', '--ms-gutter-mobile', '1.25rem mobile gutter (AstroWind px-5)'],
+  ['--aw-section-padding-desktop', '--ms-space-desktop', '5rem section spacing'],
+  ['--aw-reading-width', '--ms-reading-width', '48rem reading column'],
 ];
 
 const sources = (root: string) => walk(join(root, 'src'), ['.ts', '.mts', '.js', '.mjs', '.astro', '.css']);
@@ -75,7 +76,7 @@ function setupChecks(root: string): Check[] {
   const catchAll = rootCatchAll(join(root, 'src/pages'));
   if (catchAll)
     checks.push(
-      read(join(root, 'src/pages', catchAll)).includes('getMassicPage')
+      rendersMassicPages(read(join(root, 'src/pages', catchAll)))
         ? ['ok', `Massic pages are served by src/pages/${catchAll}.`]
         : [
             'warn',
@@ -113,10 +114,30 @@ function setupChecks(root: string): Check[] {
   return checks;
 }
 
+function layoutChecks(root: string): Check[] {
+  const checks: Check[] = [];
+  for (const file of sources(root)) {
+    const text = read(file);
+    const name = relative(root, file);
+    const space = text.match(/--ms-space-(?:mobile|desktop)\s*:\s*var\(--[\w-]*(?:hero|compact|tight|large|xl)[\w-]*/);
+    if (space)
+      checks.push([
+        'warn',
+        `${name} maps ${space[0].split(':')[0]} to a hero or compact token. Use the spacing between the site's content sections.`,
+      ]);
+    if (file.endsWith('.astro') && /\[&_a\]:/.test(text) && /<slot|Massic/.test(text))
+      checks.push([
+        'warn',
+        `${name} styles every link with [&_a]: utilities, which restyles Massic buttons inside it. Use [&_a:not(.ms-action)]: instead.`,
+      ]);
+  }
+  return checks;
+}
+
 function themeChecks(root: string, astro: string): Check[] {
   const preset = /preset:\s*['"]none['"]/.test(astro) ? 'none' : 'astrowind';
   const text = sources(root).map(read).join('\n');
-  const checks: Check[] = [];
+  const checks: Check[] = layoutChecks(root);
   if (preset === 'none') {
     const mapped = new Set(text.match(/--ms-[a-z0-9-]+(?=\s*:)/g) ?? []);
     const needed = [
@@ -136,8 +157,11 @@ function themeChecks(root: string, astro: string): Check[] {
     );
     return checks;
   }
-  const missing = presetTokens.filter(([token]) => !text.includes(token));
-  for (const [token, fallback] of missing) checks.push(['warn', `${token} not found; the preset uses ${fallback}.`]);
+  const missing = presetTokens.filter(
+    ([token, override]) => !text.includes(token) && !new RegExp(`${override}\\s*:`).test(text)
+  );
+  for (const [token, override, fallback] of missing)
+    checks.push(['warn', `${token} not found and ${override} is not set; the preset uses ${fallback}.`]);
   if (!missing.length) checks.push(['ok', 'Every template token the AstroWind preset reads exists.']);
   for (const name of ['btn-primary', 'btn-secondary']) {
     if (!new RegExp(`(@utility\\s+${name}\\b|\\.${name}\\b)`).test(text)) {

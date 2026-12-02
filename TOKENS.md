@@ -27,10 +27,10 @@ When a site's buttons or container can't be expressed as tokens, point the libra
 (`render.classes`). The structural classes stay: `ms-action` keeps buttons at their natural width,
 `ms-frame` keeps the section inside the container. Empty string = use the library look.
 
-### Width and alignment
+### Width, alignment and bands
 
 ```
-<section class="ms-block" data-ms-width="content|reading|full" data-ms-align="start|center">
+<section class="ms-block" data-ms-width="content|reading|full" data-ms-align="start|center" data-ms-band="contained|full">
   <div class="ms-frame {classes.container}">   ← site container: --ms-width + --ms-gutter-*
     <div class="ms-inner">                      ← section width
 ```
@@ -42,7 +42,32 @@ When a site's buttons or container can't be expressed as tokens, point the libra
 | `full`    | No max width (gutters stay)                     | —                                                                  |
 
 Order: the editor's **Display** field on the section (Studio) → `render.widths` → the defaults above.
-Text inside any width is capped at `--ms-measure`. Breakpoints: 40rem / 48rem / 64rem (Tailwind sm / md / lg).
+Running text and section intros are capped at `--ms-measure`; grid cells, cards and contact details fill their
+column. Breakpoints: 40rem / 48rem / 64rem (Tailwind sm / md / lg).
+
+**Alignment** follows the same order: the editor's Display field → `render.aligns['layout:mode']` →
+`render.aligns[layout]` → `render.align` → `start`. Layouts never centre themselves, so a page only mixes left and
+centred sections when the site asks for it. Match the site's own pages, e.g. a site whose closing CTA band is centred:
+
+```ts
+render: { align: 'start', aligns: { 'contact:cta': 'center' } }
+```
+
+**Surfaces.** With `surfaces: 'alternate'`, each section that has a heading opens a new band (base, subtle, base…).
+A section without a heading continues the band above it, at heading-to-content distance (`data-ms-joined`), so a
+closing note never becomes a tinted strip of its own. Two adjacent sections on the same surface share one gap.
+
+**CTA band** (`render.band`): `contained` (default) draws the band as a card inside the section; `full` paints the
+whole section edge to edge, like most sites' closing call to action. Inside the band, colours come from the
+`--ms-cta-*` tokens, so a dark band keeps readable text and buttons.
+
+### Buttons
+
+Button label colour, button fill and text decoration are pinned with `!important` inside `@layer components`. That
+beats every normal rule and every later layer's `!important`, so host wrappers such as `[&_a]:text-accent` or an
+unlayered `a { color }` cannot hide a label. Change buttons through the `--ms-action*` tokens (and `--ms-cta-*` in
+the band). Site button classes (`render.classes.button`) keep their own background, gradients included; only the
+label colour is pinned, so keep `--ms-action-text` equal to the class's text colour.
 
 ## Tokens
 
@@ -62,7 +87,7 @@ All optional. Defaults are neutral system values; the preset column shows what `
 | `--ms-overlay` | Overlay hero panel | 72% black | — |
 | `--ms-overlay-text` | Overlay hero text | white | — |
 | `--ms-action` | Primary button fill | accent | `--aw-color-btn-primary-bg` |
-| `--ms-action-text` | Primary button text | `Canvas` | `--aw-color-btn-primary-text` |
+| `--ms-action-text` | Primary button text | white | `--aw-color-btn-primary-text` |
 | `--ms-action-hover` | Primary hover fill | action | `--aw-color-btn-primary-bg-hover` |
 | `--ms-action-text-hover` | Primary hover text | action text | `--aw-color-btn-primary-text-hover` |
 | `--ms-action-border` | Primary border | transparent | `--aw-color-btn-primary-border` |
@@ -90,6 +115,10 @@ All optional. Defaults are neutral system values; the preset column shows what `
 | `--ms-h2-mobile` / `--ms-h2-desktop` | Section title, stats | 1.65rem / 2.25rem | `--aw-text-h2-*` |
 | `--ms-h3-mobile` / `--ms-h3-desktop` | Sub-headings, column titles | 1.2rem / 1.4rem | `--aw-text-h3-*` |
 | `--ms-h4-mobile` / `--ms-h4-desktop` | Card, item and step titles | 1.05rem / 1.15rem | `--aw-text-h4-*` |
+| `--ms-item-title-font` | Card, item and step title font | heading font | — |
+| `--ms-item-title-size` | Card, item and step title size | h4 | — |
+| `--ms-item-title-weight` | Card, item and step title weight | heading weight | — |
+| `--ms-item-title-tracking` | Card, item and step title letter spacing | heading tracking | — |
 | `--ms-body-font` | Body font | system-ui | `--font-sans` |
 | `--ms-body-size-mobile` / `--ms-body-size` | Body size | 1rem / mobile | `--aw-text-body-mobile` / `--aw-text-body` |
 | `--ms-body-leading` | Body line height | 1.6 | `--aw-leading-body` |
@@ -99,17 +128,29 @@ All optional. Defaults are neutral system values; the preset column shows what `
 | `--ms-prose-gap` | Space between rich-text blocks | 0.8em | — |
 | `--ms-width` | Container max width | 75rem | `--aw-layout-max-width` / 1440px |
 | `--ms-gutter-mobile` / `--ms-gutter-desktop` | Container side padding | 1.25rem / 2rem | `--aw-layout-padding-x-mobile` / `--aw-layout-padding-x` |
-| `--ms-space-mobile` / `--ms-space-desktop` | Section top/bottom padding | 3rem / 5rem | `--aw-section-padding-*` |
+| `--ms-space-mobile` / `--ms-space-desktop` | Section top/bottom padding: match the site's content sections, not its hero | 2.5rem / 4rem | `--aw-section-padding-*` / 3rem / 5rem |
 | `--ms-compact-space-mobile` / `--ms-compact-space-desktop` | Compact and minimal hero padding | 2rem / 3rem | `--aw-compact-hero-padding-*` |
 | `--ms-section-gap-mobile` / `--ms-section-gap-desktop` | Heading block → content | 1.75rem / 2.5rem | `--aw-section-gap-*` |
 | `--ms-heading-gap` | Title → intro | 0.75rem | — |
 | `--ms-gap` | Inside stacks and cards | 1rem | — |
 | `--ms-grid-gap` | Between cards and columns | 1.5rem | — |
 | `--ms-actions-space` | Extra space above buttons | 0.5rem | — |
-| `--ms-reading-width` | Reading width sections | 48rem | `--aw-reading-width` |
+| `--ms-reading-width` | Reading width sections (a width, not a `ch` measure) | 48rem | `--aw-reading-width` / 48rem |
 | `--ms-radius` | Cards, media, embeds | 0.5rem | `--aw-radius-md` |
 | `--ms-card-padding` | Card padding | 1.5rem | — |
-| `--ms-band-padding` | CTA band and overlay padding | 2.5rem | — |
+| `--ms-band-padding` | Contained CTA band and overlay padding | 2.5rem | — |
+| `--ms-cta-surface` | CTA band background (a gradient works) | subtle | — |
+| `--ms-cta-border` | Contained CTA band border | border | — |
+| `--ms-cta-heading` | CTA band heading | heading | — |
+| `--ms-cta-text` | CTA band text | text | — |
+| `--ms-cta-muted` | CTA band description | CTA text | — |
+| `--ms-cta-action` | CTA band primary button fill | action | — |
+| `--ms-cta-action-text` | CTA band primary button text | action text | — |
+| `--ms-cta-action-hover` | CTA band primary hover fill | action hover | — |
+| `--ms-cta-action-text-hover` | CTA band primary hover text | action text hover | — |
+| `--ms-cta-secondary-text` | CTA band secondary button text | secondary text | — |
+| `--ms-cta-secondary-hover` | CTA band secondary hover fill | secondary hover | — |
+| `--ms-cta-secondary-border` | CTA band secondary border | secondary border | — |
 | `--ms-cell-padding` | Table cells | 0.6em 0.85em | — |
 | `--ms-carousel-width` | Carousel card width | 17rem | — |
 | `--ms-media-max-height` | Image and video max height | 32rem | — |

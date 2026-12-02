@@ -13,14 +13,7 @@ const actions = [section.primary_cta ?? section.cta_ref, section.secondary_cta].
 const split = mode === 'split' && media;
 ---
 
-<div
-  class:list={[
-    'ms-hero ms-stack',
-    (mode === 'centered' || mode === 'showcase' || mode === 'editorial') && 'ms-centered',
-    split && 'ms-split',
-    mode === 'overlay' && 'ms-overlay',
-  ]}
->
+<div class:list={['ms-hero ms-stack', split && 'ms-split', mode === 'overlay' && 'ms-overlay']}>
   {
     media && mode !== 'showcase' && mode !== 'editorial' && (
       <div

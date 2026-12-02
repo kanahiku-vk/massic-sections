@@ -83,6 +83,73 @@ const required = [
       : [true, 'Buttons size to their label.']
   );
 
+  const channels = (color: string) => (color.match(/[\d.]+/g) ?? []).map(Number);
+  const luminance = (color: string) => {
+    const [r = 0, g = 0, b = 0] = channels(color).map((value) => {
+      const c = value / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  // The nearest solid background behind an element; null when a gradient or image is in the way.
+  const backdrop = (element: Element | null): string | null => {
+    for (let node = element; node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (style.backgroundImage !== 'none') return null;
+      const [, , , alpha = 1] = channels(style.backgroundColor);
+      if (alpha > 0.9) return style.backgroundColor;
+    }
+    return 'rgb(255, 255, 255)';
+  };
+  const unreadable: string[] = [];
+  for (const button of document.querySelectorAll<HTMLElement>('.msg-preview .ms-action')) {
+    if (!button.textContent?.trim() || !button.getBoundingClientRect().width) continue;
+    const back = backdrop(button);
+    if (!back) continue;
+    const [light, dark] = [luminance(getComputedStyle(button).color), luminance(back)].sort((a, b) => b - a);
+    const ratio = (light + 0.05) / (dark + 0.05);
+    if (ratio < 4.5) unreadable.push(`“${button.textContent.trim()}” ${ratio.toFixed(1)}:1`);
+  }
+  results.push(
+    unreadable.length
+      ? [
+          false,
+          `${unreadable.length} button labels are hard to read (below 4.5:1): ${unreadable.slice(0, 3).join(', ')}. Check --ms-action-text and --ms-cta-action-text.`,
+        ]
+      : [true, 'Button labels are readable on their backgrounds.']
+  );
+
+  // Each section's own spacing: compact heroes and article blocks resolve --_ms-space differently.
+  const spaceOf = (section: HTMLElement) => {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;visibility:hidden;width:var(--_ms-space)';
+    section.append(probe);
+    const width = probe.getBoundingClientRect().width;
+    probe.remove();
+    return width;
+  };
+  const sections = [...document.querySelectorAll<HTMLElement>('.msg-preview .ms-block[data-ms-layout]')];
+  if (sections.length) {
+    // Previews use tighter guide spacing; a bare section outside them shows what published pages get.
+    const page = document.createElement('section');
+    page.className = 'ms-block';
+    document.body.append(page);
+    const space = spaceOf(page);
+    page.remove();
+    const padded = sections.filter((section) => {
+      const style = getComputedStyle(section);
+      return Math.max(parseFloat(style.paddingTop), parseFloat(style.paddingBottom)) > spaceOf(section) * 1.5 + 1;
+    });
+    results.push(
+      padded.length
+        ? [
+            false,
+            `${padded.length} sections have more than 1.5× their section spacing. A site rule is adding padding to .ms-block.`,
+          ]
+        : [true, `Section spacing follows --ms-space-*: ${Math.round(space)}px between sections at this width.`]
+    );
+  }
+
   const siteButton = document.querySelector('.msg-preview .ms-action:not(.ms-button):not(.ms-button-secondary)');
   results.push([
     true,
