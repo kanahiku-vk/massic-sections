@@ -43,12 +43,15 @@ export type MassicIntegrationOptions = {
   styles?: boolean;
   /** Enable the read-only publishing capability and managed route rendering. */
   publishing?: boolean | MassicPublishingOptions;
+  /** Exact URLs and their original Astro templates. Move these templates outside src/pages. */
+  nativePages?: Readonly<Record<string, string>>;
 };
 
 const OPTIONS_ID = 'virtual:massic/options';
 const CONFIG_ID = 'virtual:massic/config';
 const LAYOUT_ID = 'virtual:massic/layout';
 const PUBLISHING_ID = 'virtual:massic/publishing';
+const NATIVE_PAGES_ID = 'virtual:massic/native-pages';
 const presetClasses: Record<MassicPreset, SiteClasses> = {
   astrowind: { button: 'btn-primary', buttonSecondary: 'btn-secondary' },
   none: {},
@@ -109,7 +112,16 @@ export default function massic(options: MassicIntegrationOptions = {}): AstroInt
   let reservedPaths: string[] = [];
   let invalidatePublishing = () => {};
   let routes: IntegrationResolvedRoute[] = [];
-  const replacementPaths = normalizePaths(publishing.replacementPaths ?? []);
+  const nativePages = new Map<string, string>();
+  for (const [path, template] of Object.entries(options.nativePages ?? {})) {
+    const normalized = normalizePublishingPath(path);
+    if (!normalized || normalized === '/' || /^\/(?:api|studio|404|blog)(?:\/|$)/.test(normalized)) {
+      throw new Error(`@massic/sections: ${path} cannot be registered as a native page.`);
+    }
+    if (nativePages.has(normalized)) throw new Error(`@massic/sections: duplicate native page ${normalized}.`);
+    nativePages.set(normalized, template);
+  }
+  const replacementPaths = normalizePaths([...(publishing.replacementPaths ?? []), ...nativePages.keys()]);
   if (enabled && publishing.replacementPaths?.some((path) => !normalizePublishingPath(path))) {
     throw new Error('@massic/sections: replacementPaths must be absolute site paths.');
   }
@@ -136,6 +148,14 @@ export default function massic(options: MassicIntegrationOptions = {}): AstroInt
           preset,
           has404
         );
+        const nativeTemplates = [...nativePages].map(([path, template]) => {
+          const file = local(template);
+          if (!file.endsWith('.astro') || !existsSync(file)) {
+            throw new Error(`@massic/sections: native page ${path} needs an existing Astro template.`);
+          }
+          return `[${id(path)}, () => import(${id(file)}).then(module => module.default)]`;
+        });
+        modules[NATIVE_PAGES_ID] = `export default new Map([${nativeTemplates.join(', ')}]);`;
         if (enabled && !layout) throw new Error('@massic/sections: publishing requires a site layout.');
         updateConfig({
           vite: {
@@ -173,7 +193,7 @@ export default function massic(options: MassicIntegrationOptions = {}): AstroInt
                             })),
                         }
                       : null;
-                    return `export const rendererVersion = ${JSON.stringify(version)}; export default ${JSON.stringify(settings)};`;
+                    return `export const rendererVersion = ${JSON.stringify(version)}; export const nativePagePaths = ${JSON.stringify([...nativePages.keys()])}; export default ${JSON.stringify(settings)};`;
                   }
                   return request.startsWith('\0') ? modules[request.slice(1)] : undefined;
                 },
@@ -199,6 +219,13 @@ export default function massic(options: MassicIntegrationOptions = {}): AstroInt
         }
         if (guide.enabled) {
           injectRoute({ pattern: guide.path, entrypoint: source('astro/guide/GuideRoute.astro'), prerender: true });
+        }
+        for (const path of nativePages.keys()) {
+          injectRoute({
+            pattern: path,
+            entrypoint: source('astro/pages/MassicNativePageRoute.astro'),
+            prerender: false,
+          });
         }
         const catchAll = rootCatchAll(pagesDir);
         const pages = (options.pages ?? Boolean(layout)) && Boolean(layout) && !catchAll;
@@ -229,7 +256,7 @@ export default function massic(options: MassicIntegrationOptions = {}): AstroInt
         logger.debug(`preset ${preset}, config ${configFile ?? 'defaults'}, pages ${pages ? 'on' : 'off'}`);
       },
       'astro:config:done': ({ config, injectTypes }) => {
-        if (enabled && (!config.adapter || config.base !== '/')) {
+        if ((enabled || nativePages.size > 0) && (!config.adapter || config.base !== '/')) {
           throw new Error('@massic/sections: publishing requires an Astro server adapter and base "/".');
         }
         trailingSlash = config.trailingSlash === 'never' ? 'never' : 'always';
@@ -244,14 +271,32 @@ declare module '${PUBLISHING_ID}' {
   const settings: import('@massic/sections/astro/publishing.ts').MassicPublishingSettings | null;
   export default settings;
   export const rendererVersion: string;
+  export const nativePagePaths: readonly string[];
+}
+declare module '${NATIVE_PAGES_ID}' {
+  const pages: ReadonlyMap<string, () => Promise<import('astro/runtime/server/index.js').AstroComponentFactory>>;
+  export default pages;
 }
 `,
         });
       },
       'astro:routes:resolved': ({ routes: resolved }) => {
+        for (const path of nativePages.keys()) {
+          const matches = resolved.filter((route) => normalizePublishingPath(route.pathname ?? '') === path);
+          if (
+            reservedPaths.includes(path) ||
+            matches.length !== 1 ||
+            matches[0]?.type !== 'page' ||
+            matches[0].isPrerendered
+          ) {
+            throw new Error(
+              `@massic/sections: native page ${path} must be the only server-rendered route at its URL. Move its original template outside src/pages.`
+            );
+          }
+        }
         routes = resolved;
         invalidatePublishing();
-        recordRoutes(root, resolved);
+        recordRoutes(root, resolved, [...nativePages.keys()]);
       },
     },
   };

@@ -19,4 +19,10 @@ declare module 'virtual:massic/publishing' {
   const publishing: import('./astro/publishing').MassicPublishingSettings | null;
   export default publishing;
   export const rendererVersion: string;
+  export const nativePagePaths: readonly string[];
+}
+
+declare module 'virtual:massic/native-pages' {
+  const pages: ReadonlyMap<string, () => Promise<import('astro/runtime/server/index.js').AstroComponentFactory>>;
+  export default pages;
 }

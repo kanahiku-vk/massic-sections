@@ -8,7 +8,7 @@ import {
   type PublishingRoute,
 } from '../core/publishing.ts';
 import config from 'virtual:massic/config';
-import publishing, { rendererVersion } from 'virtual:massic/publishing';
+import publishing, { nativePagePaths, rendererVersion } from 'virtual:massic/publishing';
 import { getMassicPage, getSanityReader, type MassicPageData } from './content.ts';
 
 export type MassicPublishingPath = {
@@ -47,6 +47,11 @@ const siteReady = () =>
   hasPublishingDocumentNames(config.documents) &&
   Boolean(config.sanity.projectId && config.sanity.dataset);
 const blogSlug = (path: string) => /^\/blog\/([a-z0-9]+(?:-[a-z0-9]+)*)\/$/.exec(path)?.[1];
+
+/** Registered native URLs, including those currently rendering their original template. */
+export function getMassicNativePagePaths(): string[] {
+  return [...nativePagePaths];
+}
 
 function pathPolicy(path: string) {
   const routes =

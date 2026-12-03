@@ -1,6 +1,8 @@
 import { catalog, isHeader, sectionIds, sectionType, type Field, type Fields } from '../core/catalog.ts';
 import { defaultDocuments } from '../core/config.ts';
-import { pagePath, safeHref } from '../core/links.ts';
+import { safeHref } from '../core/links.ts';
+import type { ValidationContext } from 'sanity';
+import { createMassicSitePagePathValidator, type MassicSitePagePathOptions } from './sitePagePath.ts';
 
 // Sanity accepts schema objects directly. Keeping these definitions declarative lets
 // the site and its separately installed Studio share one folder without importing `sanity`.
@@ -9,7 +11,7 @@ export type Rule = {
   min(size: number): Rule;
   max(size: number): Rule;
   warning(message?: string): Rule;
-  custom(validate: (value: unknown) => true | string): Rule;
+  custom(validate: (value: unknown, context: ValidationContext) => true | string | Promise<true | string>): Rule;
 };
 export type FieldDefinition = {
   name: string;
@@ -229,7 +231,10 @@ export const massicSourceField = defineField({
   hidden: ({ value }: { value?: unknown }) => !value,
 });
 
-export function createMassicSitePageSchema(isReservedPath: (path: string) => boolean = () => false) {
+export function createMassicSitePageSchema(options: MassicSitePagePathOptions | ((path: string) => boolean) = {}) {
+  const validatePath = createMassicSitePagePathValidator(
+    typeof options === 'function' ? { isReservedPath: options } : options
+  );
   return defineType({
     name: defaultDocuments.page,
     title: 'Page',
@@ -239,14 +244,7 @@ export function createMassicSitePageSchema(isReservedPath: (path: string) => boo
       defineField({
         name: defaultDocuments.pagePath,
         type: 'string',
-        validation: (r) =>
-          r
-            .required()
-            .custom(
-              (value) =>
-                (typeof value === 'string' && pagePath(value) === value && !isReservedPath(value)) ||
-                'Enter a full, available path with a trailing slash'
-            ),
+        validation: (r) => r.required().custom(validatePath),
       }),
       defineField({ name: 'seoTitle', title: 'Title tag', type: 'string' }),
       defineField({ name: 'seoDescription', title: 'Meta description', type: 'text' }),

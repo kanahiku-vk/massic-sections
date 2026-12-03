@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.5.0
+
+Optimize can now publish over a site's native Astro pages at their existing URLs.
+
+- `nativePages` option: register exact URLs with their original `.astro` templates (kept outside `src/pages`). Massic
+  injects a server route that renders the published replacement when one is valid, and the original template
+  otherwise, including during a Sanity outage or after a restore. Registered URLs are added to the replaceable paths
+  and recorded as site routes. The build fails if another route serves the URL, the route is prerendered, or the path is
+  `/`, reserved, or under `/api`, `/studio`, `/404` or `/blog`.
+- Sites with registered native pages need an Astro server adapter and base `/`, even when publishing is disabled.
+- `getMassicNativePagePaths()` lists the registered URLs for custom sitemaps.
+- Studio: `withMassicSchema({ nativePagePaths })` protects native URLs on the default `sitePage`. A page can use one
+  only when Massic owns its replacement route. `createMassicSitePagePathValidator` applies the same check to a custom
+  `sitePage` schema.
+
+Native templates render as components, so page-only features such as returning a `Response` or `Astro.redirect()` from
+the frontmatter, `getStaticPaths` and `export const prerender` do not apply there.
+
 ## 0.4.0
 
 Published sections now follow the host site's alignment, rhythm and button styles.

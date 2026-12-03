@@ -33,12 +33,15 @@ export function rendersMassicPages(source: string): boolean {
  * answer instead of the Massic page route. `patterns` covers dynamic routes such as `/blog/[slug]`. A root
  * catch-all is skipped: it matches every path, and it renders Massic pages itself.
  */
-export function recordRoutes(root: string, routes: IntegrationResolvedRoute[]) {
+export function recordRoutes(root: string, routes: IntegrationResolvedRoute[], nativePages: string[] = []) {
   const own = routes.filter(
     (route) => route.origin === 'project' && route.type !== 'fallback' && !route.pattern.startsWith('/[...')
   );
   const slash = (path: string) => (path.endsWith('/') ? path : `${path}/`);
-  const paths = own.filter((route) => route.params.length === 0).map((route) => slash(route.pattern));
+  const paths = [
+    ...nativePages,
+    ...own.filter((route) => route.params.length === 0).map((route) => slash(route.pattern)),
+  ];
   const patterns = own.filter((route) => route.params.length > 0).map((route) => route.patternRegex.source);
   const file = resolve(root, routesFile);
   mkdirSync(dirname(file), { recursive: true });

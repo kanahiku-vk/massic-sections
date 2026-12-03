@@ -87,10 +87,37 @@ Deploy the website and the Studio schema to the same Sanity project and dataset,
 Web Channels and enable Web V2 publishing for it. Verify the site with `GET /api/massic-publishing`. Sites with standard routes get managed pages,
 draft isolation, revision verification, and URL redirects through the injected Astro route.
 
-### Use the site's existing routes
+### Enable Optimize for native pages
 
-- For a native page that Optimize may replace, add its exact path to `publishing.replacementPaths` and read the replacement in
-  that page template. Keep the site's original content as the fallback. Set `publishing.catchAll: true` for a site's own root
+For new client templates, define the eligible URLs once in a module shared by Astro and Studio. Keep each original
+`.astro` template outside `src/pages` and register it under its existing URL. A native template should render the whole
+original page, including its layout. Other pages keep their existing routes.
+
+```ts
+// native-pages.ts
+export const nativePages = { '/services/repair/': './src/templates/RepairPage.astro' };
+
+// astro.config.ts (import nativePages from the shared module)
+massic({ layout: './src/layouts/PageLayout.astro', publishing: { workspace: 'default' }, nativePages });
+
+// sanity.config.ts (import the same nativePages)
+schema: { types: withMassicSchema(schemaTypes, { publishing: true, nativePagePaths: Object.keys(nativePages) }) },
+```
+
+The wrapper renders the original template until a valid published replacement exists. It serves the replacement at the
+same URL, reports its revision and can return the original page after a restore. Registered routes are served by the
+Astro server even when publishing is disabled. Keep these routes out of ISR or other HTML caches that can hide a new
+revision. Leave any independent `isReservedPath` protections in place for routes the site must never replace.
+
+After deploying the site and Studio, check `/api/massic-publishing/?path=/services/repair/`. An eligible native page
+reports `native: true` and `replaceable: true`. For a custom `sitePage` schema, use
+`createMassicSitePagePathValidator({ nativePagePaths: Object.keys(nativePages), isReservedPath })` from
+`@massic/sections/sanity` in the path field's `Rule.custom()` before any site-specific duplicate checks.
+
+### Use custom route handlers
+
+- If a native page needs its own Astro route handler, keep the route file, add its exact URL to
+  `publishing.replacementPaths`, and use the resolver there. Set `publishing.catchAll: true` for a site's own root
   catch-all and pass `{ fallback: true }` to support earlier Massic pages too.
 
   ```astro
@@ -109,8 +136,9 @@ draft isolation, revision verification, and URL redirects through the injected A
   for a move. When it returns `blogDocumentId`, query that exact document ID, and set `X-Massic-Revision` to the rendered
   post's `_rev`. Apply `massicLegacyDocumentFilter` to the fallback slug query and use the Massic hero and body rendering
   above.
-- For a custom sitemap, include `getMassicPagePaths()` and remove paths returned by `getMassicMovedPaths()`, comparing
-  without a trailing slash. Astro route discovery protects the site's other pages, endpoints and redirects.
+- For a custom sitemap, include `getMassicPagePaths()` and `getMassicNativePagePaths()`, and remove paths returned by
+  `getMassicMovedPaths()`, comparing without a trailing slash. Astro route discovery protects the site's other pages,
+  endpoints and redirects.
 
 ## Publish a page or post
 
