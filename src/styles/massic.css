@@ -141,6 +141,10 @@
     --_ms-cell-padding: var(--ms-cell-padding, var(--ms-preset-cell-padding, 0.6em 0.85em));
     --_ms-carousel-width: var(--ms-carousel-width, var(--ms-preset-carousel-width, 17rem));
     --_ms-media-max-height: var(--ms-media-max-height, var(--ms-preset-media-max-height, 32rem));
+    --_ms-media-ratio: var(--ms-media-ratio, var(--ms-preset-media-ratio, 3 / 2));
+    --_ms-split-media-ratio: var(--ms-split-media-ratio, var(--ms-preset-split-media-ratio, 4 / 3));
+    --_ms-portrait-ratio: var(--ms-portrait-ratio, var(--ms-preset-portrait-ratio, 4 / 5));
+    --_ms-media-backdrop: var(--ms-media-backdrop, var(--ms-preset-media-backdrop, transparent));
     --_ms-hero-media-height: var(--ms-hero-media-height, var(--ms-preset-hero-media-height, 22rem));
     --_ms-embed-height: var(--ms-embed-height, var(--ms-preset-embed-height, 20rem));
     --_ms-anchor-offset: var(--ms-anchor-offset, var(--ms-preset-anchor-offset, 7rem));
@@ -241,6 +245,7 @@
   .ms-title,
   .ms-subtitle {
     max-width: var(--_ms-heading-measure);
+    text-wrap: balance;
   }
 
   /* Alignment comes only from `data-ms-align`; layouts never centre themselves. */
@@ -561,12 +566,37 @@
   .ms-media {
     display: block;
     width: 100%;
+    height: auto;
     max-height: var(--_ms-media-max-height);
     object-fit: contain;
     border-radius: var(--_ms-radius);
   }
-  .ms-card > .ms-media {
+  /*
+    Framed media: galleries, carousels, cards and split images. Every item gets the same frame whatever the upload's
+    shape, so rows line up. Photos fill it from their hotspot; graphics (logos, badges) sit whole inside it and are
+    never enlarged past their own size, so they stay sharp.
+  */
+  :is(.ms-scroll, .ms-grid) > figure > img.ms-media,
+  .ms-card > img.ms-media,
+  .ms-split > * > img.ms-media {
+    box-sizing: border-box;
+    aspect-ratio: var(--_ms-media-ratio);
+    max-height: none;
     object-fit: cover;
+  }
+  .ms-split > * > img.ms-media {
+    aspect-ratio: var(--_ms-split-media-ratio);
+  }
+  [data-massic-section^='massic_people'] .ms-card > img.ms-media {
+    aspect-ratio: var(--_ms-portrait-ratio);
+    object-position: 50% 25%;
+  }
+  :is(.ms-scroll, .ms-grid) > figure > img.ms-media[data-ms-media='graphic'],
+  .ms-card > img.ms-media[data-ms-media='graphic'],
+  .ms-split > * > img.ms-media[data-ms-media='graphic'] {
+    padding: 12%;
+    background: var(--_ms-media-backdrop);
+    object-fit: scale-down;
   }
   .ms-hero-copy {
     min-width: 0;
@@ -627,16 +657,19 @@
   .ms-list > li.ms-stack {
     gap: calc(var(--_ms-gap) / 2);
   }
+  /* The mark sits inside the item, so it never hangs into a neighbouring column. */
   .ms-checklist li {
-    display: list-item;
-    margin-inline-start: 1.35em;
+    position: relative;
+    padding-inline-start: 1.6em;
   }
-  .ms-checklist li::marker {
-    content: '✓  ';
+  .ms-checklist li::before {
+    content: '✓';
+    position: absolute;
+    inset-inline-start: 0;
     color: var(--_ms-accent);
   }
-  .ms-checklist-minus li::marker {
-    content: '−  ';
+  .ms-checklist-minus li::before {
+    content: '−';
   }
   .ms-numbered {
     padding-inline-start: 1.6em;
@@ -749,6 +782,24 @@
     .ms-bento-span {
       grid-column: span 2;
     }
+    /* A wide frame across two columns keeps the row's height. */
+    :is(.ms-scroll, .ms-grid) > figure.ms-bento-span > img.ms-media,
+    .ms-bento-span > .ms-card > img.ms-media {
+      aspect-ratio: calc(var(--_ms-media-ratio) * 2);
+    }
+    /*
+      Headings in a column scale with that column, between the site's h4 and their own size, so a long word in a
+      display face never runs into the next column.
+    */
+    .ms-grid > * {
+      container-type: inline-size;
+    }
+    .ms-grid :is(.ms-title, .ms-prose h2) {
+      font-size: clamp(var(--_ms-h4), 10cqi, var(--_ms-h2));
+    }
+    .ms-grid :is(.ms-subtitle, .ms-prose h3) {
+      font-size: clamp(var(--_ms-h4), 9cqi, var(--_ms-h3));
+    }
     .ms-plan-row {
       grid-template-columns: minmax(0, 1fr) auto;
     }
@@ -779,6 +830,18 @@
     .ms-split {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: calc(var(--_ms-grid-gap) * 2);
+    }
+    .ms-split > * {
+      container-type: inline-size;
+    }
+    .ms-split :is(.ms-title, .ms-prose h2) {
+      font-size: clamp(var(--_ms-h4), 10cqi, var(--_ms-h2));
+    }
+    .ms-split h1.ms-title {
+      font-size: clamp(var(--_ms-h4), 12cqi, var(--_ms-h1));
+    }
+    .ms-split :is(.ms-subtitle, .ms-prose h3) {
+      font-size: clamp(var(--_ms-h4), 9cqi, var(--_ms-h3));
     }
     .ms-order-last {
       order: 2;
