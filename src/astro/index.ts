@@ -9,6 +9,7 @@ export {
   resolveMassicPageRequest,
   getMassicMovedPaths,
   getMassicNativePagePaths,
+  getMassicPublishedPaths,
   massicRedirectResponse,
   massicLegacyDocumentFilter,
   type MassicPublication,

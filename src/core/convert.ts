@@ -6,7 +6,6 @@ import {
   blogSlug,
   imageRef,
   object,
-  pagePath,
   safeHref,
   text,
   videoRef,
@@ -15,6 +14,7 @@ import {
   type Section,
 } from './links.ts';
 import { markdownBlocks } from './markdown.ts';
+import { normalizePublishingPath } from './publishing.ts';
 
 export type DraftTarget = { page: string } | { blog: string; date?: string };
 
@@ -256,8 +256,8 @@ export function prepareMassicDraft(source: unknown, options: ConvertOptions): Co
       [documents.blogBody]: body,
     };
   } else {
-    const path = pagePath(options.target.page);
-    if (!path) context.problems.push(`"${options.target.page}" is not a valid full path such as /services/example/`);
+    const path = normalizePublishingPath(options.target.page);
+    if (!path) context.problems.push(`"${options.target.page}" is not a valid full path such as / or /services/example/`);
     else if (options.isReservedPath?.(path)) context.problems.push(`${path} is already served by the site`);
     if (!body.length && !hero) context.problems.push('A page needs at least one section');
     content = {

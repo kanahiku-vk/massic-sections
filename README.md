@@ -8,137 +8,125 @@ Requires Astro 5+ (tested on 7), Sanity Studio v3/v4 and Node 22.12+.
 ## Install
 
 ```bash
-npm i @massic/sections                 # site
-npm i @massic/sections --prefix studio # if the Studio is a separate package
-npx massic init                        # shows the changes; add --write to apply
-npx massic doctor                      # checks the setup; exits 1 on errors
+npm i @massic/sections
+npx massic init            # makes the changes, installs the Studio dependency, then runs the checks
+npx massic init --dry-run  # shows the diff without writing anything
 ```
 
-`init --write` does the wiring:
+`init` reads the site first, plans every edit in memory, checks that each edited file still parses, and writes them
+together. If any write fails, every file is put back. Running it again changes nothing. Edits are minimal text changes,
+so your formatting and comments stay as they are:
 
-- **Astro:** adds `massic({ layout: './src/layouts/PageLayout.astro' })` to `astro.config`. Massic pages are then
-  served at their own path inside the site layout. You don't need a page file, query or sitemap list for them.
-- **Studio:** wraps the schema as `types: withMassicSchema(schemaTypes)`. That adds the sections, a `sitePage`
-  document for Massic pages, and hero + SEO fields on `blogPost`.
-- **Config:** creates `src/massic.config.ts` (Sanity project and dataset), documents `SANITY_API_WRITE_TOKEN` in
-  `.env.example`, and adds a `check:massic` script.
+- **Astro:** adds `massic({ layout, publishing: { workspace } })` to `astro.config`. Publishing is on for the whole
+  site; there is no per-page setup. `astro.config` is the only Astro file edited. ISR settings, routes and pages stay.
+- **Studio:** `types: withMassicSchema(schemaTypes, { publishing: true })`, `massicPublishingPlugin()`, and a
+  "Massic pages" entry when `structure.ts` lists documents by hand. A separate Studio package gets the same
+  `@massic/sections` version as the site, so both use one section catalog.
+- **Config:** creates `src/massic.config.ts` using the Sanity project and dataset the site already reads, documents the
+  env vars in `.env.example`, and adds a `check:massic` script.
 
-Paths the site already serves are protected automatically. `massic publish` refuses them.
+`init` asks when it cannot tell, for example two layouts used equally or several Studios. Without a terminal, or with
+`--yes`, it exits with code 2 and names the flag to pass (`--layout`, `--studio`, `--workspace`). Exit code 3 means it
+found something it will not change on its own. The message names the file and the fix.
 
-### What init can't do for you
+| Flag | |
+| --- | --- |
+| `--dry-run` | print the diff, write nothing |
+| `--layout <file>` | layout component Massic pages render in |
+| `--studio <dir>` / `--workspace <name>` | which Studio and workspace Massic publishes into |
+| `--preset astrowind\|none` | theme preset (detected from the site's tokens) |
+| `--edge-middleware off\|keep` | the Vercel adapter's `edgeMiddleware` must be off for publishing |
+| `--yes` | take the recommended answers, never prompt |
+| `--skip-install` | do not install the Studio dependency |
 
-`init` and `doctor` list these only if your site still needs them:
+### Upgrading from earlier publishing setups
 
-1. **Blog posts:** blog templates differ per site, so add the Massic hero and body to yours.
+`init` migrates what earlier versions and the publishing pilot needed:
 
-   ```ts
-   // blog post query
-   import { massicBlogFields } from '@massic/sections/core';
-   const query = `*[_type == "blogPost" && slug.current == $slug][0]{ ..., ${massicBlogFields} }`;
-   ```
+- `nativePages`: each template is moved back to its route under `src/pages` (relative imports are re-pointed), and the
+  option and its ISR `exclude` entries are removed.
+- `catchAll`, `replacementPaths` and a `process.env.MASSIC_*` switch around `publishing` (including the matching
+  `isr: !flag && …`) are removed. Every page is replaceable now.
+- Hand-written `src/pages/api/massic-publishing.ts` and `src/pages/[...massicPath].astro` are deleted, together with the
+  helpers only they imported. The site profile they reported is kept.
+- A Studio `massic-publishing` module (route type, publication fields, guarded publish action) is replaced by the
+  package plugin and `publishing: true`.
 
-   ```astro
-   ---
-   import { MassicBody, MassicSection } from '@massic/sections/astro';
-   const hero = post.massicHero?.[0];
-   ---
-   {hero ? <MassicSection section={hero} headingLevel={1} article /> : <SiteBlogHero />}
-   <MassicBody blocks={post.body} fallback={SitePortableText} article />
-   ```
+Route files that call `resolveMassicPageRequest` keep working.
 
-   `MassicBody` renders Massic sections and passes the site's own blocks to `fallback`.
+## How publishing works
 
-2. **Sitemap:** if you build it by hand, add the Massic pages.
+The integration adds Astro middleware and an internal render route. On each page request it looks up the Sanity route
+claim for that exact URL. A valid published page renders in the site layout, with the same URL and status 200, the
+site's canonical, `X-Massic-Revision` and `Cache-Control: no-store`. Without a claim the site's own response is
+returned unchanged. That also happens when the claim is invalid or Sanity is unreachable. Every response is tagged
+`X-Massic-Publishing: published | original | legacy` so checks can see the URL went through the runtime.
 
-   ```ts
-   import { getMassicPagePaths } from '@massic/sections/astro';
-   const massicPages = await getMassicPagePaths(); // [{ path, lastmod }]
-   ```
+This covers new URLs, the homepage, server-rendered pages, Sanity-backed pages, catch-all routes and prerendered
+pages. Massic never serves API routes, `/_*` paths, the Studio, redirects, `/404` and `/500`, paths matched by the
+site's endpoints, URLs served by HTML files in `public/`, or anything `isReservedPath` returns. Keep `isReservedPath`
+for URLs Massic must never publish: site pages no longer need it to avoid collisions. Published URLs are added to the site's `sitemap.xml` (or
+`sitemap-0.xml`), and URLs moved by Massic are removed from it.
 
-3. **Custom Studio sidebar:** if `structure.ts` lists documents by hand, add
-   `S.documentTypeListItem('sitePage').title('Massic pages')`.
+On Vercel (`@astrojs/vercel` 8–11) the build step rewrites `.vercel/output/config.json` so published pages are never
+hidden by a cache. Page routes are routed to the request-time function instead of ISR, and prerendered pages go to
+the function with their built HTML bundled as the fallback. Unmatched URLs reach the function, so a new page can return
+200. API routes, assets and images keep the adapter's routing. The result is recorded in
+`.vercel/output/massic-routing.json`. On other adapters, request-time routes are publishable and prerendered pages
+are not.
 
-Open `/massic-guide/` on the dev server to see every section in your site's styles, with a setup check.
+A site's own `/blog/[slug]` template that already renders the Massic hero and body keeps serving published posts.
+Set `publishing.blogRoute` when the blog lives elsewhere.
 
 ## Connect Massic Web V2 publishing
 
-Enable API publishing in the Astro integration and Studio. An Astro server adapter serves the capability endpoint and checks
-Sanity on request. Set the workspace to the name used in `sanity.config.ts`. Use the `standard` schema profile for new sites.
+1. Deploy the Studio schema (`cd studio && npx sanity schema deploy`, or `sanity deploy`).
+2. Set `SANITY_PROJECT_ID` and `SANITY_DATASET` (plus a Viewer `SANITY_API_TOKEN` for a private dataset) in the
+   deployment, then deploy the site.
+3. Connect the site in Massic Web Channels. Massic reads `GET /api/massic-publishing`. For up to 100 URLs it uses
+   `POST /api/massic-publishing` with `{ "paths": [...] }`. Each response gives the site's catalog and, per URL,
+   whether it is publishable, what blocks it and how to fix that, the route kind, and whether a publish replaces,
+   updates or creates a page.
+4. Check the deployment:
 
-```ts
-// astro.config.ts
-massic({
-  layout: './src/layouts/PageLayout.astro',
-  publishing: { workspace: 'default' },
-});
-```
+   ```bash
+   npx massic doctor --site https://www.example.com
+   npx massic doctor --site https://preview-url.vercel.app --bypass "$VERCEL_AUTOMATION_BYPASS_SECRET"
+   ```
 
-```ts
-// sanity.config.ts
-import { withMassicSchema } from '@massic/sections/sanity';
-import { massicPublishingPlugin } from '@massic/sections/sanity/publishing';
+   `doctor --site` reads the sitemap (or the homepage links when the sitemap is empty), asks the endpoint about every
+   URL, and fetches each one. It reports blocked URLs with the fix, non-200 responses, `noindex` pages, canonicals
+   that point elsewhere, and pages that skip the publishing runtime (still cached). It also checks that unknown URLs
+   return 404 and the internal render route is closed.
 
-// Add to the existing Sanity configuration.
-plugins: [/* existing plugins */, massicPublishingPlugin()],
-schema: { types: withMassicSchema(schemaTypes, { publishing: true }) },
-```
+### Custom route handlers
 
-Deploy the website and the Studio schema to the same Sanity project and dataset, then connect that destination in Massic
-Web Channels and enable Web V2 publishing for it. Verify the site with `GET /api/massic-publishing`. Sites with standard routes get managed pages,
-draft isolation, revision verification, and URL redirects through the injected Astro route.
-
-### Enable Optimize for native pages
-
-For new client templates, define the eligible URLs once in a module shared by Astro and Studio. Keep each original
-`.astro` template outside `src/pages` and register it under its existing URL. A native template should render the whole
-original page, including its layout. Other pages keep their existing routes.
-
-```ts
-// native-pages.ts
-export const nativePages = { '/services/repair/': './src/templates/RepairPage.astro' };
-
-// astro.config.ts (import nativePages from the shared module)
-massic({ layout: './src/layouts/PageLayout.astro', publishing: { workspace: 'default' }, nativePages });
-
-// sanity.config.ts (import the same nativePages)
-schema: { types: withMassicSchema(schemaTypes, { publishing: true, nativePagePaths: Object.keys(nativePages) }) },
-```
-
-The wrapper renders the original template until a valid published replacement exists. It serves the replacement at the
-same URL, reports its revision and can return the original page after a restore. Registered routes are served by the
-Astro server even when publishing is disabled. Keep these routes out of ISR or other HTML caches that can hide a new
-revision. Leave any independent `isReservedPath` protections in place for routes the site must never replace.
-
-After deploying the site and Studio, check `/api/massic-publishing/?path=/services/repair/`. An eligible native page
-reports `native: true` and `replaceable: true`. For a custom `sitePage` schema, use
-`createMassicSitePagePathValidator({ nativePagePaths: Object.keys(nativePages), isReservedPath })` from
-`@massic/sections/sanity` in the path field's `Rule.custom()` before any site-specific duplicate checks.
-
-### Use custom route handlers
-
-- If a native page needs its own Astro route handler, keep the route file, add its exact URL to
-  `publishing.replacementPaths`, and use the resolver there. Set `publishing.catchAll: true` for a site's own root
-  catch-all and pass `{ fallback: true }` to support earlier Massic pages too.
-
-  ```astro
-  ---
-  import { MassicPage, resolveMassicPageRequest } from '@massic/sections/astro';
-
-  const { page, redirect } = await resolveMassicPageRequest(Astro.url.pathname);
-  if (redirect) return redirect;
-  if (page?._rev) Astro.response.headers.set('X-Massic-Revision', page._rev);
-  ---
-  {page ? <MassicPage page={page} /> : <NativePage />}
-  ```
-
-- To publish to an existing blog, set `publishing.blogRoute` to its Astro route pattern, such as `/blog/[slug]`. Resolve
+- For a custom sitemap, include `getMassicPublishedPaths()` and remove `getMassicMovedPaths()`, comparing without a
+  trailing slash.
+- A blog template outside `/blog/[slug]`: set `publishing.blogRoute` and resolve
   `getMassicPublication(Astro.url.pathname)` before loading the post. Return `massicRedirectResponse(result.redirect)`
-  for a move. When it returns `blogDocumentId`, query that exact document ID, and set `X-Massic-Revision` to the rendered
-  post's `_rev`. Apply `massicLegacyDocumentFilter` to the fallback slug query and use the Massic hero and body rendering
-  above.
-- For a custom sitemap, include `getMassicPagePaths()` and `getMassicNativePagePaths()`, and remove paths returned by
-  `getMassicMovedPaths()`, comparing without a trailing slash. Astro route discovery protects the site's other pages,
-  endpoints and redirects.
+  for a move. When it returns `blogDocumentId`, query that exact document and set `X-Massic-Revision` to its `_rev`.
+
+### Blog posts
+
+Blog templates differ per site, so add the Massic hero and body to yours:
+
+```ts
+// blog post query
+import { massicBlogFields } from '@massic/sections/core';
+const query = `*[_type == "blogPost" && slug.current == $slug][0]{ ..., ${massicBlogFields} }`;
+```
+
+```astro
+---
+import { MassicBody, MassicSection } from '@massic/sections/astro';
+const hero = post.massicHero?.[0];
+---
+{hero ? <MassicSection section={hero} headingLevel={1} article /> : <SiteBlogHero />}
+<MassicBody blocks={post.body} fallback={SitePortableText} article />
+```
+
+Open `/massic-guide/` on the dev server to see every section in your site's styles, with a setup check.
 
 ## Publish a page or post
 
@@ -165,10 +153,17 @@ massic({
   preset: 'astrowind', // 'astrowind' (default) | 'none'
   form: './src/components/MassicForm.astro', // contact-form sections; receives `section`
   guide: 'dev', // 'dev' (default) | true | false
+  publishing: {
+    workspace: 'default', // Studio workspace name from sanity.config
+    profile: 'standard', // schema profile Massic maps fields with
+    blogRoute: '/blog/[slug]', // detected when that template renders the Massic hero and body
+    studioPath: '/studio', // an embedded Studio route (detected)
+    legacyPages: true, // serve unclaimed Massic pages from before 0.6 where the site has nothing
+  },
 });
 ```
 
-If the site has its own root catch-all route (`src/pages/[...slug].astro`), Massic doesn't add its page route.
+With publishing off and its own root catch-all route (`src/pages/[...slug].astro`), Massic doesn't add its page route.
 Call `getMassicPage(path)` from that route and render `<MassicPage page={page} />`.
 
 Site-level choices live in `src/massic.config.ts`. All `render` keys are optional:
