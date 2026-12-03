@@ -1,5 +1,6 @@
 ---
 import { object, text, webUrl, type AssetResolver } from '../types.ts';
+import { imageGeometry, unitValue } from '../../core/links.ts';
 interface Props {
   value?: unknown;
   resolveAsset?: AssetResolver;
@@ -7,8 +8,21 @@ interface Props {
 }
 const { value, resolveAsset, priority } = Astro.props;
 const media = object(value);
-const src = webUrl(resolveAsset?.(text(object(media.asset)._ref), media));
+const reference = text(object(media.asset)._ref);
+const src = webUrl(resolveAsset?.(reference, media));
 const alt = text(media.alt);
+const geometry = imageGeometry(reference, media);
+// Logos, badges and icons are small or vector uploads. Frames show them whole, at no more than their own size.
+const graphic =
+  geometry &&
+  (geometry.format === 'svg' ||
+    Math.max(geometry.width, geometry.height) < 640 ||
+    (geometry.format === 'png' && Math.max(geometry.width, geometry.height) <= 1200));
+const hotspot = object(media.hotspot);
+const focus =
+  typeof hotspot.x === 'number' && typeof hotspot.y === 'number'
+    ? `object-position: ${Math.round(unitValue(hotspot.x) * 100)}% ${Math.round(unitValue(hotspot.y) * 100)}%`
+    : undefined;
 ---
 
 {
@@ -16,6 +30,16 @@ const alt = text(media.alt);
     (media._type === 'file' ? (
       <video class="ms-media" src={src} controls preload="none" aria-label={alt || undefined} />
     ) : (
-      <img class="ms-media" src={src} alt={alt} loading={priority ? 'eager' : 'lazy'} decoding="async" />
+      <img
+        class="ms-media"
+        src={src}
+        alt={alt}
+        width={geometry?.width}
+        height={geometry?.height}
+        data-ms-media={geometry ? (graphic ? 'graphic' : 'photo') : undefined}
+        style={graphic ? undefined : focus}
+        loading={priority ? 'eager' : 'lazy'}
+        decoding="async"
+      />
     ))
 }

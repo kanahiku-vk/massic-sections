@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.1
+
+Images line up and headings fit their column on every screen size.
+
+- Gallery, carousel, card and split images sit in one frame per layout (`--ms-media-ratio` 3:2,
+  `--ms-split-media-ratio` 4:3, `--ms-portrait-ratio` 4:5 for people), whatever the upload's shape. Photos fill the
+  frame from their Studio hotspot. Logos and other small or PNG/SVG graphics sit whole and centred, and are never
+  enlarged past their own size, so they stay sharp. `--ms-media-backdrop` fills behind them.
+- Sanity images carry their `width` and `height`, so the page no longer shifts while they load.
+- Headings in split and grid columns scale with the column, between the site's h4 and their own size, so a long word
+  in a wide display face no longer runs into the next column. Headings balance their lines.
+- Checklist marks sit inside their item instead of hanging into the column gap.
+
 ## 0.6.0
 
 One command sets up site-wide publishing, and every page is replaceable without per-page setup.

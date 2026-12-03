@@ -153,7 +153,11 @@ All optional. Defaults are neutral system values; the preset column shows what `
 | `--ms-cta-secondary-border` | CTA band secondary border | secondary border | — |
 | `--ms-cell-padding` | Table cells | 0.6em 0.85em | — |
 | `--ms-carousel-width` | Carousel card width | 17rem | — |
-| `--ms-media-max-height` | Image and video max height | 32rem | — |
+| `--ms-media-max-height` | Image and video max height (unframed media) | 32rem | — |
+| `--ms-media-ratio` | Frame for gallery, carousel and card images | `3 / 2` | — |
+| `--ms-split-media-ratio` | Frame for split and split-hero images | `4 / 3` | — |
+| `--ms-portrait-ratio` | Frame for people photos | `4 / 5` | — |
+| `--ms-media-backdrop` | Fill behind framed logos and graphics | `transparent` | — |
 | `--ms-hero-media-height` | Overlay hero min height | 22rem | — |
 | `--ms-embed-height` | Map and booking embeds | 20rem | — |
 | `--ms-anchor-offset` | Scroll offset under a sticky header | 7rem | — |
