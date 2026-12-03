@@ -51,7 +51,8 @@ export class AstroConfigEdit {
     const publishingObject =
       publishingValue?.type === 'ObjectExpression'
         ? publishingValue
-        : publishingValue?.type === 'LogicalExpression' && ModuleSource.unwrap(publishingValue.right).type === 'ObjectExpression'
+        : publishingValue?.type === 'LogicalExpression' &&
+            ModuleSource.unwrap(publishingValue.right).type === 'ObjectExpression'
           ? (ModuleSource.unwrap(publishingValue.right) as t.ObjectExpression)
           : undefined;
     const presetValue = options && ModuleSource.stringValue(ModuleSource.value(options, 'preset'));
@@ -67,12 +68,19 @@ export class AstroConfigEdit {
       layout: (options && ModuleSource.stringValue(ModuleSource.value(options, 'layout'))) ?? null,
       preset: presetValue === 'none' || presetValue === 'astrowind' ? presetValue : null,
       publishing,
-      workspace: (publishingObject && ModuleSource.stringValue(ModuleSource.value(publishingObject, 'workspace'))) ?? null,
+      workspace:
+        (publishingObject && ModuleSource.stringValue(ModuleSource.value(publishingObject, 'workspace'))) ?? null,
       deprecated: [
         ...(options && ModuleSource.property(options, 'nativePages') ? ['nativePages'] : []),
-        ...AstroConfigEdit.deprecated.filter((name) => publishingObject && ModuleSource.property(publishingObject, name)),
+        ...AstroConfigEdit.deprecated.filter(
+          (name) => publishingObject && ModuleSource.property(publishingObject, name)
+        ),
       ],
-      guide: Boolean(options && ModuleSource.value(options, 'guide')?.type === 'BooleanLiteral' && source.source(ModuleSource.value(options, 'guide')!) === 'true'),
+      guide: Boolean(
+        options &&
+        ModuleSource.value(options, 'guide')?.type === 'BooleanLiteral' &&
+        source.source(ModuleSource.value(options, 'guide')!) === 'true'
+      ),
       adapter: AstroConfigEdit.adapter(text, file),
       edgeMiddleware: AstroConfigEdit.edgeMiddleware(text, file),
       output: (config && ModuleSource.stringValue(ModuleSource.value(config, 'output'))) ?? null,
@@ -124,7 +132,8 @@ export class AstroConfigEdit {
     if (call === null) return;
     if (call) this.#upgrade(call);
     this.#edgeMiddleware();
-    if (this.#source.changed) this.#changes.write(this.#file, this.#source.finish(), 'Massic integration with site-wide publishing');
+    if (this.#source.changed)
+      this.#changes.write(this.#file, this.#source.finish(), 'Massic integration with site-wide publishing');
   }
 
   #call() {
@@ -222,7 +231,10 @@ export class AstroConfigEdit {
     const workspace = ModuleSource.property(object, 'workspace');
     const literal = this.#source.literal(this.#answers.workspace);
     if (!workspace) this.#source.insertProperty(object, `workspace: ${literal}`, 'first');
-    else if (this.#answers.workspaceExplicit && ModuleSource.stringValue(workspace.value as t.Expression) !== this.#answers.workspace)
+    else if (
+      this.#answers.workspaceExplicit &&
+      ModuleSource.stringValue(workspace.value as t.Expression) !== this.#answers.workspace
+    )
       this.#source.replace(workspace.value, literal);
     if (this.#answers.profile && !ModuleSource.property(object, 'profile'))
       this.#source.insertProperty(object, `profile: ${this.#source.literal(this.#answers.profile)}`, 'first');
@@ -319,11 +331,14 @@ export class AstroConfigEdit {
 
   /** Re-points relative import specifiers when an Astro file moves from `from` to `to`. */
   static rebase(text: string, from: string, to: string) {
-    return text.replace(/((?:from\s+|import\s*\(\s*|import\s+)['"])(\.{1,2}\/[^'"]+)(['"])/g, (_match, open, specifier, close) => {
-      const target = posix.join(posix.dirname(from), specifier);
-      const next = posix.relative(posix.dirname(to), target);
-      return `${open}${next.startsWith('.') ? next : `./${next}`}${close}`;
-    });
+    return text.replace(
+      /((?:from\s+|import\s*\(\s*|import\s+)['"])(\.{1,2}\/[^'"]+)(['"])/g,
+      (_match, open, specifier, close) => {
+        const target = posix.join(posix.dirname(from), specifier);
+        const next = posix.relative(posix.dirname(to), target);
+        return `${open}${next.startsWith('.') ? next : `./${next}`}${close}`;
+      }
+    );
   }
 
   #readNativePages(value: t.Expression): NativePage[] | undefined {
@@ -336,18 +351,24 @@ export class AstroConfigEdit {
       this.findings.push({
         level: 'warn',
         file: this.#file,
-        message: 'nativePages is computed, so init left it. Every page is replaceable now; remove the option once the templates are back under src/pages.',
+        message:
+          'nativePages is computed, so init left it. Every page is replaceable now; remove the option once the templates are back under src/pages.',
       });
       return;
     }
     const pages: NativePage[] = [];
     for (const entry of object.properties) {
       const path = ModuleSource.keyName(entry);
-      const template = entry.type === 'ObjectProperty' ? ModuleSource.stringValue(entry.value as t.Expression) : undefined;
+      const template =
+        entry.type === 'ObjectProperty' ? ModuleSource.stringValue(entry.value as t.Expression) : undefined;
       if (!path || !template) return;
       const clean = posix.normalize(template.replace(/^\.\//, ''));
       const trimmed = path.replace(/^\/+|\/+$/g, '');
-      pages.push({ path, template: clean, target: trimmed ? `src/pages/${trimmed}/index.astro` : 'src/pages/index.astro' });
+      pages.push({
+        path,
+        template: clean,
+        target: trimmed ? `src/pages/${trimmed}/index.astro` : 'src/pages/index.astro',
+      });
     }
     return pages;
   }
@@ -358,7 +379,9 @@ export class AstroConfigEdit {
       .find((item) => item.specifiers.some((specifier) => specifier.local.name === name));
     if (!declaration || !declaration.source.value.startsWith('.')) return;
     const base = resolve(this.#changes.root, dirname(this.#file), declaration.source.value);
-    const file = ['', '.ts', '.js', '.mjs', '/index.ts'].map((suffix) => base + suffix).find((path) => existsSync(path));
+    const file = ['', '.ts', '.js', '.mjs', '/index.ts']
+      .map((suffix) => base + suffix)
+      .find((path) => existsSync(path));
     if (!file) return;
     const relativePath = relative(this.#changes.root, file);
     const module = new ModuleSource(relativePath, this.#changes.read(relativePath) ?? '');
@@ -377,11 +400,21 @@ export class AstroConfigEdit {
     const routeFile = page.target.replace(/\/index\.astro$/, '.astro');
     const fix = `Move ${page.template} to ${page.target} by hand, then remove nativePages from massic().`;
     if (template === null) {
-      this.findings.push({ level: 'warn', file: this.#file, message: `nativePages template ${page.template} does not exist.`, fix });
+      this.findings.push({
+        level: 'warn',
+        file: this.#file,
+        message: `nativePages template ${page.template} does not exist.`,
+        fix,
+      });
       return false;
     }
     if (this.#changes.exists(page.target) || this.#changes.exists(routeFile)) {
-      this.findings.push({ level: 'warn', file: this.#file, message: `${page.path} already has a page file, so nativePages was left.`, fix });
+      this.findings.push({
+        level: 'warn',
+        file: this.#file,
+        message: `${page.path} already has a page file, so nativePages was left.`,
+        fix,
+      });
       return false;
     }
     if (/\bsrc=['"]\.\.?\/|Astro\.glob\(|import\.meta\.glob\(/.test(template)) {
@@ -394,7 +427,12 @@ export class AstroConfigEdit {
       return false;
     }
     if (/Astro\.props/.test(template)) {
-      this.findings.push({ level: 'warn', file: page.template, message: `${page.template} reads Astro.props, so it cannot become a page as is.`, fix });
+      this.findings.push({
+        level: 'warn',
+        file: page.template,
+        message: `${page.template} reads Astro.props, so it cannot become a page as is.`,
+        fix,
+      });
       return false;
     }
     return true;
@@ -413,7 +451,11 @@ export class AstroConfigEdit {
     const exclude = object?.type === 'ObjectExpression' ? ModuleSource.value(object, 'exclude') : undefined;
     if (exclude?.type !== 'ArrayExpression') return;
     for (const element of exclude.elements) {
-      if (element?.type === 'SpreadElement' && element.argument.type === 'Identifier' && siblings.includes(element.argument.name)) {
+      if (
+        element?.type === 'SpreadElement' &&
+        element.argument.type === 'Identifier' &&
+        siblings.includes(element.argument.name)
+      ) {
         this.#source.removeListItem(element, exclude.elements);
         this.#drop(element.argument.name);
       }

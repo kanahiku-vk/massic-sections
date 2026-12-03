@@ -71,18 +71,24 @@ export class VercelPublishingRouting {
         `@massic/sections: @astrojs/vercel ${adapterVersion} is not supported for publishing (supported majors: ${VercelPublishingRouting.supportedMajors.join(', ')}).`
       );
     }
-    if (!existsSync(configFile)) throw new Error('@massic/sections: .vercel/output/config.json is missing after the build.');
+    if (!existsSync(configFile))
+      throw new Error('@massic/sections: .vercel/output/config.json is missing after the build.');
     const config = JSON.parse(readFileSync(configFile, 'utf8')) as VercelConfig;
     const routes = config.routes;
     const filesystem = routes?.findIndex((route) => route.handle === 'filesystem') ?? -1;
     const renderDir = join(this.#output, 'functions', `${VercelPublishingRouting.renderFunction}.func`);
     if (config.version !== 3 || !routes || filesystem < 0) {
-      throw new Error('@massic/sections: unexpected .vercel/output/config.json shape; publishing routing was not applied.');
+      throw new Error(
+        '@massic/sections: unexpected .vercel/output/config.json shape; publishing routing was not applied.'
+      );
     }
     if (existsSync(join(this.#output, 'functions', '_middleware.func'))) {
-      throw new Error('@massic/sections: Vercel edge middleware (edgeMiddleware / middlewareMode "edge") is not supported with publishing.');
+      throw new Error(
+        '@massic/sections: Vercel edge middleware (edgeMiddleware / middlewareMode "edge") is not supported with publishing.'
+      );
     }
-    if (!existsSync(renderDir)) throw new Error('@massic/sections: the Vercel server function (_render.func) is missing.');
+    if (!existsSync(renderDir))
+      throw new Error('@massic/sections: the Vercel server function (_render.func) is missing.');
 
     const isrBypassed = this.#bypassIsr(routes);
     const artifacts = this.#bundleStatic(renderDir);
@@ -106,7 +112,8 @@ export class VercelPublishingRouting {
 
   /** `(…)` wraps the whole pattern in one capturing group (later adapters capture the path for ISR as `$1`). */
   static #wrapped(pattern: string): boolean {
-    if (!pattern.startsWith('(') || pattern.startsWith('(?') || !pattern.endsWith(')') || pattern.endsWith('\\)')) return false;
+    if (!pattern.startsWith('(') || pattern.startsWith('(?') || !pattern.endsWith(')') || pattern.endsWith('\\)'))
+      return false;
     let depth = 0;
     for (let index = 0; index < pattern.length; index += 1) {
       if (pattern[index] === '\\') index += 1;
@@ -194,7 +201,11 @@ export class VercelPublishingRouting {
     }
     mkdirSync(target, { recursive: true });
     writeFileSync(join(target, 'manifest.json'), JSON.stringify(manifest));
-    return { pages: Object.keys(manifest.pages).sort(), files: Object.keys(manifest.files).sort(), notFound: manifest.notFound };
+    return {
+      pages: Object.keys(manifest.pages).sort(),
+      files: Object.keys(manifest.files).sort(),
+      notFound: manifest.notFound,
+    };
   }
 
   #walk(dir: string): string[] {
@@ -216,7 +227,9 @@ export class VercelPublishingRouting {
     const dest = VercelPublishingRouting.renderFunction;
     const routes: VercelRoute[] = [];
     if (pages.includes('/')) routes.push({ src: '^/$', dest });
-    const others = pages.filter((path) => path !== '/').map((path) => VercelPublishingRouting.escape(path.slice(0, -1)));
+    const others = pages
+      .filter((path) => path !== '/')
+      .map((path) => VercelPublishingRouting.escape(path.slice(0, -1)));
     for (let index = 0; index < others.length; index += VercelPublishingRouting.chunkSize) {
       routes.push({ src: `^(?:${others.slice(index, index + VercelPublishingRouting.chunkSize).join('|')})/?$`, dest });
     }

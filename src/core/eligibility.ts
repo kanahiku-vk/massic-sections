@@ -13,15 +13,7 @@ export type SiteRoute = {
 export type RouteKind = 'static' | 'dynamic' | 'catch-all' | 'none';
 
 export type BlockReason =
-  | 'invalid-path'
-  | 'internal'
-  | 'api'
-  | 'studio'
-  | 'endpoint'
-  | 'redirect'
-  | 'reserved'
-  | 'static-file'
-  | 'guide';
+  'invalid-path' | 'internal' | 'api' | 'studio' | 'endpoint' | 'redirect' | 'reserved' | 'static-file' | 'guide';
 
 export type PathEligibility = {
   path: string | null;
@@ -114,7 +106,11 @@ export class PublishingEligibility {
   check(pathname: string): PathEligibility {
     const path = PublishingEligibility.normalize(pathname) ?? null;
     const route = path ? this.matchingRoutes(path)[0] : undefined;
-    const summary = { kind: this.routeKind(route), pattern: route?.pattern ?? null, prerendered: Boolean(route?.prerendered) };
+    const summary = {
+      kind: this.routeKind(route),
+      pattern: route?.pattern ?? null,
+      prerendered: Boolean(route?.prerendered),
+    };
     const blocked = (blockedBy: BlockReason, fix: string | null = null): PathEligibility => ({
       path,
       eligible: false,
@@ -123,7 +119,10 @@ export class PublishingEligibility {
       route: summary,
     });
     if (!path) {
-      return blocked('invalid-path', 'Use a lowercase URL made of letters, numbers and single hyphens, such as /services/roof-repair/.');
+      return blocked(
+        'invalid-path',
+        'Use a lowercase URL made of letters, numbers and single hyphens, such as /services/roof-repair/.'
+      );
     }
     const { guidePath, studioPath, isReservedPath } = this.#rules;
     if (PublishingEligibility.internalPrefix.test(path)) return blocked('internal');
@@ -136,7 +135,10 @@ export class PublishingEligibility {
       return blocked('static-file', `Remove the HTML file for ${path} from public/ if Massic may publish this URL.`);
     }
     if (this.#reserved.has(path) || isReservedPath?.(path)) {
-      return blocked('reserved', 'Remove this URL from isReservedPath in src/massic.config.ts if Massic may publish it.');
+      return blocked(
+        'reserved',
+        'Remove this URL from isReservedPath in src/massic.config.ts if Massic may publish it.'
+      );
     }
     if (route?.type === 'redirect') return blocked('redirect');
     if (route && route.type !== 'page') return blocked('endpoint');

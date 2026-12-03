@@ -103,7 +103,11 @@ export class Ui {
   /** Asks on a TTY; otherwise throws `NeedsInput` naming the flag that answers the question. */
   async select<T extends string>(question: string, choices: Choice<T>[], flag: string): Promise<T> {
     if (!this.interactive)
-      throw new NeedsInput(question, flag, choices.map((choice) => choice.value));
+      throw new NeedsInput(
+        question,
+        flag,
+        choices.map((choice) => choice.value)
+      );
     const answer = await clack.select<T>({
       message: question,
       options: choices.map((choice) => ({ value: choice.value, label: choice.label, hint: choice.hint })) as never,
@@ -122,7 +126,10 @@ export class Ui {
   spinner(label: string) {
     if (!this.interactive) {
       this.step(label);
-      return { stop: (message?: string) => message && this.success(message), fail: (message: string) => this.error(message) };
+      return {
+        stop: (message?: string) => message && this.success(message),
+        fail: (message: string) => this.error(message),
+      };
     }
     const spin = clack.spinner();
     spin.start(label);

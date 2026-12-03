@@ -41,8 +41,9 @@ export class StudioConfigEdit {
     this.#source = new ModuleSource(this.#file, text);
     const objects = this.#source.configObjects();
     const config =
-      objects.find((object) => (ModuleSource.stringValue(ModuleSource.value(object, 'name')) ?? 'default') === this.#workspace) ??
-      (objects.length === 1 ? objects[0] : undefined);
+      objects.find(
+        (object) => (ModuleSource.stringValue(ModuleSource.value(object, 'name')) ?? 'default') === this.#workspace
+      ) ?? (objects.length === 1 ? objects[0] : undefined);
     if (!config) {
       this.#block(
         `No Studio workspace named "${this.#workspace}" in the default export.`,
@@ -69,7 +70,12 @@ export class StudioConfigEdit {
       }
       this.#source.removeImportSpecifiers(legacy, legacyNames);
     }
-    if (this.#source.changed) this.#changes.write(this.#file, this.#source.finish(), 'Massic page schema, publishing fields and guarded publish');
+    if (this.#source.changed)
+      this.#changes.write(
+        this.#file,
+        this.#source.finish(),
+        'Massic page schema, publishing fields and guarded publish'
+      );
     if (legacy) this.#removeLegacyModule(legacy.source.value);
     this.#checkSchemas();
   }
@@ -98,12 +104,17 @@ export class StudioConfigEdit {
     }
     const value = ModuleSource.unwrap(property.value as t.Expression);
     if (value.type === 'ArrowFunctionExpression' || value.type === 'FunctionExpression') {
-      this.#block('schema.types is a function, so init cannot wrap it.', 'Return withMassicSchema(types, { publishing: true }) from it.');
+      this.#block(
+        'schema.types is a function, so init cannot wrap it.',
+        'Return withMassicSchema(types, { publishing: true }) from it.'
+      );
       return false;
     }
     const wrapper = this.#source.localName(StudioConfigEdit.schemaImport, 'withMassicSchema') ?? 'withMassicSchema';
     const inner = this.#source.calls(wrapper, value)[0];
-    const usesLegacy = legacyNames.some((name) => this.#source.references(name).some((node) => this.#within(node, value)));
+    const usesLegacy = legacyNames.some((name) =>
+      this.#source.references(name).some((node) => this.#within(node, value))
+    );
     if (value.type === 'CallExpression' && value === inner) {
       this.#ensurePublishingOption(value);
       return true;
@@ -111,7 +122,10 @@ export class StudioConfigEdit {
     if (usesLegacy && inner) {
       // The pilot mapped publication fields and read-only paths by hand; `publishing: true` does the same.
       const types = inner.arguments[0];
-      this.#source.replace(value, `withMassicSchema(${types ? this.#source.source(types) : '[]'}, { publishing: true })`);
+      this.#source.replace(
+        value,
+        `withMassicSchema(${types ? this.#source.source(types) : '[]'}, { publishing: true })`
+      );
       return true;
     }
     if (usesLegacy) {
@@ -144,7 +158,10 @@ export class StudioConfigEdit {
     }
     const publishing = ModuleSource.property(options, 'publishing');
     if (!publishing) this.#source.insertProperty(options, 'publishing: true');
-    else if (ModuleSource.unwrap(publishing.value as t.Expression).type === 'BooleanLiteral' && this.#source.source(publishing.value) !== 'true')
+    else if (
+      ModuleSource.unwrap(publishing.value as t.Expression).type === 'BooleanLiteral' &&
+      this.#source.source(publishing.value) !== 'true'
+    )
       this.#source.replace(publishing.value, 'true');
   }
 
@@ -164,7 +181,8 @@ export class StudioConfigEdit {
   }
 
   #plugin(config: t.ObjectExpression) {
-    const local = this.#source.localName(StudioConfigEdit.pluginImport, 'massicPublishingPlugin') ?? 'massicPublishingPlugin';
+    const local =
+      this.#source.localName(StudioConfigEdit.pluginImport, 'massicPublishingPlugin') ?? 'massicPublishingPlugin';
     const property = ModuleSource.property(config, 'plugins');
     const plugins = property && ModuleSource.unwrap(property.value as t.Expression);
     if (plugins && this.#source.calls(local, plugins).length) return;
@@ -173,7 +191,10 @@ export class StudioConfigEdit {
       return;
     }
     if (plugins?.type !== 'ArrayExpression') {
-      this.#block('plugins is computed, so init cannot add the Massic publish guard.', 'Add massicPublishingPlugin() to the plugins list.');
+      this.#block(
+        'plugins is computed, so init cannot add the Massic publish guard.',
+        'Add massicPublishingPlugin() to the plugins list.'
+      );
       return;
     }
     this.#source.insertElement(plugins, 'massicPublishingPlugin()', 'last');
@@ -181,7 +202,9 @@ export class StudioConfigEdit {
 
   #studioFiles() {
     const dir = join(this.#changes.root, this.#studio.dir);
-    return walk(dir, ['.ts', '.tsx', '.js', '.jsx', '.mjs']).map((file) => relative(this.#changes.root, file).replaceAll('\\', '/'));
+    return walk(dir, ['.ts', '.tsx', '.js', '.jsx', '.mjs']).map((file) =>
+      relative(this.#changes.root, file).replaceAll('\\', '/')
+    );
   }
 
   #removeLegacyModule(specifier: string) {
@@ -193,7 +216,10 @@ export class StudioConfigEdit {
       (path) => path !== file && new RegExp(`['"][^'"]*${stem}(?:\\.[jt]sx?)?['"]`).test(this.#changes.read(path) ?? '')
     );
     if (importers.length) return;
-    this.#changes.delete(file, 'replaced by massicPublishingPlugin() and withMassicSchema(types, { publishing: true })');
+    this.#changes.delete(
+      file,
+      'replaced by massicPublishingPlugin() and withMassicSchema(types, { publishing: true })'
+    );
   }
 
   /** Hand-written Massic documents in the Studio's own schemas. */
@@ -207,7 +233,11 @@ export class StudioConfigEdit {
           'Remove it; withMassicSchema(types, { publishing: true }) registers the route type.',
           file
         );
-      if (/name:\s*['"]sitePage['"]/.test(text) && /defineType|type:\s*['"]document['"]/.test(text) && !/massicHero|withMassic\(/.test(text))
+      if (
+        /name:\s*['"]sitePage['"]/.test(text) &&
+        /defineType|type:\s*['"]document['"]/.test(text) &&
+        !/massicHero|withMassic\(/.test(text)
+      )
         this.#block(
           `${file} defines its own sitePage without the Massic fields.`,
           'Wrap the definition with withMassic(...) from @massic/sections/sanity, or delete it to use the package sitePage.',

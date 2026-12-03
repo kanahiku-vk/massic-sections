@@ -237,7 +237,9 @@ async function pathCapabilities(paths: string[]): Promise<MassicPathCapability[]
       )
     : { claims: [], pages: [], blogs: [], redirects: [] };
   const prerendered = new Set(
-    (await Promise.all(valid.map(async (path) => ((await massicStaticArtifacts.has(path)) ? path : null)))).filter(Boolean)
+    (await Promise.all(valid.map(async (path) => ((await massicStaticArtifacts.has(path)) ? path : null)))).filter(
+      Boolean
+    )
   );
   return checks.map((input) => {
     const path = input.path;
@@ -260,7 +262,8 @@ async function pathCapabilities(paths: string[]): Promise<MassicPathCapability[]
     };
     if (!check.eligible) return result;
     if (redirected) return { ...result, eligible: false, blockedBy: 'redirect' };
-    const massicDocument = document && (claim?.documentId === document.id || document.id.startsWith(publishingDocumentPrefix));
+    const massicDocument =
+      document && (claim?.documentId === document.id || document.id.startsWith(publishingDocumentPrefix));
     result.mode = massicDocument
       ? 'in-place'
       : claim?.kind === 'replacement' || check.route.kind === 'static' || check.route.kind === 'dynamic' || document
@@ -272,7 +275,10 @@ async function pathCapabilities(paths: string[]): Promise<MassicPathCapability[]
 
 /** Protocol 1 flags, derived from the current rules so earlier Massic backends keep working. */
 function legacyFlags(capability: MassicPathCapability) {
-  const native = capability.route.kind === 'static' || capability.route.kind === 'dynamic' || capability.document?.type === 'blogPost';
+  const native =
+    capability.route.kind === 'static' ||
+    capability.route.kind === 'dynamic' ||
+    capability.document?.type === 'blogPost';
   const reserved = !capability.eligible;
   return {
     reserved,
@@ -328,7 +334,9 @@ function liveTarget(route: ClaimTarget) {
 /** Paths that have an active, renderable redirect destination. Use to filter a site's existing sitemap. */
 export async function getMassicMovedPaths(): Promise<string[]> {
   const routes = await activeClaims();
-  const destinations = new Map(routes.filter((route) => route.kind !== 'redirect').map((route) => [route.documentId, route]));
+  const destinations = new Map(
+    routes.filter((route) => route.kind !== 'redirect').map((route) => [route.documentId, route])
+  );
   return routes.flatMap((route) => {
     const path = normalized(route.path);
     if (!path || route.kind !== 'redirect' || !activeRoute(route, path)) return [];

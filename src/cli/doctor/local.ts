@@ -35,7 +35,15 @@ export class LocalDoctor {
     ['--aw-reading-width', '--ms-reading-width', '48rem reading column'],
   ];
 
-  static readonly noneTokens = ['--ms-surface', '--ms-text', '--ms-accent', '--ms-action', '--ms-heading-font', '--ms-width', '--ms-gutter-desktop'];
+  static readonly noneTokens = [
+    '--ms-surface',
+    '--ms-text',
+    '--ms-accent',
+    '--ms-action',
+    '--ms-heading-font',
+    '--ms-width',
+    '--ms-gutter-desktop',
+  ];
 
   constructor(root: string, studioDir?: string | null) {
     this.root = root;
@@ -57,20 +65,42 @@ export class LocalDoctor {
   setup(): CheckLine[] {
     const checks: CheckLine[] = [];
     if (!this.#astro.installed)
-      checks.push({ status: 'fail', label: `${this.#project.astroConfig} does not use ${packageName}/integration`, fix: 'npx massic init' });
-    else checks.push({ status: 'pass', label: 'Astro integration installed', detail: this.#astro.layout ?? 'no layout' });
+      checks.push({
+        status: 'fail',
+        label: `${this.#project.astroConfig} does not use ${packageName}/integration`,
+        fix: 'npx massic init',
+      });
+    else
+      checks.push({ status: 'pass', label: 'Astro integration installed', detail: this.#astro.layout ?? 'no layout' });
     if (this.#astro.guide)
-      checks.push({ status: 'warn', label: 'The guide is on in production builds', fix: 'Remove guide: true (it is dev-only by default).' });
+      checks.push({
+        status: 'warn',
+        label: 'The guide is on in production builds',
+        fix: 'Remove guide: true (it is dev-only by default).',
+      });
     const copy = join(this.root, 'src/massic-sections');
-    if (existsSync(join(copy, '.ejected'))) checks.push({ status: 'pass', label: 'Library ejected into src/massic-sections' });
+    if (existsSync(join(copy, '.ejected')))
+      checks.push({ status: 'pass', label: 'Library ejected into src/massic-sections' });
     else if (existsSync(copy))
-      checks.push({ status: 'warn', label: 'A hand-copied src/massic-sections folder exists', fix: 'Switch its imports to the package and delete it.' });
+      checks.push({
+        status: 'warn',
+        label: 'A hand-copied src/massic-sections folder exists',
+        fix: 'Switch its imports to the package and delete it.',
+      });
     for (const file of this.#sources().filter((path) => path.endsWith('.css')))
       if (/massic-sections\/styles\/massic\.css|@massic\/sections\/styles\.css/.test(read(file)))
-        checks.push({ status: 'warn', label: `${relative(this.root, file)} imports the Massic stylesheet`, fix: 'Remove it; the integration injects it.' });
+        checks.push({
+          status: 'warn',
+          label: `${relative(this.root, file)} imports the Massic stylesheet`,
+          fix: 'Remove it; the integration injects it.',
+        });
     const gitignore = read(join(this.root, '.gitignore'));
     if (!/^\.env(\*|\.\*)?$/m.test(gitignore))
-      checks.push({ status: 'fail', label: '.env is not in .gitignore', fix: 'Add .env to .gitignore; tokens must never be committed.' });
+      checks.push({
+        status: 'fail',
+        label: '.env is not in .gitignore',
+        fix: 'Add .env to .gitignore; tokens must never be committed.',
+      });
     return checks;
   }
 
@@ -79,34 +109,63 @@ export class LocalDoctor {
     const astro = this.#astro;
     if (!astro.installed) return checks;
     if (astro.publishing === 'on')
-      checks.push({ status: 'pass', label: 'Site-wide publishing on', detail: `workspace ${astro.workspace ?? 'default'}` });
+      checks.push({
+        status: 'pass',
+        label: 'Site-wide publishing on',
+        detail: `workspace ${astro.workspace ?? 'default'}`,
+      });
     else if (astro.publishing === 'conditional')
-      checks.push({ status: 'warn', label: 'Publishing is behind an expression', fix: 'Make sure it is on in production, or rerun npx massic init.' });
+      checks.push({
+        status: 'warn',
+        label: 'Publishing is behind an expression',
+        fix: 'Make sure it is on in production, or rerun npx massic init.',
+      });
     else checks.push({ status: 'fail', label: 'Publishing is off', fix: 'npx massic init' });
     if (astro.deprecated.length)
-      checks.push({ status: 'warn', label: `Deprecated options: ${astro.deprecated.join(', ')}`, fix: 'npx massic init migrates them.' });
+      checks.push({
+        status: 'warn',
+        label: `Deprecated options: ${astro.deprecated.join(', ')}`,
+        fix: 'npx massic init migrates them.',
+      });
     if (!astro.adapter)
-      checks.push({ status: 'fail', label: 'No server adapter', fix: 'Massic pages render on request: add an adapter such as @astrojs/vercel.' });
+      checks.push({
+        status: 'fail',
+        label: 'No server adapter',
+        fix: 'Massic pages render on request: add an adapter such as @astrojs/vercel.',
+      });
     else if (astro.adapter === '@astrojs/vercel') {
       if (astro.edgeMiddleware)
-        checks.push({ status: 'fail', label: 'Vercel edgeMiddleware is on', fix: 'Remove edgeMiddleware so Massic middleware runs in the page function (npx massic init).' });
+        checks.push({
+          status: 'fail',
+          label: 'Vercel edgeMiddleware is on',
+          fix: 'Remove edgeMiddleware so Massic middleware runs in the page function (npx massic init).',
+        });
       else checks.push(this.#routing());
     } else
       checks.push({
         status: 'warn',
         label: `Adapter ${astro.adapter}`,
-        detail: 'publishing works on request-time routes; prerendered and ISR pages are only routed automatically on Vercel',
+        detail:
+          'publishing works on request-time routes; prerendered and ISR pages are only routed automatically on Vercel',
       });
     for (const file of LegacySiteHandlers.endpoints)
       if (existsSync(join(this.root, file)))
-        checks.push({ status: 'fail', label: `${file} shadows the package capability endpoint`, fix: 'npx massic init removes it.' });
+        checks.push({
+          status: 'fail',
+          label: `${file} shadows the package capability endpoint`,
+          fix: 'npx massic init removes it.',
+        });
     return checks;
   }
 
   #routing(): CheckLine {
     const file = join(this.root, '.vercel/output/massic-routing.json');
     if (!existsSync(file))
-      return { status: 'warn', label: 'Vercel routing not verified', detail: 'run astro build once to check the build output' };
+      return {
+        status: 'warn',
+        label: 'Vercel routing not verified',
+        detail: 'run astro build once to check the build output',
+      };
     try {
       const report = JSON.parse(readFileSync(file, 'utf8')) as MassicRoutingReport;
       return {
@@ -115,7 +174,11 @@ export class LocalDoctor {
         detail: `${report.isrBypassed.length} ISR routes bypassed, ${report.prerendered.length} prerendered pages routed (adapter ${report.adapterVersion})`,
       };
     } catch {
-      return { status: 'warn', label: '.vercel/output/massic-routing.json is unreadable', fix: 'Run astro build again.' };
+      return {
+        status: 'warn',
+        label: '.vercel/output/massic-routing.json is unreadable',
+        fix: 'Run astro build again.',
+      };
     }
   }
 
@@ -126,7 +189,9 @@ export class LocalDoctor {
         {
           status: 'fail',
           label: this.#project.studios.length ? 'Several Sanity Studios found' : 'No Sanity Studio found',
-          fix: this.#project.studios.length ? 'Pass --studio <dir>.' : 'Massic publishes into the Studio schema; add sanity.config.* or pass --studio.',
+          fix: this.#project.studios.length
+            ? 'Pass --studio <dir>.'
+            : 'Massic publishes into the Studio schema; add sanity.config.* or pass --studio.',
         },
       ];
     const checks: CheckLine[] = [];
@@ -135,12 +200,20 @@ export class LocalDoctor {
     checks.push(
       schema
         ? { status: 'pass', label: 'Studio schema has Massic pages and publishing fields', detail: studio.configFile }
-        : { status: 'fail', label: 'Studio schema is missing publishing', fix: 'types: withMassicSchema(schemaTypes, { publishing: true }) (npx massic init)' }
+        : {
+            status: 'fail',
+            label: 'Studio schema is missing publishing',
+            fix: 'types: withMassicSchema(schemaTypes, { publishing: true }) (npx massic init)',
+          }
     );
     checks.push(
       text.includes('massicPublishingPlugin')
         ? { status: 'pass', label: 'Studio publish guard installed' }
-        : { status: 'fail', label: 'Studio publish guard missing', fix: 'Add massicPublishingPlugin() to plugins (npx massic init).' }
+        : {
+            status: 'fail',
+            label: 'Studio publish guard missing',
+            fix: 'Add massicPublishingPlugin() to plugins (npx massic init).',
+          }
     );
     checks.push(this.#catalog(studio));
     return checks;
@@ -152,12 +225,25 @@ export class LocalDoctor {
     if (studio.packageDir === '.') return { status: 'pass', label: 'Studio shares the site install', detail: site };
     const manifest = read(join(this.root, studio.packageDir, 'package.json'));
     if (!manifest.includes(packageName) && !existsSync(join(this.root, 'src/massic-sections/.ejected')))
-      return { status: 'fail', label: `${studio.packageDir}/package.json does not depend on ${packageName}`, fix: 'npx massic init installs it.' };
+      return {
+        status: 'fail',
+        label: `${studio.packageDir}/package.json does not depend on ${packageName}`,
+        fix: 'npx massic init installs it.',
+      };
     const installed = this.#installed(studio.packageDir);
-    if (!installed) return { status: 'warn', label: 'Studio dependencies not installed', fix: `npm install --prefix ${studio.packageDir}` };
+    if (!installed)
+      return {
+        status: 'warn',
+        label: 'Studio dependencies not installed',
+        fix: `npm install --prefix ${studio.packageDir}`,
+      };
     return SiteFilesEdit.sameMajorMinor(installed, site)
       ? { status: 'pass', label: 'Studio and site use the same section catalog', detail: `${packageName} ${site}` }
-      : { status: 'fail', label: `Studio has ${packageName} ${installed}, site has ${site}`, fix: `npm i ${packageName}@${site} --prefix ${studio.packageDir}` };
+      : {
+          status: 'fail',
+          label: `Studio has ${packageName} ${installed}, site has ${site}`,
+          fix: `npm i ${packageName}@${site} --prefix ${studio.packageDir}`,
+        };
   }
 
   #installed(dir: string) {
@@ -177,7 +263,11 @@ export class LocalDoctor {
           : { status: 'warn', label: 'No src/massic.config.ts', fix: 'npx massic init' },
       ];
       if (!config.sanity.projectId)
-        checks.push({ status: 'warn', label: 'Sanity project id is empty here', fix: 'Set SANITY_PROJECT_ID locally and in the deploy environment.' });
+        checks.push({
+          status: 'warn',
+          label: 'Sanity project id is empty here',
+          fix: 'Set SANITY_PROJECT_ID locally and in the deploy environment.',
+        });
       return checks;
     } catch (error) {
       return [{ status: 'fail', label: 'Site config failed to load', detail: (error as Error).message }];
@@ -191,11 +281,21 @@ export class LocalDoctor {
     for (const file of files) {
       const content = read(file);
       const name = relative(this.root, file);
-      const space = content.match(/--ms-space-(?:mobile|desktop)\s*:\s*var\(--[\w-]*(?:hero|compact|tight|large|xl)[\w-]*/);
+      const space = content.match(
+        /--ms-space-(?:mobile|desktop)\s*:\s*var\(--[\w-]*(?:hero|compact|tight|large|xl)[\w-]*/
+      );
       if (space)
-        checks.push({ status: 'warn', label: `${name} maps ${space[0].split(':')[0]} to a hero or compact token`, fix: "Use the spacing between the site's content sections." });
+        checks.push({
+          status: 'warn',
+          label: `${name} maps ${space[0].split(':')[0]} to a hero or compact token`,
+          fix: "Use the spacing between the site's content sections.",
+        });
       if (file.endsWith('.astro') && /\[&_a\]:/.test(content) && /<slot|Massic/.test(content))
-        checks.push({ status: 'warn', label: `${name} styles every link with [&_a]:`, fix: 'Use [&_a:not(.ms-action)]: so Massic buttons keep their style.' });
+        checks.push({
+          status: 'warn',
+          label: `${name} styles every link with [&_a]:`,
+          fix: 'Use [&_a:not(.ms-action)]: so Massic buttons keep their style.',
+        });
     }
     if ((this.#astro.preset ?? 'astrowind') === 'none') {
       const mapped = new Set(text.match(/--ms-[a-z0-9-]+(?=\s*:)/g) ?? []);
@@ -207,13 +307,23 @@ export class LocalDoctor {
       );
       return checks;
     }
-    const missing = LocalDoctor.presetTokens.filter(([token, override]) => !text.includes(token) && !new RegExp(`${override}\\s*:`).test(text));
+    const missing = LocalDoctor.presetTokens.filter(
+      ([token, override]) => !text.includes(token) && !new RegExp(`${override}\\s*:`).test(text)
+    );
     for (const [token, override, fallback] of missing)
-      checks.push({ status: 'warn', label: `${token} not found and ${override} not set`, detail: `the preset uses ${fallback}` });
+      checks.push({
+        status: 'warn',
+        label: `${token} not found and ${override} not set`,
+        detail: `the preset uses ${fallback}`,
+      });
     if (!missing.length) checks.push({ status: 'pass', label: 'AstroWind preset tokens found' });
     for (const name of ['btn-primary', 'btn-secondary'])
       if (!new RegExp(`(@utility\\s+${name}\\b|\\.${name}\\b)`).test(text))
-        checks.push({ status: 'warn', label: `Button class "${name}" is not defined`, fix: 'Set render.classes or define the class.' });
+        checks.push({
+          status: 'warn',
+          label: `Button class "${name}" is not defined`,
+          fix: 'Set render.classes or define the class.',
+        });
     return checks;
   }
 }

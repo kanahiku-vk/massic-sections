@@ -2,17 +2,7 @@ import { catalog, isHeader, isSectionId, registryVersion, sectionType, type Fiel
 import { defaultDocuments, type DocumentNames } from './config.ts';
 import { readArtifact } from './contract.ts';
 import { contentHash, key } from './keys.ts';
-import {
-  blogSlug,
-  imageRef,
-  object,
-  safeHref,
-  text,
-  videoRef,
-  webUrl,
-  type Data,
-  type Section,
-} from './links.ts';
+import { blogSlug, imageRef, object, safeHref, text, videoRef, webUrl, type Data, type Section } from './links.ts';
 import { markdownBlocks } from './markdown.ts';
 import { normalizePublishingPath } from './publishing.ts';
 
@@ -257,7 +247,8 @@ export function prepareMassicDraft(source: unknown, options: ConvertOptions): Co
     };
   } else {
     const path = normalizePublishingPath(options.target.page);
-    if (!path) context.problems.push(`"${options.target.page}" is not a valid full path such as / or /services/example/`);
+    if (!path)
+      context.problems.push(`"${options.target.page}" is not a valid full path such as / or /services/example/`);
     else if (options.isReservedPath?.(path)) context.problems.push(`${path} is already served by the site`);
     if (!body.length && !hero) context.problems.push('A page needs at least one section');
     content = {

@@ -65,7 +65,10 @@ class MassicInit {
       legacy,
       new AstroConfigEdit(changes, project.astroConfig, answers),
       ...(studio
-        ? [new StudioConfigEdit(changes, studio, answers.workspace), ...(studio.structureFile ? [new StudioStructureEdit(changes, studio.structureFile)] : [])]
+        ? [
+            new StudioConfigEdit(changes, studio, answers.workspace),
+            ...(studio.structureFile ? [new StudioStructureEdit(changes, studio.structureFile)] : []),
+          ]
         : []),
       new SiteFilesEdit(changes, project, studio),
     ];
@@ -94,7 +97,11 @@ class MassicInit {
     }
     this.#nextSteps(project, studio);
     if (blockers.length || failed) {
-      ui.outro(ui.color.yellow(`Setup incomplete: ${blockers.length + failed} item${blockers.length + failed === 1 ? '' : 's'} above need attention.`));
+      ui.outro(
+        ui.color.yellow(
+          `Setup incomplete: ${blockers.length + failed} item${blockers.length + failed === 1 ? '' : 's'} above need attention.`
+        )
+      );
       return initExit.incomplete;
     }
     ui.outro(ui.color.green(this.#flags.dryRun ? 'Dry run complete.' : 'Massic publishing is set up.'));
@@ -104,7 +111,11 @@ class MassicInit {
   #preflight(project: SiteProject, astro: AstroMassicState) {
     const astroVersion = this.#installedVersion('astro');
     if (astroVersion && Number(astroVersion.split('.')[0]) < 5)
-      this.#findings.push({ level: 'blocker', message: `Astro ${astroVersion} is too old for site-wide publishing.`, fix: 'Upgrade to Astro 5 or later.' });
+      this.#findings.push({
+        level: 'blocker',
+        message: `Astro ${astroVersion} is too old for site-wide publishing.`,
+        fix: 'Upgrade to Astro 5 or later.',
+      });
     if (!astro.adapter)
       this.#findings.push({
         level: 'blocker',
@@ -133,7 +144,10 @@ class MassicInit {
     if (this.#flags.studio) {
       const wanted = this.#flags.studio.replace(/\/+$/, '') || '.';
       const match = studios.find((studio) => studio.dir === wanted || studio.configFile === wanted);
-      if (!match) throw new Error(`--studio ${this.#flags.studio}: no sanity.config.* there. Found: ${studios.map((studio) => studio.dir).join(', ') || 'none'}.`);
+      if (!match)
+        throw new Error(
+          `--studio ${this.#flags.studio}: no sanity.config.* there. Found: ${studios.map((studio) => studio.dir).join(', ') || 'none'}.`
+        );
       return match;
     }
     if (studios.length === 1) return studios[0];
@@ -158,7 +172,8 @@ class MassicInit {
     let layout = this.#flags.layout ?? astro.layout;
     if (!layout) {
       const [first, second] = project.layouts;
-      if (!first) throw new Error('No layout component found under src/layouts. Pass --layout ./src/layouts/YourLayout.astro.');
+      if (!first)
+        throw new Error('No layout component found under src/layouts. Pass --layout ./src/layouts/YourLayout.astro.');
       const clear = !second || first.homepage || first.pages > second.pages;
       layout = clear
         ? first.path
@@ -202,13 +217,18 @@ class MassicInit {
     if (astro.edgeMiddleware) {
       const flag = this.#flags.edgeMiddleware;
       if (flag && !['off', 'keep'].includes(flag)) throw new Error('--edge-middleware must be off or keep.');
-      edgeMiddleware = (flag as InitAnswers['edgeMiddleware'] | undefined) ??
+      edgeMiddleware =
+        (flag as InitAnswers['edgeMiddleware'] | undefined) ??
         (this.#flags.yes
           ? 'off'
           : await ui.select(
               'The Vercel adapter runs middleware at the edge, where Massic cannot render pages. Turn edgeMiddleware off?',
               [
-                { value: 'off', label: 'Turn it off (recommended)', hint: 'site middleware runs inside the page function' },
+                {
+                  value: 'off',
+                  label: 'Turn it off (recommended)',
+                  hint: 'site middleware runs inside the page function',
+                },
                 { value: 'keep', label: 'Keep it', hint: 'publishing stays incomplete' },
               ],
               '--edge-middleware'
@@ -221,18 +241,29 @@ class MassicInit {
           fix: 'Remove edgeMiddleware from the Vercel adapter options.',
         });
     }
-    return { layout, workspace, studio: studio?.dir ?? null, preset, edgeMiddleware, workspaceExplicit: Boolean(this.#flags.workspace), profile: null };
+    return {
+      layout,
+      workspace,
+      studio: studio?.dir ?? null,
+      preset,
+      edgeMiddleware,
+      workspaceExplicit: Boolean(this.#flags.workspace),
+      profile: null,
+    };
   }
 
   #report(changes: ChangeSet) {
     const ui = this.#ui;
     if (changes.empty) return;
     const lines = changes.files.map((change) => {
-      const mark = change.before === null ? ui.color.green('+') : change.after === null ? ui.color.red('-') : ui.color.yellow('~');
+      const mark =
+        change.before === null ? ui.color.green('+') : change.after === null ? ui.color.red('-') : ui.color.yellow('~');
       return `${mark} ${change.path}  ${ui.color.dim(change.reasons.join('; '))}`;
     });
     for (const install of changes.installs)
-      lines.push(`${ui.color.cyan('↓')} ${install.name}@${install.spec} in ${install.directory}  ${ui.color.dim(install.reason)}`);
+      lines.push(
+        `${ui.color.cyan('↓')} ${install.name}@${install.spec} in ${install.directory}  ${ui.color.dim(install.reason)}`
+      );
     ui.note(lines.join('\n'), this.#flags.dryRun ? 'Planned changes' : 'Changes');
   }
 
@@ -240,13 +271,20 @@ class MassicInit {
     if (!changes.installs.length) return;
     if (!this.#flags.install) {
       for (const install of changes.installs)
-        this.#findings.push({ level: 'warn', message: `Skipped installing ${install.name}@${install.spec} in ${install.directory}.`, fix: `npm i ${install.name}@${install.spec} --prefix ${install.directory}` });
+        this.#findings.push({
+          level: 'warn',
+          message: `Skipped installing ${install.name}@${install.spec} in ${install.directory}.`,
+          fix: `npm i ${install.name}@${install.spec} --prefix ${install.directory}`,
+        });
       return;
     }
     for (const install of changes.installs) {
       const spin = this.#ui.spinner(`Installing ${install.name}@${install.spec} in ${install.directory}`);
       try {
-        await addDependency(`${install.name}@${install.spec}`, { cwd: resolve(this.#root, install.directory), silent: true });
+        await addDependency(`${install.name}@${install.spec}`, {
+          cwd: resolve(this.#root, install.directory),
+          silent: true,
+        });
         spin.stop(`Installed ${install.name}@${install.spec} in ${install.directory}`);
       } catch (error) {
         spin.fail(`Could not install ${install.name} in ${install.directory}`);
@@ -271,9 +309,15 @@ class MassicInit {
   }
 
   #nextSteps(project: SiteProject, studio: StudioProject | null) {
-    const env = [...new Set([project.sanityEnv.projectId[0] ?? 'SANITY_PROJECT_ID', project.sanityEnv.dataset[0] ?? 'SANITY_DATASET'])];
+    const env = [
+      ...new Set([
+        project.sanityEnv.projectId[0] ?? 'SANITY_PROJECT_ID',
+        project.sanityEnv.dataset[0] ?? 'SANITY_DATASET',
+      ]),
+    ];
     const steps = [
-      studio && `Deploy the Studio schema: ${this.#ui.color.cyan(`cd ${studio.dir} && npx sanity schema deploy`)} (or sanity deploy)`,
+      studio &&
+        `Deploy the Studio schema: ${this.#ui.color.cyan(`cd ${studio.dir} && npx sanity schema deploy`)} (or sanity deploy)`,
       `Set ${env.join(', ')} (and SANITY_API_TOKEN for a private dataset) in the Vercel project`,
       'Deploy the site, then connect it in Massic Web V2',
       `Check the deploy: ${this.#ui.color.cyan('npx massic doctor --site https://your-domain')}`,
@@ -314,7 +358,9 @@ export async function runInit(args: string[]) {
     process.exitCode = await new MassicInit(resolve(values.root ?? '.'), flags, ui).run();
   } catch (error) {
     if (error instanceof NeedsInput) {
-      ui.error(`${error.message}\nPass ${ui.color.cyan(`${error.flag} <value>`)}. Options: ${error.choices.join(', ')}`);
+      ui.error(
+        `${error.message}\nPass ${ui.color.cyan(`${error.flag} <value>`)}. Options: ${error.choices.join(', ')}`
+      );
       ui.outro(ui.color.yellow('Needs input.'));
       process.exitCode = initExit.needsInput;
       return;

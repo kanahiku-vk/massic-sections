@@ -58,7 +58,10 @@ export class SiteDoctor {
   /** Pages are probed without following redirects; sitemaps and the endpoint follow them (308 keeps POST). */
   async #fetch(path: string, init: RequestInit = {}, redirect: RequestRedirect = 'follow') {
     const url = new URL(path, this.origin);
-    const headers: Record<string, string> = { 'User-Agent': 'massic-doctor', ...(init.headers as Record<string, string> | undefined) };
+    const headers: Record<string, string> = {
+      'User-Agent': 'massic-doctor',
+      ...(init.headers as Record<string, string> | undefined),
+    };
     if (this.#bypass && url.origin === this.origin) headers['x-vercel-protection-bypass'] = this.#bypass;
     return fetch(url, { ...init, redirect, signal: AbortSignal.timeout(this.#timeout), headers });
   }
@@ -68,7 +71,9 @@ export class SiteDoctor {
    * domain, so every URL is read on the deployment being checked (a preview checks its own pages).
    */
   async sitemapUrls(): Promise<string[]> {
-    const robots = await this.#fetch('/robots.txt').then((response) => (response.ok ? response.text() : '')).catch(() => '');
+    const robots = await this.#fetch('/robots.txt')
+      .then((response) => (response.ok ? response.text() : ''))
+      .catch(() => '');
     const declared = [...robots.matchAll(/^sitemap:\s*(\S+)/gim)].map((match) => this.#local(match[1]));
     const roots = [...new Set([...declared, '/sitemap.xml', '/sitemap-index.xml'])];
     const urls = new Set<string>();
@@ -87,12 +92,15 @@ export class SiteDoctor {
 
   /** Same-site page links on the homepage, for deployments that serve an empty sitemap (such as previews). */
   async homepageLinks(): Promise<string[]> {
-    const html = await this.#fetch('/').then((response) => (response.ok ? response.text() : '')).catch(() => '');
+    const html = await this.#fetch('/')
+      .then((response) => (response.ok ? response.text() : ''))
+      .catch(() => '');
     const paths = new Set<string>(['/']);
     for (const match of html.matchAll(/<a\s[^>]*href=["']([^"'#]+)["']/gi)) {
       try {
         const url = new URL(match[1].replaceAll('&amp;', '&'), this.origin);
-        if (url.origin !== this.origin || /\.[a-z0-9]{2,5}$/i.test(url.pathname) || url.pathname.startsWith('/api/')) continue;
+        if (url.origin !== this.origin || /\.[a-z0-9]{2,5}$/i.test(url.pathname) || url.pathname.startsWith('/api/'))
+          continue;
         paths.add(url.pathname);
       } catch {
         // Not a URL.
@@ -139,7 +147,8 @@ export class SiteDoctor {
               body: JSON.stringify({ paths: chunk }),
             })
           : await this.#fetch(publishingEndpoint);
-        if (response.status === 404 || response.status === 405) return { capability: null, paths: [], error: await this.#missing() };
+        if (response.status === 404 || response.status === 405)
+          return { capability: null, paths: [], error: await this.#missing() };
         if (!response.ok) return { capability: null, paths: [], error: `HTTP ${response.status}` };
         const body = (await response.json()) as Capability;
         capability ??= body;
@@ -171,11 +180,28 @@ export class SiteDoctor {
         /<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']+)["']/i.exec(html)?.[1] ??
         /<link[^>]+href=["']([^"']+)["'][^>]*rel=["']canonical["']/i.exec(html)?.[1] ??
         null;
-      const metaNoindex = /noindex/i.test(/<meta[^>]+name=["']robots["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1] ?? '');
+      const metaNoindex = /noindex/i.test(
+        /<meta[^>]+name=["']robots["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1] ?? ''
+      );
       const noindex = metaNoindex || /noindex/i.test(response.headers.get('x-robots-tag') ?? '');
-      return { url, status: response.status, state: response.headers.get(publishingStateHeader), canonical, noindex, metaNoindex };
+      return {
+        url,
+        status: response.status,
+        state: response.headers.get(publishingStateHeader),
+        canonical,
+        noindex,
+        metaNoindex,
+      };
     } catch (error) {
-      return { url, status: 0, state: null, canonical: null, noindex: false, metaNoindex: false, error: (error as Error).message };
+      return {
+        url,
+        status: 0,
+        state: null,
+        canonical: null,
+        noindex: false,
+        metaNoindex: false,
+        error: (error as Error).message,
+      };
     }
   }
 
@@ -207,29 +233,50 @@ export class SiteDoctor {
     const paths = urls.map((url) => new URL(url).pathname);
     const capability = await this.capability(paths);
     if (!capability.capability) {
-      checks.push({ status: 'fail', label: `${publishingEndpoint} ${capability.error}`, fix: 'Run npx massic init, deploy, and set the Sanity env vars in the deploy.' });
+      checks.push({
+        status: 'fail',
+        label: `${publishingEndpoint} ${capability.error}`,
+        fix: 'Run npx massic init, deploy, and set the Sanity env vars in the deploy.',
+      });
       return { origin: this.origin, urls, capability: null, paths: [], pages: [], checks };
     }
     const info = capability.capability;
     checks.push(
       info.protocol >= 2
-        ? { status: 'pass', label: `Capability protocol ${info.protocol}`, detail: `workspace ${info.workspace}, routing ${info.routing}, ${info.catalog?.sectionIds.length ?? 0} section types` }
-        : { status: 'fail', label: `Capability protocol ${info.protocol}`, fix: 'Upgrade @massic/sections and redeploy.' }
+        ? {
+            status: 'pass',
+            label: `Capability protocol ${info.protocol}`,
+            detail: `workspace ${info.workspace}, routing ${info.routing}, ${info.catalog?.sectionIds.length ?? 0} section types`,
+          }
+        : {
+            status: 'fail',
+            label: `Capability protocol ${info.protocol}`,
+            fix: 'Upgrade @massic/sections and redeploy.',
+          }
     );
     const blocked = capability.paths.filter((path) => !path.eligible);
     const eligible = capability.paths.length - blocked.length;
-    checks.push({ status: blocked.length ? 'warn' : 'pass', label: `${eligible} of ${capability.paths.length} sitemap URLs are publishable` });
+    checks.push({
+      status: blocked.length ? 'warn' : 'pass',
+      label: `${eligible} of ${capability.paths.length} sitemap URLs are publishable`,
+    });
     checks.push(...SiteDoctor.blockedGroups(blocked));
 
     const pages = await this.#probeAll(urls);
     const broken = pages.filter((page) => page.status !== 200);
     const indexed = pages.filter((page) => page.status === 200 && page.noindex);
     const unmarked = pages.filter((page) => page.status === 200 && !page.state);
-    const canonical = pages.filter((page) => page.status === 200 && page.canonical && SiteDoctor.canonicalMismatch(page));
-    checks.push({ status: broken.length ? 'fail' : 'pass', label: `${pages.length - broken.length} of ${pages.length} sitemap URLs return 200` });
+    const canonical = pages.filter(
+      (page) => page.status === 200 && page.canonical && SiteDoctor.canonicalMismatch(page)
+    );
+    checks.push({
+      status: broken.length ? 'fail' : 'pass',
+      label: `${pages.length - broken.length} of ${pages.length} sitemap URLs return 200`,
+    });
     for (const page of broken.slice(0, 20))
       checks.push({ status: 'fail', label: `${new URL(page.url).pathname} returned ${page.status || page.error}` });
-    const previewOnly = new URL(this.origin).hostname.endsWith('.vercel.app') && indexed.every((page) => !page.metaNoindex);
+    const previewOnly =
+      new URL(this.origin).hostname.endsWith('.vercel.app') && indexed.every((page) => !page.metaNoindex);
     if (indexed.length && previewOnly)
       checks.push({
         status: 'pass',
@@ -237,15 +284,32 @@ export class SiteDoctor {
         detail: 'X-Robots-Tag on *.vercel.app only, no robots meta tag; check production after release',
       });
     else if (indexed.length)
-      checks.push({ status: 'warn', label: `${indexed.length} sitemap URLs are noindex`, detail: indexed.slice(0, 5).map((page) => new URL(page.url).pathname).join(', ') });
+      checks.push({
+        status: 'warn',
+        label: `${indexed.length} sitemap URLs are noindex`,
+        detail: indexed
+          .slice(0, 5)
+          .map((page) => new URL(page.url).pathname)
+          .join(', '),
+      });
     if (canonical.length)
-      checks.push({ status: 'warn', label: `${canonical.length} URLs have a canonical for another path`, detail: canonical.slice(0, 5).map((page) => new URL(page.url).pathname).join(', ') });
+      checks.push({
+        status: 'warn',
+        label: `${canonical.length} URLs have a canonical for another path`,
+        detail: canonical
+          .slice(0, 5)
+          .map((page) => new URL(page.url).pathname)
+          .join(', '),
+      });
     checks.push(
       unmarked.length
         ? {
             status: 'warn',
             label: `${unmarked.length} URLs skip the publishing middleware`,
-            detail: unmarked.slice(0, 5).map((page) => new URL(page.url).pathname).join(', '),
+            detail: unmarked
+              .slice(0, 5)
+              .map((page) => new URL(page.url).pathname)
+              .join(', '),
             fix: 'They are served from cache or the CDN without Massic. Rebuild with this package version and redeploy.',
           }
         : { status: 'pass', label: 'Every URL passes through the publishing middleware' }
@@ -257,14 +321,19 @@ export class SiteDoctor {
   /** One line per block reason, so a site that reserves many URLs gets one readable fix instead of a line per URL. */
   static blockedGroups(blocked: PathResult[]): CheckLine[] {
     const groups = new Map<string, PathResult[]>();
-    for (const path of blocked) groups.set(path.blockedBy ?? 'unknown', [...(groups.get(path.blockedBy ?? 'unknown') ?? []), path]);
+    for (const path of blocked)
+      groups.set(path.blockedBy ?? 'unknown', [...(groups.get(path.blockedBy ?? 'unknown') ?? []), path]);
     return [...groups].map(([reason, paths]) => {
       const served = paths.filter((path) => path.route?.kind === 'static' || path.route?.kind === 'dynamic');
       const legacyReserve = reason === 'reserved' && served.length > 0;
       return {
         status: 'warn',
         label: `${paths.length} URL${paths.length === 1 ? '' : 's'} blocked by ${reason}`,
-        detail: paths.slice(0, 5).map((path) => path.path).join(', ') + (paths.length > 5 ? `, and ${paths.length - 5} more` : ''),
+        detail:
+          paths
+            .slice(0, 5)
+            .map((path) => path.path)
+            .join(', ') + (paths.length > 5 ? `, and ${paths.length - 5} more` : ''),
         fix: legacyReserve
           ? `isReservedPath blocks ${served.length} pages the site serves. Massic replaces site pages safely since 0.6, so isReservedPath only needs URLs Massic must never publish.`
           : (paths[0].fix ?? undefined),
@@ -292,13 +361,21 @@ export class SiteDoctor {
     checks.push(
       render.status === 404
         ? { status: 'pass', label: 'Internal render route is closed' }
-        : { status: 'fail', label: `${publishingRenderRoute} answered ${render.status}`, fix: 'Upgrade @massic/sections and redeploy.' }
+        : {
+            status: 'fail',
+            label: `${publishingRenderRoute} answered ${render.status}`,
+            fix: 'Upgrade @massic/sections and redeploy.',
+          }
     );
     const missing = await this.probe(new URL(`/massic-doctor-${Date.now().toString(36)}`, this.origin).href, 'follow');
     checks.push(
       missing.status === 404
         ? { status: 'pass', label: 'Unknown URLs return 404' }
-        : { status: 'fail', label: `Unknown URL returned ${missing.status}`, fix: 'A catch-all route answers every path; return a 404 for paths it does not know.' }
+        : {
+            status: 'fail',
+            label: `Unknown URL returned ${missing.status}`,
+            fix: 'A catch-all route answers every path; return a 404 for paths it does not know.',
+          }
     );
     return checks;
   }

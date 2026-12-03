@@ -158,7 +158,9 @@ export class ModuleSource {
     const value = this.defaultExport();
     const argument = value?.type === 'CallExpression' ? value.arguments[0] : value;
     const resolved =
-      argument?.type === 'Identifier' ? this.variable(argument.name) : argument && ModuleSource.unwrap(argument as t.Expression);
+      argument?.type === 'Identifier'
+        ? this.variable(argument.name)
+        : argument && ModuleSource.unwrap(argument as t.Expression);
     if (resolved?.type === 'ObjectExpression') return [resolved];
     if (resolved?.type === 'ArrayExpression') {
       return resolved.elements.flatMap((element) => {
@@ -179,7 +181,8 @@ export class ModuleSource {
 
   static property(object: t.ObjectExpression, name: string): t.ObjectProperty | undefined {
     return object.properties.find(
-      (property): property is t.ObjectProperty => property.type === 'ObjectProperty' && ModuleSource.keyName(property) === name
+      (property): property is t.ObjectProperty =>
+        property.type === 'ObjectProperty' && ModuleSource.keyName(property) === name
     );
   }
 
@@ -192,7 +195,8 @@ export class ModuleSource {
   static stringValue(node: t.Expression | undefined): string | undefined {
     if (!node) return;
     if (node.type === 'StringLiteral') return node.value;
-    if (node.type === 'TemplateLiteral' && node.expressions.length === 0) return node.quasis[0]?.value.cooked ?? undefined;
+    if (node.type === 'TemplateLiteral' && node.expressions.length === 0)
+      return node.quasis[0]?.value.cooked ?? undefined;
     if (node.type === 'LogicalExpression') return ModuleSource.stringValue(node.right as t.Expression);
   }
 
@@ -234,7 +238,9 @@ export class ModuleSource {
         const objectKey =
           key === 'key' && (parent?.type === 'ObjectProperty' || parent?.type === 'ObjectMethod') && !parent.computed;
         const memberName =
-          key === 'property' && (parent?.type === 'MemberExpression' || parent?.type === 'OptionalMemberExpression') && !parent.computed;
+          key === 'property' &&
+          (parent?.type === 'MemberExpression' || parent?.type === 'OptionalMemberExpression') &&
+          !parent.computed;
         if (!objectKey && !memberName) found.push(value);
       }
       for (const [child, entry] of Object.entries(value)) {
@@ -288,7 +294,11 @@ export class ModuleSource {
       .filter((node) => !this.#removedImports.has(node))
       .at(-1);
     const lines = this.#newImports.join('\n');
-    return [last ? { start: last.end ?? 0, end: last.end ?? 0, text: `\n${lines}` } : { start: 0, end: 0, text: `${lines}\n` }];
+    return [
+      last
+        ? { start: last.end ?? 0, end: last.end ?? 0, text: `\n${lines}` }
+        : { start: 0, end: 0, text: `${lines}\n` },
+    ];
   }
 
   /** Adds a named import, joining an existing declaration from the same module when there is one. */
@@ -326,7 +336,10 @@ export class ModuleSource {
     const comma = /^\s*,/.exec(after);
     if (multiline) {
       const indent = this.indentAt(last.start ?? 0);
-      this.insert((last.end ?? 0) + (comma ? comma[0].length : 0), `${comma ? '' : ','}\n${indent}${text}${comma ? ',' : ''}`);
+      this.insert(
+        (last.end ?? 0) + (comma ? comma[0].length : 0),
+        `${comma ? '' : ','}\n${indent}${text}${comma ? ',' : ''}`
+      );
     } else {
       this.insert(last.end ?? 0, `, ${text}`);
     }
@@ -352,7 +365,10 @@ export class ModuleSource {
     const comma = /^\s*,/.exec(after);
     if (multiline) {
       const indent = this.indentAt(last.start ?? 0);
-      this.insert((last.end ?? 0) + (comma ? comma[0].length : 0), `${comma ? '' : ','}\n${indent}${entry}${comma ? ',' : ''}`);
+      this.insert(
+        (last.end ?? 0) + (comma ? comma[0].length : 0),
+        `${comma ? '' : ','}\n${indent}${entry}${comma ? ',' : ''}`
+      );
     } else {
       this.insert(last.end ?? 0, `, ${entry}`);
     }

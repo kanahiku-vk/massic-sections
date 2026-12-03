@@ -37,7 +37,8 @@ export class SiteFilesEdit {
   #siteConfig() {
     if (this.#project.massicConfig) return;
     const { projectId, dataset } = this.#project.sanityEnv;
-    const literal = (value: string | null | undefined, empty: string) => JSON.stringify(value ?? empty).replaceAll('"', "'");
+    const literal = (value: string | null | undefined, empty: string) =>
+      JSON.stringify(value ?? empty).replaceAll('"', "'");
     const text = `// Connects this site to ${packageName}. Loaded by Astro and by the \`massic\` CLI (plain Node),
 // so keep imports to plain .ts/.js files (no .astro, no ~ aliases).
 import { defineMassicConfig } from '${packageName}/core';
@@ -77,7 +78,11 @@ export default defineMassicConfig({
       lines.push('# Editor token for `massic publish`. Never commit a real value.', 'SANITY_API_WRITE_TOKEN=');
     if (!lines.length) return;
     const separator = env && !env.endsWith('\n') ? '\n' : '';
-    this.#changes.write('.env.example', `${env}${separator}${env ? '\n' : ''}${lines.join('\n')}\n`, 'document the Massic env vars');
+    this.#changes.write(
+      '.env.example',
+      `${env}${separator}${env ? '\n' : ''}${lines.join('\n')}\n`,
+      'document the Massic env vars'
+    );
   }
 
   #script() {
@@ -102,12 +107,20 @@ export default defineMassicConfig({
 
   #installs() {
     if (!this.#project.dependency)
-      this.#changes.install({ directory: '.', name: packageName, spec: `^${packageVersion()}`, reason: 'the site renders Massic pages' });
+      this.#changes.install({
+        directory: '.',
+        name: packageName,
+        spec: `^${packageVersion()}`,
+        reason: 'the site renders Massic pages',
+      });
     const studio = this.#studio;
     if (!studio || studio.packageDir === '.') return;
     const manifest = this.#changes.read(join(studio.packageDir, 'package.json'));
     if (!manifest) return;
-    const parsed = JSON.parse(manifest) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+    const parsed = JSON.parse(manifest) as {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
     const current = parsed.dependencies?.[packageName] ?? parsed.devDependencies?.[packageName];
     const wanted = this.#spec(studio.packageDir);
     if (current && SiteFilesEdit.sameMajorMinor(current, wanted)) return;
@@ -115,7 +128,9 @@ export default defineMassicConfig({
       directory: studio.packageDir,
       name: packageName,
       spec: wanted,
-      reason: current ? `the Studio has ${current}; it must match the site` : 'the Studio registers Massic schema types',
+      reason: current
+        ? `the Studio has ${current}; it must match the site`
+        : 'the Studio registers Massic schema types',
     });
   }
 
@@ -123,6 +138,8 @@ export default defineMassicConfig({
   static sameMajorMinor(a: string, b: string) {
     if (a === b) return true;
     const version = (spec: string) => /(\d+)\.(\d+)/.exec(spec)?.slice(1, 3).join('.');
-    return !/^(file|link):/.test(a) && !/^(file|link):/.test(b) && version(a) !== undefined && version(a) === version(b);
+    return (
+      !/^(file|link):/.test(a) && !/^(file|link):/.test(b) && version(a) !== undefined && version(a) === version(b)
+    );
   }
 }

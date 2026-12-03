@@ -25,9 +25,14 @@ export class StudioStructureEdit {
     const root = lists[0];
     if (!root) return;
     const items = root.arguments[0] as t.ArrayExpression;
-    if (source.find('CallExpression', items).some((call) => this.#member(call)?.property === 'documentTypeListItems')) return;
+    if (source.find('CallExpression', items).some((call) => this.#member(call)?.property === 'documentTypeListItems'))
+      return;
     const builder = this.#builder(root)!;
-    source.insertElement(items, `${builder}.documentTypeListItem(${source.literal('sitePage')}).title(${source.literal('Massic pages')})`, 'last');
+    source.insertElement(
+      items,
+      `${builder}.documentTypeListItem(${source.literal('sitePage')}).title(${source.literal('Massic pages')})`,
+      'last'
+    );
     this.#changes.write(this.#file, source.output(), 'list Massic pages in the Studio sidebar');
   }
 

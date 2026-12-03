@@ -29,7 +29,9 @@ export function createMassicSitePagePathValidator({
     if (typeof value !== 'string' || normalizePublishingPath(value) !== value) return unavailable;
     const id = context.document?._id?.replace(/^drafts\./, '');
     const source = object(context.document?.massicSource);
-    const published = Boolean(id && typeof source.publicationId === 'string' && source.publicationId && source.publicationPath === value);
+    const published = Boolean(
+      id && typeof source.publicationId === 'string' && source.publicationId && source.publicationPath === value
+    );
     if (!published) {
       if (value === '/' || native.has(value)) return reserved;
       return isReservedPath?.(value) ? unavailable : true;

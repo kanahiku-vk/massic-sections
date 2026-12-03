@@ -39,9 +39,31 @@ export class ProjectScanner {
   readonly root: string;
 
   static readonly astroConfigs = ['astro.config.ts', 'astro.config.mts', 'astro.config.mjs', 'astro.config.js'];
-  static readonly studioConfigs = ['sanity.config.ts', 'sanity.config.tsx', 'sanity.config.js', 'sanity.config.jsx', 'sanity.config.mjs'];
-  static readonly massicConfigs = ['src/massic.config.ts', 'src/massic.config.mjs', 'src/massic.config.js', 'massic.config.ts', 'massic.config.mjs'];
-  static readonly studioDirs = ['.', 'studio', 'sanity', 'cms', 'apps/studio', 'apps/sanity', 'packages/studio', '../studio', '../sanity'];
+  static readonly studioConfigs = [
+    'sanity.config.ts',
+    'sanity.config.tsx',
+    'sanity.config.js',
+    'sanity.config.jsx',
+    'sanity.config.mjs',
+  ];
+  static readonly massicConfigs = [
+    'src/massic.config.ts',
+    'src/massic.config.mjs',
+    'src/massic.config.js',
+    'massic.config.ts',
+    'massic.config.mjs',
+  ];
+  static readonly studioDirs = [
+    '.',
+    'studio',
+    'sanity',
+    'cms',
+    'apps/studio',
+    'apps/sanity',
+    'packages/studio',
+    '../studio',
+    '../sanity',
+  ];
 
   constructor(root: string) {
     this.root = resolve(root);
@@ -58,7 +80,8 @@ export class ProjectScanner {
 
   scan(): SiteProject {
     const packageFile = join(this.root, 'package.json');
-    if (!existsSync(packageFile)) throw new Error(`No package.json in ${this.root}. Run massic init from the Astro site root.`);
+    if (!existsSync(packageFile))
+      throw new Error(`No package.json in ${this.root}. Run massic init from the Astro site root.`);
     const astroConfig = ProjectScanner.astroConfigs.find((name) => existsSync(join(this.root, name)));
     if (!astroConfig) throw new Error(`No astro.config.* in ${this.root}. Run massic init from the Astro site root.`);
     const packageJson = JSON.parse(readFileSync(packageFile, 'utf8')) as Record<string, unknown>;
@@ -142,14 +165,25 @@ export class ProjectScanner {
 
   #studio(base: string, configFile: string): StudioProject {
     const source = new ModuleSource(configFile, this.#read(configFile));
-    const workspaces = source.configObjects().map((object) => ModuleSource.stringValue(ModuleSource.value(object, 'name')) ?? 'default');
+    const workspaces = source
+      .configObjects()
+      .map((object) => ModuleSource.stringValue(ModuleSource.value(object, 'name')) ?? 'default');
     const first = source.configObjects()[0];
     const structureFile =
-      ['structure.ts', 'structure.tsx', 'structure.js', 'deskStructure.ts', 'deskStructure.js', 'src/structure.ts', 'src/structure/index.ts']
+      [
+        'structure.ts',
+        'structure.tsx',
+        'structure.js',
+        'deskStructure.ts',
+        'deskStructure.js',
+        'src/structure.ts',
+        'src/structure/index.ts',
+      ]
         .map((name) => join(base, name))
         .find((file) => existsSync(file)) ?? null;
     let packageDir = base;
-    while (!existsSync(join(packageDir, 'package.json')) && packageDir !== dirname(packageDir)) packageDir = dirname(packageDir);
+    while (!existsSync(join(packageDir, 'package.json')) && packageDir !== dirname(packageDir))
+      packageDir = dirname(packageDir);
     return {
       dir: this.#rel(base),
       configFile,
@@ -176,7 +210,9 @@ export class ProjectScanner {
 
   /** AstroWind-derived themes expose `--aw-*` tokens the preset maps onto. */
   preset(): 'astrowind' | 'none' {
-    const css = walk(join(this.root, 'src'), ['.css', '.astro']).some((file) => readFileSync(file, 'utf8').includes('--aw-color-primary'));
+    const css = walk(join(this.root, 'src'), ['.css', '.astro']).some((file) =>
+      readFileSync(file, 'utf8').includes('--aw-color-primary')
+    );
     return css ? 'astrowind' : 'none';
   }
 }

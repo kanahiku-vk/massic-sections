@@ -71,7 +71,8 @@ export class LegacySiteHandlers {
         queue.push(dependency);
       }
     }
-    for (const file of removed) this.#changes.delete(file, 'replaced by the package capability endpoint and publishing middleware');
+    for (const file of removed)
+      this.#changes.delete(file, 'replaced by the package capability endpoint and publishing middleware');
     this.findings.push({
       level: 'info',
       message: `Removed the hand-written publishing handlers (${[...removed].join(', ')}); the package serves them now.`,
@@ -82,7 +83,11 @@ export class LegacySiteHandlers {
     const profile = /\bprofile:\s*['"]([a-z0-9-]+)['"]/.exec(text)?.[1];
     if (!profile || profile === 'standard') return;
     if (this.profile && this.profile !== profile)
-      this.findings.push({ level: 'warn', file, message: `Found two site profiles (${this.profile}, ${profile}); kept ${this.profile}.` });
+      this.findings.push({
+        level: 'warn',
+        file,
+        message: `Found two site profiles (${this.profile}, ${profile}); kept ${this.profile}.`,
+      });
     else this.profile = profile;
   }
 }

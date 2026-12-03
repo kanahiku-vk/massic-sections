@@ -33,7 +33,8 @@ class MassicRequestRuntime {
     if (!publishing || !['GET', 'HEAD'].includes(context.request.method)) return next();
     // Prerendering runs this middleware at build time; published content is resolved on request instead.
     if (context.isPrerendered && !import.meta.env.DEV) return next();
-    if (pathname.startsWith(`${publishingRenderRoute.slice(0, publishingRenderRoute.lastIndexOf('/'))}/`)) return next();
+    if (pathname.startsWith(`${publishingRenderRoute.slice(0, publishingRenderRoute.lastIndexOf('/'))}/`))
+      return next();
     if (MassicRequestRuntime.sitemapPath.test(pathname)) return this.#sitemap(context, next);
     if (PublishingEligibility.skipsRequest(pathname, publishing.studioPath)) return this.#siteResponse(context, next);
     if (this.#isPreview(context)) return this.#mark(await this.#siteResponse(context, next), 'original');
@@ -41,7 +42,8 @@ class MassicRequestRuntime {
     if (!rules?.check(pathname).eligible) return this.#mark(await this.#siteResponse(context, next), 'original');
 
     const publication = await getMassicPublication(pathname);
-    if (publication && 'redirect' in publication) return this.#mark(massicRedirectResponse(publication.redirect), 'redirect');
+    if (publication && 'redirect' in publication)
+      return this.#mark(massicRedirectResponse(publication.redirect), 'redirect');
     if (publication && 'page' in publication) return this.#render(context, publication.page, 'published');
 
     const original = await this.#artifacts.page(pathname);

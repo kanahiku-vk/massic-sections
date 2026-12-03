@@ -213,10 +213,14 @@ export default function massic(options: MassicIntegrationOptions = {}): AstroInt
         modules[NATIVE_PAGES_ID] = `export default new Map([${nativeTemplates.join(', ')}]);`;
         if (enabled && !layout) throw new Error('@massic/sections: publishing requires a site layout.');
         if (publishing.replacementPaths?.length || publishing.catchAll) {
-          logger.warn('publishing.replacementPaths and publishing.catchAll are no longer needed; run `npx massic init` to remove them.');
+          logger.warn(
+            'publishing.replacementPaths and publishing.catchAll are no longer needed; run `npx massic init` to remove them.'
+          );
         }
         if (nativePages.size) {
-          logger.warn('nativePages is deprecated: every page is replaceable. Run `npx massic init` to restore these routes.');
+          logger.warn(
+            'nativePages is deprecated: every page is replaceable. Run `npx massic init` to restore these routes.'
+          );
         }
         updateConfig({
           vite: {
@@ -328,7 +332,12 @@ declare module '${NATIVE_PAGES_ID}' {
       'astro:routes:resolved': ({ routes: resolved }) => {
         for (const path of nativePages.keys()) {
           const matches = resolved.filter((route) => normalizePublishingPath(route.pathname ?? '') === path);
-          if (reservedPaths.includes(path) || matches.length !== 1 || matches[0]?.type !== 'page' || matches[0].isPrerendered) {
+          if (
+            reservedPaths.includes(path) ||
+            matches.length !== 1 ||
+            matches[0]?.type !== 'page' ||
+            matches[0].isPrerendered
+          ) {
             throw new Error(
               `@massic/sections: native page ${path} must be the only server-rendered route at its URL. Move its original template outside src/pages.`
             );
