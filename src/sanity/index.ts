@@ -13,3 +13,4 @@ export {
   massicSectionTypes,
   massicSourceField,
 } from './schemas.ts';
+export { createMassicSitePagePathValidator, type MassicSitePagePathOptions } from './sitePagePath.ts';

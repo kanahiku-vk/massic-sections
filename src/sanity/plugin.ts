@@ -33,6 +33,8 @@ export type WithMassicSchemaOptions = {
   blog?: boolean;
   /** Adds the Massic API routing schema and protects URL fields on managed documents. */
   publishing?: boolean;
+  /** Exact native URLs registered in Astro. Applied to the default sitePage schema. */
+  nativePagePaths?: readonly string[];
 };
 
 const publicationFields = ['publicationId', 'publicationPath'].map((name) => ({ name, type: 'string' }));
@@ -134,7 +136,9 @@ export function withMassicSchema<T extends SchemaType>(types: T[], options: With
     return withMassic(type as unknown as DocumentSchema, { sections: documents.blogBody, seo: true }) as unknown as T;
   };
   const additions: SchemaType[] = massicSchemaTypes.filter((type) => !names.has(type.name));
-  if (options.page !== false && !names.has(documents.page)) additions.push(createMassicSitePageSchema());
+  if (options.page !== false && !names.has(documents.page)) {
+    additions.push(createMassicSitePageSchema({ nativePagePaths: options.nativePagePaths }));
+  }
   if (options.publishing && !names.has(publishingRouteType)) additions.push(publicationRoute);
   const configured = [...types.map(blog), ...additions];
   return (options.publishing ? configured.map(withPublishing) : configured) as T[];

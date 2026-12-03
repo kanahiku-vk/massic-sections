@@ -1,0 +1,23 @@
+---
+import nativePages from 'virtual:massic/native-pages';
+import { normalizePublishingPath } from '../../core/publishing.ts';
+import { resolveMassicPageRequest } from '../publishing.ts';
+import MassicPage from './MassicPage.astro';
+
+export const prerender = false;
+
+const path = normalizePublishingPath(Astro.url.pathname);
+if (!path) return new Response('Not found', { status: 404 });
+const loadNativePage = nativePages.get(path);
+if (!loadNativePage) return new Response('Not found', { status: 404 });
+
+const { page, redirect } = await resolveMassicPageRequest(path);
+if (redirect) return redirect;
+if (page?._rev) {
+  Astro.response.headers.set('X-Massic-Revision', page._rev);
+  Astro.response.headers.set('Cache-Control', 'no-store');
+}
+const NativePage = page ? null : await loadNativePage();
+---
+
+{page ? <MassicPage {page} /> : NativePage && <NativePage />}

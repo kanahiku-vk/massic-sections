@@ -153,5 +153,8 @@ export function runInit(args: string[]) {
     log(`\nThe Studio is a separate package: also run \`npm i ${packageName} --prefix studio\`.`);
   const steps = manualSteps(root);
   if (steps.length) log(`\nStill to do by hand:\n${steps.map((step) => `- ${step}`).join('\n')}`);
+  log(
+    '\nFor Web V2 publishing, configure the Studio and register any replaceable native URLs with nativePages. See the package README.'
+  );
   log('\nThen run: npx massic doctor');
 }
