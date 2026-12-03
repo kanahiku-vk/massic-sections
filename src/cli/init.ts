@@ -1,160 +1,377 @@
-import { existsSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { rendersMassicPages, rootCatchAll } from '../integration/routes.ts';
-import { findFirst, packageName, read, runChanges, walk, writeChange, type Change } from './files.ts';
+import { addDependency } from 'nypm';
+import { ChangeSet } from './changeset.ts';
+import { ProjectScanner, type SiteProject, type StudioProject } from './detect/project.ts';
+import { LocalDoctor } from './doctor/local.ts';
+import { AstroConfigEdit, type AstroMassicState } from './edits/astroConfig.ts';
+import { LegacySiteHandlers } from './edits/legacySite.ts';
+import { SiteFilesEdit } from './edits/siteFiles.ts';
+import { StudioConfigEdit } from './edits/studioConfig.ts';
+import { StudioStructureEdit } from './edits/studioStructure.ts';
+import { packageName, packageVersion, read } from './files.ts';
+import { initExit, type Finding, type InitAnswers } from './models.ts';
+import { Cancelled, NeedsInput, Ui } from './ui.ts';
 
-const log = (line: string) => console.log(line);
-const astroConfigs = ['astro.config.ts', 'astro.config.mts', 'astro.config.mjs', 'astro.config.js'];
-const studioConfigs = ['studio/sanity.config.ts', 'studio/sanity.config.js', 'sanity.config.ts', 'sanity.config.js'];
-const layouts = ['src/layouts/PageLayout.astro', 'src/layouts/Layout.astro', 'src/layouts/BaseLayout.astro'];
-const blogTemplates = [
-  'src/pages/blog/[slug]/index.astro',
-  'src/pages/blog/[slug].astro',
-  'src/pages/blog/[...slug].astro',
-];
+type InitFlags = {
+  dryRun: boolean;
+  yes: boolean;
+  install: boolean;
+  layout?: string;
+  studio?: string;
+  workspace?: string;
+  preset?: string;
+  edgeMiddleware?: string;
+};
 
-const siteConfig = `// Connects this site to @massic/sections. Loaded by Astro and by the \`massic\` CLI (plain Node),
-// so keep imports to plain .ts/.js files (no .astro, no ~ aliases).
-import { defineMassicConfig } from '${packageName}/core';
+/**
+ * `massic init`: wires an Astro + Sanity site for site-wide Massic publishing. Reads everything first, plans every
+ * edit in memory, applies them together, installs the Studio dependency, then runs the local doctor checks.
+ */
+class MassicInit {
+  readonly #root: string;
+  readonly #flags: InitFlags;
+  readonly #ui: Ui;
+  readonly #findings: Finding[] = [];
 
-const env: Record<string, string | undefined> =
-  (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? process.env;
-
-export default defineMassicConfig({
-  sanity: {
-    projectId: env.SANITY_PROJECT_ID ?? env.PUBLIC_SANITY_PROJECT_ID ?? '',
-    dataset: env.SANITY_DATASET || 'production',
-    token: env.SANITY_API_TOKEN || undefined,
-  },
-  render: { formFallback: { label: 'Contact us', href: '/contact/' } },
-});
-`;
-
-function addImport(source: string, line: string) {
-  const imports = [...source.matchAll(/^import[\s\S]*?from\s+['"][^'"]+['"];?[ \t]*$/gm)];
-  const last = imports.at(-1);
-  if (!last) return `${line}\n${source}`;
-  const end = (last.index ?? 0) + last[0].length;
-  return `${source.slice(0, end)}\n${line}${source.slice(end)}`;
-}
-
-function astroChange(root: string, preset: string): Change | string {
-  const file = findFirst(root, astroConfigs);
-  if (!file) return 'No astro.config.* found. Is this the site root?';
-  const source = read(file);
-  if (source.includes(`${packageName}/integration`)) return `${relative(root, file)}: integration already added`;
-  if (!/integrations:\s*\[/.test(source))
-    return `${relative(root, file)}: add \`massic({ layout: './src/layouts/PageLayout.astro' })\` to integrations by hand`;
-  const layout = findFirst(root, layouts);
-  const settings = [
-    layout && `layout: './${relative(root, layout).replaceAll('\\', '/')}'`,
-    preset !== 'astrowind' && `preset: '${preset}'`,
-  ].filter(Boolean);
-  const call = settings.length ? `massic({ ${settings.join(', ')} })` : 'massic()';
-  const next = addImport(source, `import massic from '${packageName}/integration';`).replace(
-    /integrations:\s*\[/,
-    (match) => `${match}\n    ${call},`
-  );
-  return writeChange(file, next, `add ${call}${layout ? ' (serves Massic pages in this layout)' : ''}`);
-}
-
-function studioChange(root: string): Change | string {
-  const file = findFirst(root, studioConfigs);
-  if (!file) return `No sanity.config.* found. Wrap the Studio schema: types: withMassicSchema(schemaTypes).`;
-  const name = relative(root, file);
-  const studioSource = walk(join(root, 'studio'), ['.ts', '.js', '.tsx']).map(read).join('\n') + read(file);
-  if (studioSource.includes('withMassicSchema')) return `${name}: Studio schema already includes Massic`;
-  if (/massicPlugin|massicSchemaTypes/.test(studioSource))
-    return `${name}: Massic types are registered by hand; switch to types: withMassicSchema(schemaTypes) to add the page document and blog fields`;
-  const source = read(file);
-  const match = /(schema:\s*\{[^}]*?types:\s*)([A-Za-z_$][\w$]*)/.exec(source);
-  if (!match) return `${name}: wrap the schema types by hand: types: withMassicSchema(schemaTypes)`;
-  const next = addImport(
-    source.replace(match[0], `${match[1]}withMassicSchema(${match[2]})`),
-    `import { withMassicSchema } from '${packageName}/sanity';`
-  );
-  return writeChange(file, next, 'add Massic section types, the Massic page document and blog fields');
-}
-
-function fileChanges(root: string): Change[] {
-  const changes: Change[] = [];
-  if (!findFirst(root, ['src/massic.config.ts', 'src/massic.config.mjs', 'src/massic.config.js'])) {
-    changes.push(writeChange(join(root, 'src/massic.config.ts'), siteConfig, 'create the site config'));
+  constructor(root: string, flags: InitFlags, ui: Ui) {
+    this.#root = root;
+    this.#flags = flags;
+    this.#ui = ui;
   }
-  const example = join(root, '.env.example');
-  const env = read(example);
-  if (!env.includes('SANITY_API_WRITE_TOKEN')) {
-    const line = '# Editor token for `massic publish`. Never commit a real value.\nSANITY_API_WRITE_TOKEN=\n';
-    changes.push(
-      writeChange(example, `${env}${env && !env.endsWith('\n') ? '\n' : ''}${line}`, 'document SANITY_API_WRITE_TOKEN')
+
+  async run(): Promise<number> {
+    const ui = this.#ui;
+    ui.intro(`massic init · ${packageName} ${packageVersion()}`);
+    const project = new ProjectScanner(this.#root).scan();
+    const astroText = read(join(this.#root, project.astroConfig));
+    const astro = AstroConfigEdit.inspect(astroText, project.astroConfig);
+    this.#preflight(project, astro);
+    const studio = await this.#studio(project);
+    const answers = await this.#answers(project, astro, studio);
+    ui.step(
+      [
+        `Layout     ${ui.color.cyan(answers.layout)}`,
+        `Studio     ${ui.color.cyan(studio ? `${studio.configFile} (workspace ${answers.workspace})` : 'none')}`,
+        `Adapter    ${ui.color.cyan(astro.adapter ?? 'none')}`,
+      ].join('\n')
     );
+
+    const changes = new ChangeSet(this.#root);
+    const legacy = new LegacySiteHandlers(changes);
+    legacy.apply();
+    answers.profile = legacy.profile;
+    const edits = [
+      legacy,
+      new AstroConfigEdit(changes, project.astroConfig, answers),
+      ...(studio
+        ? [
+            new StudioConfigEdit(changes, studio, answers.workspace),
+            ...(studio.structureFile ? [new StudioStructureEdit(changes, studio.structureFile)] : []),
+          ]
+        : []),
+      new SiteFilesEdit(changes, project, studio),
+    ];
+    for (const edit of edits.slice(1)) edit.apply();
+    for (const edit of edits) this.#findings.push(...edit.findings);
+    changes.validate();
+
+    this.#report(changes);
+    if (changes.empty) ui.success('Already set up. Nothing to change.');
+    else if (this.#flags.dryRun) {
+      for (const change of changes.files) ui.diff(changes.patch(change));
+      ui.info(`Dry run: nothing was written. Run ${ui.color.cyan('npx massic init')} to apply.`);
+    } else {
+      if (!(await ui.confirm('Apply these changes?', true))) throw new Cancelled();
+      const written = changes.apply();
+      ui.success(`Updated ${written.length} file${written.length === 1 ? '' : 's'}.`);
+      await this.#install(changes);
+    }
+    this.#printFindings();
+    const blockers = this.#findings.filter((finding) => finding.level === 'blocker');
+    let failed = 0;
+    if (!this.#flags.dryRun) {
+      const checks = await new LocalDoctor(this.#root, studio?.dir).run();
+      ui.checks('Checks', checks);
+      failed = checks.filter((check) => check.status === 'fail').length;
+    }
+    this.#nextSteps(project, studio);
+    if (blockers.length || failed) {
+      ui.outro(
+        ui.color.yellow(
+          `Setup incomplete: ${blockers.length + failed} item${blockers.length + failed === 1 ? '' : 's'} above need attention.`
+        )
+      );
+      return initExit.incomplete;
+    }
+    ui.outro(ui.color.green(this.#flags.dryRun ? 'Dry run complete.' : 'Massic publishing is set up.'));
+    return initExit.ok;
   }
-  const manifest = join(root, 'package.json');
-  const pkg = read(manifest);
-  if (pkg && !pkg.includes('massic doctor')) {
-    const parsed = JSON.parse(pkg);
-    parsed.scripts = { ...parsed.scripts, 'check:massic': 'massic doctor' };
-    changes.push(writeChange(manifest, `${JSON.stringify(parsed, null, 2)}\n`, 'add the check:massic script'));
+
+  #preflight(project: SiteProject, astro: AstroMassicState) {
+    const astroVersion = this.#installedVersion('astro');
+    if (astroVersion && Number(astroVersion.split('.')[0]) < 5)
+      this.#findings.push({
+        level: 'blocker',
+        message: `Astro ${astroVersion} is too old for site-wide publishing.`,
+        fix: 'Upgrade to Astro 5 or later.',
+      });
+    if (!astro.adapter)
+      this.#findings.push({
+        level: 'blocker',
+        file: project.astroConfig,
+        message: 'The site has no server adapter, so published pages cannot render on request.',
+        fix: 'Add an adapter (for Vercel: npx astro add vercel), then rerun init.',
+      });
+    else if (astro.adapter !== '@astrojs/vercel')
+      this.#findings.push({
+        level: 'warn',
+        file: project.astroConfig,
+        message: `Adapter ${astro.adapter}: request-time routes are publishable; prerendered pages are routed automatically only on Vercel.`,
+      });
   }
-  return changes;
+
+  #installedVersion(name: string) {
+    try {
+      return String(JSON.parse(read(join(this.#root, 'node_modules', name, 'package.json'))).version);
+    } catch {
+      return null;
+    }
+  }
+
+  async #studio(project: SiteProject): Promise<StudioProject | null> {
+    const { studios } = project;
+    if (this.#flags.studio) {
+      const wanted = this.#flags.studio.replace(/\/+$/, '') || '.';
+      const match = studios.find((studio) => studio.dir === wanted || studio.configFile === wanted);
+      if (!match)
+        throw new Error(
+          `--studio ${this.#flags.studio}: no sanity.config.* there. Found: ${studios.map((studio) => studio.dir).join(', ') || 'none'}.`
+        );
+      return match;
+    }
+    if (studios.length === 1) return studios[0];
+    if (!studios.length) {
+      this.#findings.push({
+        level: 'blocker',
+        message: 'No Sanity Studio found (looked for sanity.config.* in the site, studio/, sanity/, apps/*).',
+        fix: 'Pass --studio <dir> pointing at the Studio that edits this site.',
+      });
+      return null;
+    }
+    const dir = await this.#ui.select(
+      'Which Sanity Studio edits this site?',
+      studios.map((studio) => ({ value: studio.dir, label: studio.configFile, hint: studio.workspaces.join(', ') })),
+      '--studio'
+    );
+    return studios.find((studio) => studio.dir === dir)!;
+  }
+
+  async #answers(project: SiteProject, astro: AstroMassicState, studio: StudioProject | null): Promise<InitAnswers> {
+    const ui = this.#ui;
+    let layout = this.#flags.layout ?? astro.layout;
+    if (!layout) {
+      const [first, second] = project.layouts;
+      if (!first)
+        throw new Error('No layout component found under src/layouts. Pass --layout ./src/layouts/YourLayout.astro.');
+      const clear = !second || first.homepage || first.pages > second.pages;
+      layout = clear
+        ? first.path
+        : await ui.select(
+            'Which layout wraps your pages (header and footer)?',
+            project.layouts.slice(0, 8).map((candidate) => ({
+              value: candidate.path,
+              label: candidate.path,
+              hint: `${candidate.pages} page${candidate.pages === 1 ? '' : 's'}${candidate.homepage ? ', homepage' : ''}`,
+            })),
+            '--layout'
+          );
+    }
+    if (!/\.astro$/.test(layout)) throw new Error(`--layout must point at an .astro component (got ${layout}).`);
+    if (!read(resolve(this.#root, layout))) throw new Error(`Layout ${layout} does not exist.`);
+    layout = layout.startsWith('.') ? layout : `./${layout}`;
+
+    const workspaces = studio?.workspaces ?? [];
+    let workspace = this.#flags.workspace ?? astro.workspace ?? undefined;
+    if (!workspace) {
+      if (workspaces.length <= 1) workspace = workspaces[0] ?? 'default';
+      else
+        workspace = await ui.select(
+          'Which Studio workspace should Massic publish into?',
+          workspaces.map((name) => ({ value: name, label: name })),
+          '--workspace'
+        );
+    }
+    if (studio && !workspaces.includes(workspace) && workspaces.length)
+      this.#findings.push({
+        level: 'warn',
+        file: studio.configFile,
+        message: `Workspace "${workspace}" is not one of ${workspaces.join(', ')}.`,
+        fix: 'Pass --workspace with the Studio workspace name.',
+      });
+
+    const preset = (this.#flags.preset ?? astro.preset ?? project.preset) as InitAnswers['preset'];
+    if (!['astrowind', 'none'].includes(preset)) throw new Error('--preset must be astrowind or none.');
+
+    let edgeMiddleware: InitAnswers['edgeMiddleware'] = 'off';
+    if (astro.edgeMiddleware) {
+      const flag = this.#flags.edgeMiddleware;
+      if (flag && !['off', 'keep'].includes(flag)) throw new Error('--edge-middleware must be off or keep.');
+      edgeMiddleware =
+        (flag as InitAnswers['edgeMiddleware'] | undefined) ??
+        (this.#flags.yes
+          ? 'off'
+          : await ui.select(
+              'The Vercel adapter runs middleware at the edge, where Massic cannot render pages. Turn edgeMiddleware off?',
+              [
+                {
+                  value: 'off',
+                  label: 'Turn it off (recommended)',
+                  hint: 'site middleware runs inside the page function',
+                },
+                { value: 'keep', label: 'Keep it', hint: 'publishing stays incomplete' },
+              ],
+              '--edge-middleware'
+            ));
+      if (edgeMiddleware === 'keep')
+        this.#findings.push({
+          level: 'blocker',
+          file: project.astroConfig,
+          message: 'edgeMiddleware is on, so Massic middleware would run at the edge.',
+          fix: 'Remove edgeMiddleware from the Vercel adapter options.',
+        });
+    }
+    return {
+      layout,
+      workspace,
+      studio: studio?.dir ?? null,
+      preset,
+      edgeMiddleware,
+      workspaceExplicit: Boolean(this.#flags.workspace),
+      profile: null,
+    };
+  }
+
+  #report(changes: ChangeSet) {
+    const ui = this.#ui;
+    if (changes.empty) return;
+    const lines = changes.files.map((change) => {
+      const mark =
+        change.before === null ? ui.color.green('+') : change.after === null ? ui.color.red('-') : ui.color.yellow('~');
+      return `${mark} ${change.path}  ${ui.color.dim(change.reasons.join('; '))}`;
+    });
+    for (const install of changes.installs)
+      lines.push(
+        `${ui.color.cyan('↓')} ${install.name}@${install.spec} in ${install.directory}  ${ui.color.dim(install.reason)}`
+      );
+    ui.note(lines.join('\n'), this.#flags.dryRun ? 'Planned changes' : 'Changes');
+  }
+
+  async #install(changes: ChangeSet) {
+    if (!changes.installs.length) return;
+    if (!this.#flags.install) {
+      for (const install of changes.installs)
+        this.#findings.push({
+          level: 'warn',
+          message: `Skipped installing ${install.name}@${install.spec} in ${install.directory}.`,
+          fix: `npm i ${install.name}@${install.spec} --prefix ${install.directory}`,
+        });
+      return;
+    }
+    for (const install of changes.installs) {
+      const spin = this.#ui.spinner(`Installing ${install.name}@${install.spec} in ${install.directory}`);
+      try {
+        await addDependency(`${install.name}@${install.spec}`, {
+          cwd: resolve(this.#root, install.directory),
+          silent: true,
+        });
+        spin.stop(`Installed ${install.name}@${install.spec} in ${install.directory}`);
+      } catch (error) {
+        spin.fail(`Could not install ${install.name} in ${install.directory}`);
+        this.#findings.push({
+          level: 'blocker',
+          message: `Installing ${install.name}@${install.spec} in ${install.directory} failed: ${(error as Error).message.split('\n')[0]}`,
+          fix: `npm i ${install.name}@${install.spec} --prefix ${install.directory}`,
+        });
+      }
+    }
+  }
+
+  #printFindings() {
+    const ui = this.#ui;
+    for (const finding of this.#findings) {
+      const where = finding.file ? `${ui.color.dim(finding.file)}  ` : '';
+      const fix = finding.fix ? `\n${ui.color.dim('fix:')} ${finding.fix}` : '';
+      if (finding.level === 'blocker') ui.error(`${where}${finding.message}${fix}`);
+      else if (finding.level === 'warn') ui.warn(`${where}${finding.message}${fix}`);
+      else ui.info(`${where}${finding.message}`);
+    }
+  }
+
+  #nextSteps(project: SiteProject, studio: StudioProject | null) {
+    const env = [
+      ...new Set([
+        project.sanityEnv.projectId[0] ?? 'SANITY_PROJECT_ID',
+        project.sanityEnv.dataset[0] ?? 'SANITY_DATASET',
+      ]),
+    ];
+    const steps = [
+      studio &&
+        `Deploy the Studio schema: ${this.#ui.color.cyan(`cd ${studio.dir} && npx sanity schema deploy`)} (or sanity deploy)`,
+      `Set ${env.join(', ')} (and SANITY_API_TOKEN for a private dataset) in the Vercel project`,
+      'Deploy the site, then connect it in Massic Web V2',
+      `Check the deploy: ${this.#ui.color.cyan('npx massic doctor --site https://your-domain')}`,
+    ].filter(Boolean);
+    this.#ui.note(steps.map((step, index) => `${index + 1}. ${step}`).join('\n'), 'Next');
+  }
 }
 
-/** Template edits init cannot make safely: printed only when they are still missing. */
-export function manualSteps(root: string): string[] {
-  const steps: string[] = [];
-  const catchAll = rootCatchAll(join(root, 'src/pages'));
-  if (catchAll && !rendersMassicPages(read(join(root, 'src/pages', catchAll))))
-    steps.push(
-      `src/pages/${catchAll} answers every path, so the built-in Massic page route is off. Render the page there:\n` +
-        `    import { MassicPage, getMassicPage } from '${packageName}/astro';  →  const page = await getMassicPage(Astro.url.pathname);  →  <MassicPage page={page} />`
-    );
-  const blog = findFirst(root, blogTemplates);
-  if (blog && !/MassicSection|MassicBody/.test(read(blog)))
-    steps.push(
-      `Blog posts (${relative(root, blog)} and its query):\n` +
-        `    query:    add \${massicBlogFields} to the post projection (import { massicBlogFields } from '${packageName}/core')\n` +
-        `    hero:     {post.massicHero?.[0] ? <MassicSection section={post.massicHero[0]} headingLevel={1} article /> : <YourTitle />}\n` +
-        `    body:     render blocks where isMassicSection(block) with <MassicSection section={block} article />`
-    );
-  const structure = findFirst(root, ['studio/structure.ts', 'studio/structure.js', 'studio/deskStructure.ts']);
-  if (structure && /S\.list\(/.test(read(structure)) && !read(structure).includes("'sitePage'"))
-    steps.push(
-      `Studio sidebar (${relative(root, structure)}) lists documents by hand. Add: S.documentTypeListItem('sitePage').title('Massic pages'),`
-    );
-  const files = walk(join(root, 'src'), ['.ts', '.astro']);
-  const sitemap = files.find((file) => /sitemap/i.test(file));
-  if (sitemap && !files.some((file) => read(file).includes('getMassicPagePaths')))
-    steps.push(
-      `Sitemap (${relative(root, sitemap)}): add Massic pages with getMassicPagePaths() from '${packageName}/astro'.`
-    );
-  return steps;
-}
-
-export function runInit(args: string[]) {
+export async function runInit(args: string[]) {
   const { values } = parseArgs({
     args,
-    options: { write: { type: 'boolean' }, preset: { type: 'string' }, root: { type: 'string' } },
+    options: {
+      'dry-run': { type: 'boolean' },
+      write: { type: 'boolean' },
+      yes: { type: 'boolean', short: 'y' },
+      'skip-install': { type: 'boolean' },
+      layout: { type: 'string' },
+      studio: { type: 'string' },
+      workspace: { type: 'string' },
+      preset: { type: 'string' },
+      'edge-middleware': { type: 'string' },
+      root: { type: 'string' },
+    },
   });
-  const root = resolve(values.root ?? '.');
-  const preset = values.preset ?? 'astrowind';
-  if (!['astrowind', 'none'].includes(preset)) throw new Error('--preset must be astrowind or none');
-  if (!existsSync(join(root, 'node_modules', packageName)))
-    log(`note: ${packageName} is not installed here yet (npm i ${packageName})`);
-  const planned = [astroChange(root, preset), studioChange(root), ...fileChanges(root)];
-  for (const note of planned.filter((entry): entry is string => typeof entry === 'string')) log(`- ${note}`);
-  runChanges(
-    root,
-    planned.filter((entry): entry is Change => typeof entry !== 'string'),
-    Boolean(values.write),
-    log
-  );
-  if (existsSync(join(root, 'studio/package.json')) && !read(join(root, 'studio/package.json')).includes(packageName))
-    log(`\nThe Studio is a separate package: also run \`npm i ${packageName} --prefix studio\`.`);
-  const steps = manualSteps(root);
-  if (steps.length) log(`\nStill to do by hand:\n${steps.map((step) => `- ${step}`).join('\n')}`);
-  log(
-    '\nFor Web V2 publishing, configure the Studio and register any replaceable native URLs with nativePages. See the package README.'
-  );
-  log('\nThen run: npx massic doctor');
+  const yes = Boolean(values.yes);
+  const ui = Ui.create({ yes });
+  const flags: InitFlags = {
+    dryRun: Boolean(values['dry-run']),
+    yes,
+    install: !values['skip-install'],
+    layout: values.layout,
+    studio: values.studio,
+    workspace: values.workspace,
+    preset: values.preset,
+    edgeMiddleware: values['edge-middleware'],
+  };
+  try {
+    process.exitCode = await new MassicInit(resolve(values.root ?? '.'), flags, ui).run();
+  } catch (error) {
+    if (error instanceof NeedsInput) {
+      ui.error(
+        `${error.message}\nPass ${ui.color.cyan(`${error.flag} <value>`)}. Options: ${error.choices.join(', ')}`
+      );
+      ui.outro(ui.color.yellow('Needs input.'));
+      process.exitCode = initExit.needsInput;
+      return;
+    }
+    if (error instanceof Cancelled) {
+      ui.outro('Cancelled. Nothing was written.');
+      process.exitCode = initExit.error;
+      return;
+    }
+    ui.error((error as Error).message);
+    ui.outro(ui.color.red('init stopped.'));
+    process.exitCode = initExit.error;
+  }
 }

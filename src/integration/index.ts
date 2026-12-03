@@ -3,8 +3,10 @@ import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AstroIntegration, IntegrationResolvedRoute } from 'astro';
 import type { SiteClasses } from '../core/config.ts';
-import { normalizePublishingPath, publishingEndpoint } from '../core/publishing.ts';
-import { recordRoutes, rendersMassicPages, rootCatchAll } from './routes.ts';
+import type { SiteRoute } from '../core/eligibility.ts';
+import { normalizePublishingPath, publishingEndpoint, publishingRenderRoute } from '../core/publishing.ts';
+import { publicHtmlPaths, recordRoutes, rendersMassicPages, rootCatchAll } from './routes.ts';
+import { VercelPublishingRouting } from './vercel.ts';
 
 export type MassicPreset = 'astrowind' | 'none';
 export type MassicGuideOptions = {
@@ -20,17 +22,21 @@ export type MassicPublishingOptions = {
   workspace?: string;
   /** Field mapping supported by the Massic backend. Default: standard. */
   profile?: string;
-  /** Exact native paths whose templates call resolveMassicPageRequest. */
-  replacementPaths?: string[];
-  /** Site catch-all serves managed pages using resolveMassicPageRequest. */
-  catchAll?: boolean;
-  /** Astro route pattern of the site's integrated /blog/:slug template. */
+  /** Base path of a Studio embedded in this site. Default: `/studio` when the site has a route there. */
+  studioPath?: string;
+  /** Serve published `sitePage` documents without a route claim where the site has no page. Default `true`. */
+  legacyPages?: boolean;
+  /** Astro route pattern of a blog template that renders Massic fields itself, e.g. `/blog/[slug]`. */
   blogRoute?: string;
+  /** @deprecated Every public page is replaceable since 0.6. Ignored. */
+  replacementPaths?: string[];
+  /** @deprecated The publishing middleware serves pages for every route since 0.6. Ignored. */
+  catchAll?: boolean;
 };
 export type MassicIntegrationOptions = {
   /** Site layout component (receives `metadata`) for Massic pages and the guide, e.g. `./src/layouts/PageLayout.astro`. */
   layout?: string;
-  /** Serve published Massic pages at their path. Default `true` when `layout` is set. */
+  /** Serve published Massic pages at their path without publishing. Default `true` when `layout` is set. */
   pages?: boolean;
   /** Maps --ms-* to a template's tokens and uses its button classes. Default `astrowind`. */
   preset?: MassicPreset;
@@ -41,9 +47,9 @@ export type MassicIntegrationOptions = {
   guide?: boolean | 'dev' | MassicGuideOptions;
   /** Inject the library stylesheet on every page. Default `true`. */
   styles?: boolean;
-  /** Enable the read-only publishing capability and managed route rendering. */
+  /** Site-wide Massic publishing: new pages and replacements of any public page, resolved on request. */
   publishing?: boolean | MassicPublishingOptions;
-  /** Exact URLs and their original Astro templates. Move these templates outside src/pages. */
+  /** @deprecated Publishing replaces any page without registration since 0.6. Still served for existing sites. */
   nativePages?: Readonly<Record<string, string>>;
 };
 
@@ -102,33 +108,79 @@ function virtualModules(
   return { [CONFIG_ID]: config.join('\n'), [OPTIONS_ID]: options.join('\n'), [LAYOUT_ID]: layout };
 }
 
+/** Routes the publishing rules see. Massic's own internal routes are left out. */
+function siteRoutes(routes: IntegrationResolvedRoute[]): SiteRoute[] {
+  return routes
+    .filter(
+      (route) =>
+        route.type !== 'fallback' && route.pattern !== publishingEndpoint && route.pattern !== publishingRenderRoute
+    )
+    .map((route) => ({
+      pattern: route.pattern,
+      pathname: route.pathname ?? null,
+      regexp: route.patternRegex.source,
+      type: route.type,
+      prerendered: route.isPrerendered,
+    }));
+}
+
+/** A request-time `/blog/[slug]` template that already renders Massic blog sections keeps serving published posts. */
+function massicBlogRoute(root: string, routes: IntegrationResolvedRoute[]): string | undefined {
+  const route = routes.find(
+    (item) => item.type === 'page' && !item.isPrerendered && /^\/blog\/\[[^\]/.]+\]\/?$/.test(item.pattern)
+  );
+  if (!route) return;
+  try {
+    const template = readFileSync(resolve(root, route.entrypoint), 'utf8');
+    return /massicHero|<MassicSection|<MassicBody|massicBlogFields/.test(template) ? route.pattern : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export default function massic(options: MassicIntegrationOptions = {}): AstroIntegration {
   const preset = options.preset ?? 'astrowind';
   const enabled = Boolean(options.publishing);
   const publishing = typeof options.publishing === 'object' ? options.publishing : {};
   let root = process.cwd();
-  let servesPages = false;
-  let trailingSlash = 'always';
+  let trailingSlash: 'always' | 'never' | 'ignore' = 'ignore';
   let reservedPaths: string[] = [];
+  let redirectPaths: string[] = [];
+  let staticPaths: string[] = [];
+  let guidePath: string | null = null;
+  let adapterName: string | undefined;
   let invalidatePublishing = () => {};
   let routes: IntegrationResolvedRoute[] = [];
   const nativePages = new Map<string, string>();
   for (const [path, template] of Object.entries(options.nativePages ?? {})) {
     const normalized = normalizePublishingPath(path);
-    if (!normalized || normalized === '/' || /^\/(?:api|studio|404|blog)(?:\/|$)/.test(normalized)) {
+    if (!normalized || normalized === '/' || /^\/(?:api|studio|404)(?:\/|$)/.test(normalized)) {
       throw new Error(`@massic/sections: ${path} cannot be registered as a native page.`);
     }
     if (nativePages.has(normalized)) throw new Error(`@massic/sections: duplicate native page ${normalized}.`);
     nativePages.set(normalized, template);
   }
-  const replacementPaths = normalizePaths([...(publishing.replacementPaths ?? []), ...nativePages.keys()]);
-  if (enabled && publishing.replacementPaths?.some((path) => !normalizePublishingPath(path))) {
-    throw new Error('@massic/sections: replacementPaths must be absolute site paths.');
-  }
+  const studioPath = () =>
+    publishing.studioPath ?? (routes.some((route) => /^\/studio(?:\/|$)/.test(route.pattern)) ? '/studio' : null);
+  const settings = () => ({
+    workspace: publishing.workspace ?? 'default',
+    profile: publishing.profile ?? 'standard',
+    trailingSlash: trailingSlash === 'never' ? 'never' : 'always',
+    renderPath: trailingSlash === 'always' ? `${publishingRenderRoute}/` : publishingRenderRoute,
+    reservedPaths,
+    redirectPaths,
+    staticPaths,
+    guidePath,
+    studioPath: studioPath(),
+    legacyPages: publishing.legacyPages ?? true,
+    blogRoute: publishing.blogRoute ?? massicBlogRoute(root, routes),
+    routing: adapterName === '@astrojs/vercel' ? 'vercel-build-output' : 'server',
+    routes: siteRoutes(routes),
+  });
   return {
     name: '@massic/sections',
     hooks: {
-      'astro:config:setup': ({ config, command, updateConfig, injectScript, injectRoute, logger }) => {
+      'astro:config:setup': ({ config, command, updateConfig, injectScript, injectRoute, addMiddleware, logger }) => {
         root = fileURLToPath(config.root);
         const local = (path: string) => (isAbsolute(path) ? path : resolve(root, path));
         const configFile = options.config
@@ -137,7 +189,10 @@ export default function massic(options: MassicIntegrationOptions = {}): AstroInt
         if (options.config && !existsSync(configFile as string))
           throw new Error(`@massic/sections: ${configFile} not found`);
         const guide = guideSettings(options.guide, command);
-        if (guide.enabled) reservedPaths = normalizePaths([guide.path]);
+        if (guide.enabled) {
+          guidePath = guide.path;
+          reservedPaths = normalizePaths([guide.path]);
+        }
         const layoutOption = options.layout ?? guide.layout;
         const layout = layoutOption && local(layoutOption);
         if (layout && !existsSync(layout)) throw new Error(`@massic/sections: layout ${layout} not found`);
@@ -157,6 +212,16 @@ export default function massic(options: MassicIntegrationOptions = {}): AstroInt
         });
         modules[NATIVE_PAGES_ID] = `export default new Map([${nativeTemplates.join(', ')}]);`;
         if (enabled && !layout) throw new Error('@massic/sections: publishing requires a site layout.');
+        if (publishing.replacementPaths?.length || publishing.catchAll) {
+          logger.warn(
+            'publishing.replacementPaths and publishing.catchAll are no longer needed; run `npx massic init` to remove them.'
+          );
+        }
+        if (nativePages.size) {
+          logger.warn(
+            'nativePages is deprecated: every page is replaceable. Run `npx massic init` to restore these routes.'
+          );
+        }
         updateConfig({
           vite: {
             ssr: { noExternal: ['@massic/sections'] },
@@ -168,32 +233,7 @@ export default function massic(options: MassicIntegrationOptions = {}): AstroInt
                 load: (request: string) => {
                   if (request === `\0${PUBLISHING_ID}`) {
                     const version = enabled ? packageVersion() : '';
-                    const settings = enabled
-                      ? {
-                          workspace: publishing.workspace ?? 'default',
-                          profile: publishing.profile ?? 'standard',
-                          trailingSlash,
-                          servesPages,
-                          reservedPaths,
-                          replacementPaths,
-                          blogRoute: publishing.blogRoute,
-                          routes: routes
-                            .filter(
-                              (route) =>
-                                route.type !== 'fallback' &&
-                                !route.pattern.startsWith('/[...') &&
-                                route.pattern !== publishingEndpoint
-                            )
-                            .map((route) => ({
-                              pattern: route.pattern,
-                              pathname: route.pathname ?? null,
-                              regexp: route.patternRegex.source,
-                              type: route.type,
-                              prerendered: route.isPrerendered,
-                            })),
-                        }
-                      : null;
-                    return `export const rendererVersion = ${JSON.stringify(version)}; export const nativePagePaths = ${JSON.stringify([...nativePages.keys()])}; export default ${JSON.stringify(settings)};`;
+                    return `export const rendererVersion = ${JSON.stringify(version)}; export const nativePagePaths = ${JSON.stringify([...nativePages.keys()])}; export default ${JSON.stringify(enabled ? settings() : null)};`;
                   }
                   return request.startsWith('\0') ? modules[request.slice(1)] : undefined;
                 },
@@ -228,17 +268,24 @@ export default function massic(options: MassicIntegrationOptions = {}): AstroInt
           });
         }
         const catchAll = rootCatchAll(pagesDir);
-        const pages = (options.pages ?? Boolean(layout)) && Boolean(layout) && !catchAll;
-        servesPages = pages || Boolean(catchAll && publishing.catchAll);
         if (enabled) {
+          addMiddleware({ entrypoint: source('astro/runtime/middleware.ts'), order: 'pre' });
+          injectRoute({
+            pattern: publishingRenderRoute,
+            entrypoint: source('astro/pages/MassicRenderRoute.astro'),
+            prerender: false,
+          });
           injectRoute({
             pattern: publishingEndpoint,
             entrypoint: source('astro/pages/publishingCapability.ts'),
             prerender: false,
           });
+          logger.debug(`publishing on, preset ${preset}, config ${configFile ?? 'defaults'}`);
+          return;
         }
+        const pages = (options.pages ?? Boolean(layout)) && Boolean(layout) && !catchAll;
         if (pages) {
-          const entry = enabled || config.adapter ? 'MassicPageRoute.astro' : 'MassicStaticPageRoute.astro';
+          const entry = config.adapter ? 'MassicPageRoute.astro' : 'MassicStaticPageRoute.astro';
           injectRoute({ pattern: '/[...massicPath]', entrypoint: source(`astro/pages/${entry}`) });
         } else if (options.pages && !layout) {
           logger.warn('Massic pages need the `layout` option (the site layout component); pages are off.');
@@ -246,7 +293,6 @@ export default function massic(options: MassicIntegrationOptions = {}): AstroInt
           catchAll &&
           layout &&
           options.pages !== false &&
-          !(enabled && publishing.catchAll) &&
           !rendersMassicPages(readFileSync(join(pagesDir, catchAll), 'utf8'))
         ) {
           logger.warn(
@@ -259,8 +305,11 @@ export default function massic(options: MassicIntegrationOptions = {}): AstroInt
         if ((enabled || nativePages.size > 0) && (!config.adapter || config.base !== '/')) {
           throw new Error('@massic/sections: publishing requires an Astro server adapter and base "/".');
         }
-        trailingSlash = config.trailingSlash === 'never' ? 'never' : 'always';
-        reservedPaths = normalizePaths([...reservedPaths, ...Object.keys(config.redirects)]);
+        adapterName = config.adapter?.name;
+        trailingSlash = config.trailingSlash;
+        redirectPaths = normalizePaths(Object.keys(config.redirects));
+        reservedPaths = normalizePaths([...reservedPaths, ...redirectPaths]);
+        staticPaths = normalizePaths(publicHtmlPaths(fileURLToPath(config.publicDir)));
         injectTypes({
           filename: 'massic.d.ts',
           content: `declare module '${OPTIONS_ID}' {
@@ -297,6 +346,26 @@ declare module '${NATIVE_PAGES_ID}' {
         routes = resolved;
         invalidatePublishing();
         recordRoutes(root, resolved, [...nativePages.keys()]);
+      },
+      // The adapter is the first integration, so its build output exists when this hook runs.
+      'astro:build:done': ({ logger }) => {
+        if (!enabled || adapterName !== '@astrojs/vercel') return;
+        const current = settings();
+        const report = new VercelPublishingRouting({
+          root,
+          routes: current.routes,
+          rules: {
+            routes: current.routes,
+            reservedPaths: current.reservedPaths,
+            redirectPaths: current.redirectPaths,
+            staticPaths: current.staticPaths,
+            guidePath: current.guidePath,
+            studioPath: current.studioPath,
+          },
+        }).apply();
+        logger.info(
+          `publishing routing: ${report.isrBypassed.length} server routes outside ISR, ${report.prerendered.length} prerendered pages with original fallback`
+        );
       },
     },
   };

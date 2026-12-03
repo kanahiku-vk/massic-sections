@@ -4,6 +4,12 @@ import { pagePath } from './links.ts';
 export const publishingRouteType = 'massicPublishingRoute';
 export const publishingDocumentPrefix = 'massic-web-v2-';
 export const publishingEndpoint = '/api/massic-publishing';
+/** Capability protocol. 2 adds the catalog, eligibility per URL and the batch request; protocol 1 fields stay. */
+export const publishingProtocol = 2;
+/** Internal route the request middleware rewrites a published URL to. Never reachable on its own. */
+export const publishingRenderRoute = '/_massic/render';
+/** Response header that tells Massic and `massic doctor` how the publishing runtime served a URL. */
+export const publishingStateHeader = 'X-Massic-Publishing';
 
 export type PublishingRoute = {
   _id: string;

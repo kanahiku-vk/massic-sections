@@ -23,6 +23,29 @@ export function rootCatchAll(pagesDir: string): string | undefined {
   }
 }
 
+/**
+ * URL paths served by HTML files in `public/` (`a/index.html` serves `/a/`, `a.html` serves `/a`). Hosts serve
+ * these before any route. The walk stops after `limit` entries so a large asset folder does not slow the build.
+ */
+export function publicHtmlPaths(publicDir: string, limit = 5000): string[] {
+  const paths: string[] = [];
+  const pending = [''];
+  let seen = 0;
+  while (pending.length && seen < limit) {
+    const relative = pending.pop()!;
+    const dir = join(publicDir, relative);
+    if (!existsSync(dir)) continue;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (++seen > limit) break;
+      const path = `${relative}/${entry.name}`;
+      if (entry.isDirectory() && !entry.name.startsWith('.') && entry.name !== 'node_modules') pending.push(path);
+      else if (entry.isFile() && entry.name === 'index.html') paths.push(`${relative}/`);
+      else if (entry.isFile() && entry.name.endsWith('.html')) paths.push(path.slice(0, -'.html'.length));
+    }
+  }
+  return paths;
+}
+
 /** Whether a root catch-all's source renders Massic pages (through `getMassicPage` or its own `<MassicPage>` loader). */
 export function rendersMassicPages(source: string): boolean {
   return /getMassicPage|<MassicPage\b/.test(source);

@@ -1,0 +1,18 @@
+---
+// Injected at `/_massic/render`. Only the publishing middleware reaches it, through `Astro.rewrite`, with the page in
+// `Astro.locals`; a direct request finds no page and gets a 404.
+import { massicRenderKey, type MassicRenderState } from '../runtime/middleware.ts';
+import MassicPage from './MassicPage.astro';
+
+export const prerender = false;
+
+const render = (Astro.locals as Record<string, unknown>)[massicRenderKey] as MassicRenderState | undefined;
+if (!render) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+// A rewrite reports the internal route in Astro.url; the site layout must see the public URL (canonical, active nav).
+Astro.url.pathname = render.pathname;
+Astro.url.search = render.search;
+if (render.page._rev) Astro.response.headers.set('X-Massic-Revision', render.page._rev);
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+
+<MassicPage page={render.page} />

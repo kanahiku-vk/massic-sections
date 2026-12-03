@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.6.0
+
+One command sets up site-wide publishing, and every page is replaceable without per-page setup.
+
+- `npx massic init` applies changes by default (`--dry-run` shows the diff). It edits only the lines it needs and checks
+  that every edited file still parses, then writes all of them or none. It installs the matching package in a separate
+  Studio and ends with the doctor checks. It asks when the layout, Studio or workspace is ambiguous. Without a terminal
+  it exits 2 and names the flag to pass. Exit 3 means setup is incomplete, with the file and the fix. A second run
+  changes nothing.
+- `init` migrates earlier setups: `nativePages` templates move back under `src/pages`. `catchAll`,
+  `replacementPaths`, `process.env.MASSIC_*` publishing switches and the matching ISR switch are removed. Hand-written
+  capability handlers and Studio publishing modules are replaced by the package ones.
+- Publishing runs in middleware for every eligible URL: new URLs, the homepage, server, Sanity-backed, catch-all and
+  prerendered pages. Responses carry `X-Massic-Publishing`. Published URLs are added to the site sitemap.
+- Vercel: the build output is patched so page routes skip ISR and prerendered pages keep their built HTML as the
+  fallback. Unmatched URLs can return 200 for a new page. `astro.config` is not edited, and the result is written to
+  `.vercel/output/massic-routing.json`. Both route formats of `@astrojs/vercel` 11 (`^/a$` and the captured `^(/a)$`)
+  are recognized.
+- URLs served by HTML files in `public/` are blocked as `static-file`: the host serves them before any route. A
+  prerendered route with parameters only occupies the URLs it generated, so other URLs it would match stay `new`.
+- Capability protocol 2: `POST /api/massic-publishing` checks up to 100 URLs in one request. Each URL gets
+  eligibility, what blocks it and the fix, the route kind, the claim, the document and the publish mode (`in-place`,
+  `replacement`, `new`). The site catalog (`registryVersion`, section ids, hash) is included. Protocol 1 fields are
+  still returned for earlier backends.
+- `massic doctor --site <url>` checks a deployment: sitemap URLs (or homepage links), capability, status, `noindex`,
+  canonical, middleware coverage, 404 for unknown URLs and the closed render route. `--bypass` (or
+  `VERCEL_AUTOMATION_BYPASS_SECRET`) reaches protected Vercel previews. Blocked URLs are grouped by reason. An
+  `isReservedPath` that blocks pages the site serves (a pre-0.6 collision guard) is called out with its fix, and
+  `noindex` sent only by a `*.vercel.app` preview header is not reported as a warning.
+- Drafts can target the homepage (`/`).
+- Studio: the `sitePage` path validator allows `/` and any URL a Massic route claim owns.
+- Deprecated: `nativePages` still serves its routes and logs a warning. `publishing.catchAll` and
+  `publishing.replacementPaths` are ignored. `publishing.blogRoute` is detected when the site's `/blog/[slug]` template renders Massic blog fields.
+
 ## 0.5.0
 
 Optimize can now publish over a site's native Astro pages at their existing URLs.

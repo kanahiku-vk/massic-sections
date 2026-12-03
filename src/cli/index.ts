@@ -27,7 +27,11 @@ function siteRoutes(root: string): { paths?: string[]; patterns?: string[] } | u
   return JSON.parse(readFileSync(file, 'utf8'));
 }
 
-export async function loadConfig(root: string, path?: string): Promise<{ config: MassicConfig; file?: string }> {
+export async function loadConfig(
+  root: string,
+  path?: string,
+  { quiet = false }: { quiet?: boolean } = {}
+): Promise<{ config: MassicConfig; file?: string }> {
   const file = path
     ? resolve(root, path)
     : findFirst(
@@ -39,7 +43,7 @@ export async function loadConfig(root: string, path?: string): Promise<{ config:
     ? await import(pathToFileURL(file).href).then((module) => module.default)
     : defineMassicConfig();
   const routes = siteRoutes(root);
-  if (!routes)
+  if (!routes && !quiet)
     log('note: no .astro/massic-routes.json yet; run `astro dev` or `astro build` once to record site routes');
   const isReservedPath = (route: string) =>
     loaded.isReservedPath(route) || Boolean(routes && servedBySite(routes, route));

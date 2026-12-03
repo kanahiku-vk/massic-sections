@@ -6,8 +6,19 @@ import { fileURLToPath } from 'node:url';
 const usage = `massic <command>
 
 Setup
-  init     [--write] [--preset astrowind|none]   Wire the package into this Astro + Sanity site
-  doctor                                          Check the setup (exit 1 on errors)
+  init     Wire this Astro + Sanity site for Massic publishing (applies changes, then runs doctor)
+             --dry-run                 Show the diff without writing
+             --layout <file>           Site layout for Massic pages (asked when ambiguous)
+             --studio <dir>            Studio directory (asked when several exist)
+             --workspace <name>        Studio workspace Massic publishes into
+             --preset astrowind|none   Theme preset (detected)
+             --edge-middleware off|keep  Vercel edgeMiddleware (off is required for publishing)
+             --yes                     Accept recommended answers; never prompt
+             --skip-install            Do not install the Studio dependency
+           Exit codes: 0 ready, 1 error, 2 needs an answer (pass the named flag), 3 setup incomplete
+  doctor   [--site <url>] [--bypass <secret>] [--limit n] [--json]
+           Check the setup; --site checks every sitemap URL of a deployed site (--bypass or
+           VERCEL_AUTOMATION_BYPASS_SECRET for protected Vercel previews)
   eject    [--write]                              Copy the library into src/massic-sections and drop the dependency
 
 Content
@@ -19,7 +30,7 @@ Options
   --root <dir>      Site root (default: current directory)`;
 
 const [command, ...args] = process.argv.slice(2);
-const needsConfig = ['check', 'publish', 'doctor'].includes(command);
+const needsConfig = ['check', 'publish', 'doctor', 'init'].includes(command);
 const features = process.features as { typescript?: string | false };
 
 if (existsSync('.env')) process.loadEnvFile?.('.env');

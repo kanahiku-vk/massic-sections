@@ -23,4 +23,19 @@ export {
   type HeadingWithId,
 } from './headings.ts';
 export { massicBlogFields } from './queries.ts';
+export {
+  PublishingEligibility,
+  type BlockReason,
+  type EligibilityRules,
+  type PathEligibility,
+  type RouteKind,
+  type SiteRoute,
+} from './eligibility.ts';
+export {
+  normalizePublishingPath,
+  publishingEndpoint,
+  publishingProtocol,
+  publishingRouteId,
+  publishingStateHeader,
+} from './publishing.ts';
 export { object, pagePath, records, safeHref, text, webUrl, type Data, type Section } from './links.ts';
