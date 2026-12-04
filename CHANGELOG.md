@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.5
+
+New blog posts publish to unused blog URLs.
+
+- The capability endpoint reported every `/blog/<slug>/` URL as an existing page because the site's `/blog/[slug]`
+  template matches it. A blog URL without a published post now reports no page, so Massic can publish a new post
+  there instead of failing with "This URL is in use or reserved".
+
 ## 0.6.4
 
 An optimized blog post stays a blog post.
