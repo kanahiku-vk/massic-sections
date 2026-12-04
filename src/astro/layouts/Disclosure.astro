@@ -1,6 +1,7 @@
 ---
-import { records, text, type SectionProps } from '../types.ts';
+import { inlineText, records, text, type SectionProps } from '../types.ts';
 import type { LayoutMode } from '../../core/catalog.ts';
+import Inline from '../primitives/Inline.astro';
 import Panel from '../primitives/Panel.astro';
 import RichText from '../primitives/RichText.astro';
 type Props = SectionProps & { mode: LayoutMode<'disclosure'> };
@@ -13,7 +14,7 @@ const base = 'ms-' + section._key;
   {
     mode === 'tabs' ? (
       <div class="ms-stack" data-ms-tabs>
-        <div class="ms-actions" role="tablist" aria-label={text(section.heading) || 'Topics'} hidden>
+        <div class="ms-actions" role="tablist" aria-label={inlineText(text(section.heading)) || 'Topics'} hidden>
           {items.map((item, index) => (
             <button
               type="button"
@@ -24,14 +25,14 @@ const base = 'ms-' + section._key;
               aria-selected={index === 0 ? 'true' : 'false'}
               tabindex={index === 0 ? 0 : -1}
             >
-              {text(item.label)}
+              <Inline value={item.label} links={false} />
             </button>
           ))}
         </div>
         {items.map((item, index) => (
           <div class="ms-card ms-stack" id={base + '-panel-' + index} data-ms-tab-panel>
             <h3 class="ms-item-title" data-ms-tab-title>
-              {text(item.label)}
+              <Inline value={item.label} />
             </h3>
             <RichText value={item.body} />
           </div>
@@ -41,7 +42,9 @@ const base = 'ms-' + section._key;
       <div class="ms-disclosures">
         {items.map((item) => (
           <details>
-            <summary>{text(item.question)}</summary>
+            <summary>
+              <Inline value={item.question} links={false} />
+            </summary>
             <RichText value={item.answer} />
           </details>
         ))}

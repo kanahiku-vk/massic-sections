@@ -1,4 +1,5 @@
 ---
+import Inline from './Inline.astro';
 interface Props {
   text?: string;
   id?: string;
@@ -11,7 +12,7 @@ const Tag = level === 1 ? 'h1' : level === 3 ? 'h3' : 'h2';
 {
   text && (
     <Tag id={id} class={level === 3 ? 'ms-subtitle' : 'ms-title'}>
-      {text}
+      <Inline value={text} />
     </Tag>
   )
 }

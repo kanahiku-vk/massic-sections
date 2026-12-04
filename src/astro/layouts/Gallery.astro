@@ -1,6 +1,7 @@
 ---
-import { layoutColumns, records, text, type SectionProps } from '../types.ts';
+import { layoutColumns, records, type SectionProps } from '../types.ts';
 import type { LayoutMode } from '../../core/catalog.ts';
+import Inline from '../primitives/Inline.astro';
 import Panel from '../primitives/Panel.astro';
 import Media from '../primitives/Media.astro';
 type Props = SectionProps & { mode: LayoutMode<'gallery'> };
@@ -16,7 +17,11 @@ const items = mode === 'video' ? [section] : records(section.items);
       items.map((item, index) => (
         <figure class:list={['ms-stack', mode === 'bento' && index === 0 && 'ms-bento-span']}>
           <Media value={item.image_ref ?? item.video_ref} resolveAsset={options?.resolveAsset} />
-          {item.caption && <figcaption class="ms-muted">{text(item.caption)}</figcaption>}
+          {item.caption && (
+            <figcaption class="ms-muted">
+              <Inline value={item.caption} />
+            </figcaption>
+          )}
         </figure>
       ))
     }

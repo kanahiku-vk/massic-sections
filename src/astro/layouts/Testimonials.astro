@@ -1,6 +1,7 @@
 ---
 import { records, text, type SectionProps } from '../types.ts';
 import type { LayoutMode } from '../../core/catalog.ts';
+import Inline from '../primitives/Inline.astro';
 import Panel from '../primitives/Panel.astro';
 import RichText from '../primitives/RichText.astro';
 type Props = SectionProps & { mode: LayoutMode<'testimonials'> };
@@ -22,16 +23,29 @@ const quotes = mode === 'featured' ? [section] : records(section.items);
             <RichText {value} />
           </div>
         ))}
-        {section.attribution && <p class="ms-muted">{text(section.attribution)}</p>}
+        {section.attribution && (
+          <p class="ms-muted">
+            <Inline value={section.attribution} />
+          </p>
+        )}
       </div>
     ) : (
       <div class:list={[mode === 'featured' ? 'ms-stack' : mode === 'scroll' ? 'ms-scroll' : 'ms-grid ms-cols-2']}>
         {quotes.map((item) => (
           <figure class:list={['ms-card ms-stack', mode === 'featured' && 'ms-featured-quote']}>
-            <blockquote>“{text(item.quote)}”</blockquote>
+            <blockquote>
+              “<Inline value={item.quote} />”
+            </blockquote>
             {(item.attribution || item.role) && (
               <figcaption class="ms-muted">
-                {[text(item.attribution), text(item.role)].filter(Boolean).join(' · ')}
+                {[item.attribution, item.role]
+                  .filter((part) => text(part))
+                  .map((part, index) => (
+                    <>
+                      {index > 0 && ' · '}
+                      <Inline value={part} />
+                    </>
+                  ))}
               </figcaption>
             )}
           </figure>

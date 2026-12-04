@@ -5,15 +5,17 @@ import BlogSidebar from 'virtual:massic/blog-sidebar';
 import siteOptions from 'virtual:massic/options';
 import { isMassicSection } from '../../core/catalog.ts';
 import { collectHeadings, headingIdMap } from '../../core/headings.ts';
+import { inlineText } from '../../core/inline.ts';
 import MassicBody from '../MassicBody.astro';
 import MassicSection from '../MassicSection.astro';
+import Inline from '../primitives/Inline.astro';
 import type { MassicPageData } from '../content.ts';
 
 const { page } = Astro.props as { page: MassicPageData };
 const hero = page.massicHero?.find(isMassicSection);
 const sections = page.sections ?? [];
 const metadata = {
-  title: page.seoTitle || page.title,
+  title: page.seoTitle || inlineText(page.title),
   description: page.seoDescription,
   ignoreTitleTemplate: Boolean(page.seoTitle),
 };
@@ -32,7 +34,9 @@ const toc = headings.map(({ id, text }) => ({ id, title: text }));
         <section class="ms-block ms-lead">
           <div class="ms-frame">
             <div class="ms-inner">
-              <h1 class="ms-title">{page.title}</h1>
+              <h1 class="ms-title">
+                <Inline value={page.title} />
+              </h1>
             </div>
           </div>
         </section>

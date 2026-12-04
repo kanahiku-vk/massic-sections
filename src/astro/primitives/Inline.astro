@@ -1,0 +1,11 @@
+---
+import { inlineHtml } from '../portable.ts';
+interface Props {
+  value?: unknown;
+  /** False inside a link, so a Markdown link in the text does not nest one anchor inside another. */
+  links?: boolean;
+}
+const html = inlineHtml(Astro.props.value, Astro.props.links ?? true);
+---
+
+{html && <Fragment set:html={html} />}

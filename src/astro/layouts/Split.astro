@@ -1,6 +1,7 @@
 ---
-import { object, records, text, type SectionProps } from '../types.ts';
+import { object, records, type SectionProps } from '../types.ts';
 import type { LayoutMode } from '../../core/catalog.ts';
+import Inline from '../primitives/Inline.astro';
 import Panel from '../primitives/Panel.astro';
 import Actions from '../primitives/Actions.astro';
 import Media from '../primitives/Media.astro';
@@ -16,7 +17,9 @@ const position = fields[mode === 'list' ? 'list_position' : mode === 'video' ? '
       mode === 'list' ? (
         <ul class="ms-checklist">
           {records(section.items).map((item) => (
-            <li>{text(item.text)}</li>
+            <li>
+              <Inline value={item.text} />
+            </li>
           ))}
         </ul>
       ) : (

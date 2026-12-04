@@ -1,6 +1,7 @@
 ---
 import { text, type Data, type RenderOptions } from '../types.ts';
 import Actions from './Actions.astro';
+import Inline from './Inline.astro';
 import Link from './Link.astro';
 import Media from './Media.astro';
 import RichText from './RichText.astro';
@@ -31,9 +32,27 @@ const picture = item.image_ref ?? item.photo_ref;
         </h3>
       )
     }
-    {item.role && <p class="ms-muted">{text(item.role)}</p>}
-    {item.address && <p class="ms-lines">{text(item.address)}</p>}
-    {item.detail && <p>{text(item.detail)}</p>}
+    {
+      item.role && (
+        <p class="ms-muted">
+          <Inline value={item.role} />
+        </p>
+      )
+    }
+    {
+      item.address && (
+        <p class="ms-lines">
+          <Inline value={item.address} />
+        </p>
+      )
+    }
+    {
+      item.detail && (
+        <p>
+          <Inline value={item.detail} />
+        </p>
+      )
+    }
     <RichText value={item.description ?? item.biography} />
     <Actions links={[item.cta_ref]} {options} />
   </div>

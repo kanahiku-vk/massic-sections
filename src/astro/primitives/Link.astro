@@ -1,5 +1,6 @@
 ---
 import { object, safeHref, text, type RenderOptions } from '../types.ts';
+import Inline from './Inline.astro';
 interface Props {
   value?: unknown;
   label?: string;
@@ -25,9 +26,11 @@ const look = !variant
   caption &&
     (href ? (
       <a class:list={[variant && 'ms-action', look]} data-ms-action={variant} href={href}>
-        {caption}
+        <Inline value={caption} links={false} />
       </a>
     ) : (
-      <span>{caption}</span>
+      <span>
+        <Inline value={caption} />
+      </span>
     ))
 }

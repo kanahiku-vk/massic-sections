@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.7
+
+Short text fields render their inline Markdown.
+
+- Headings, list items, labels, captions, prices and other short fields render bold, italic, code, links and hard
+  breaks instead of showing `**` and other Markdown syntax. Other syntax keeps only its text and raw HTML is dropped.
+  Pages already in Sanity render correctly without republishing; the stored strings are unchanged.
+- Text inside a link or button keeps its formatting but never adds a second link.
+- Plain-text places drop the Markdown instead: the blog sidebar's contents list (`collectHeadings`), the page
+  `<title>` when it falls back to the page title, and section `aria-label`s. Heading anchor ids are unchanged.
+
 ## 0.6.6
 
 Every published blog post renders, whatever the site's blog template does.

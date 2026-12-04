@@ -1,6 +1,7 @@
 ---
-import { records, text, type SectionProps } from '../types.ts';
+import { inlineText, records, text, type SectionProps } from '../types.ts';
 import type { LayoutMode } from '../../core/catalog.ts';
+import Inline from '../primitives/Inline.astro';
 import Panel from '../primitives/Panel.astro';
 type Props = SectionProps & { mode?: LayoutMode<'table'> };
 const { section, headingId, mode = 'comparison' } = Astro.props;
@@ -18,7 +19,12 @@ const labelInCells =
 ---
 
 <Panel {section} {headingId}>
-  <div class="ms-table-scroll" role="region" aria-label={text(section.heading) || 'Data table'} tabindex="0">
+  <div
+    class="ms-table-scroll"
+    role="region"
+    aria-label={inlineText(text(section.heading)) || 'Data table'}
+    tabindex="0"
+  >
     <table class="ms-table">
       <thead>
         {
@@ -34,8 +40,12 @@ const labelInCells =
               {!labelInCells && <td />}
               {columns.map((column) => (
                 <th scope="col">
-                  {text(column.label ?? column.name)}
-                  {column.price && <span class="ms-table-price">{text(column.price)}</span>}
+                  <Inline value={column.label ?? column.name} />
+                  {column.price && (
+                    <span class="ms-table-price">
+                      <Inline value={column.price} />
+                    </span>
+                  )}
                 </th>
               ))}
             </tr>
@@ -46,11 +56,19 @@ const labelInCells =
         {
           rows.map((row) => (
             <tr>
-              <th scope="row">{row.label}</th>
+              <th scope="row">
+                <Inline value={row.label} />
+              </th>
               {mode === 'specifications' ? (
-                <td>{text(row.value)}</td>
+                <td>
+                  <Inline value={row.value} />
+                </td>
               ) : (
-                (labelInCells ? row.cells.slice(1) : row.cells).map((cell) => <td>{text(cell.text)}</td>)
+                (labelInCells ? row.cells.slice(1) : row.cells).map((cell) => (
+                  <td>
+                    <Inline value={cell.text} />
+                  </td>
+                ))
               )}
             </tr>
           ))
