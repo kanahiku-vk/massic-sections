@@ -15,6 +15,11 @@ declare module 'virtual:massic/layout' {
   export default Layout;
 }
 
+declare module 'virtual:massic/blog-sidebar' {
+  const BlogSidebar: import('astro/runtime/server/index.js').AstroComponentFactory | undefined;
+  export default BlogSidebar;
+}
+
 declare module 'virtual:massic/publishing' {
   const publishing: import('./astro/publishing').MassicPublishingSettings | null;
   export default publishing;

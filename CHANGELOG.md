@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.2
+
+Published blog posts keep the site's blog sidebar.
+
+- A Massic blog post renders beside the site's own `src/components/blog/BlogSidebar.astro` when it exists, with
+  `toc` built from the section headings: sticky beside the article on desktop, inline above it on smaller screens.
+  The site's blog template needs no changes.
+
 ## 0.6.1
 
 Images line up and headings fit their column on every screen size.

@@ -13,6 +13,8 @@ export type MassicPageData = {
   massicHero?: unknown[];
   sections?: unknown[];
   _rev?: string;
+  /** A blog post: rendered as an article beside the site's blog sidebar when the site has one. */
+  blog?: boolean;
 };
 
 let client: SanityClient | undefined;
