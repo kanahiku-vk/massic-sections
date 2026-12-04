@@ -43,17 +43,25 @@ export type ArtifactSummary = {
 
 export type PublishingTarget = 'blog' | 'page';
 
+/** Whether a URL publishes a blog post or a page: `/blog/<slug>/` is a blog post and every other URL is a page. */
+export function publishingTarget(path: string): PublishingTarget {
+  const slug = /^\/blog\/([^/]+)\/?$/.exec(path)?.[1];
+  return slug && blogSlug(slug) ? 'blog' : 'page';
+}
+
 /**
- * Whether a Massic page publishes as a blog post or a page. An optimized page keeps the kind of its existing URL:
- * `/blog/<slug>/` is a blog post and every other URL is a page, whatever its page type. A new page is a blog post when
- * its page type is `editorial` and a page otherwise, including when it has no page type.
+ * The URL Massic proposes for a new page. An `editorial` page is a blog post, so a URL outside the blog becomes
+ * `/blog/<last segment>/`. Every other page keeps its URL.
  */
-export function publishingTarget(pageType: unknown, existingPath?: string | null): PublishingTarget {
-  if (existingPath) {
-    const slug = /^\/blog\/([^/]+)\/?$/.exec(existingPath)?.[1];
-    return slug && blogSlug(slug) ? 'blog' : 'page';
-  }
-  return text(pageType).toLowerCase() === 'editorial' ? 'blog' : 'page';
+export function proposedPublishingPath(pageType: unknown, path: string): string {
+  if (text(pageType).toLowerCase() !== 'editorial' || publishingTarget(path) === 'blog') return path;
+  const slug = (path.split('/').filter(Boolean).pop() ?? '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return slug ? `/blog/${slug}/` : path;
 }
 
 /** Validates the envelope of a completed Web V2 artifact. Section contents are checked by the converter. */

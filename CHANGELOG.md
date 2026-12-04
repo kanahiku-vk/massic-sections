@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.6
+
+Every published blog post renders, whatever the site's blog template does.
+
+- Published Massic blog posts always render through the integration, in the site layout with the site's
+  `BlogSidebar`. They are no longer handed to the site's `/blog/[slug]` template, whose own lookup could miss them
+  and return 404. `publishing.blogRoute` is deprecated and ignored.
+- `publishingTarget(path)` decides blog post or page from the URL: `/blog/<slug>/` is a blog post and every other URL
+  is a page. `proposedPublishingPath(pageType, path)` proposes `/blog/<slug>/` for a new editorial page.
+
 ## 0.6.5
 
 New blog posts publish to unused blog URLs.

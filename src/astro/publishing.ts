@@ -19,7 +19,6 @@ export type MassicPublishingSettings = {
   workspace: string;
   profile: string;
   routes: SiteRoute[];
-  blogRoute?: string;
   reservedPaths: string[];
   redirectPaths: string[];
   staticPaths?: string[];
@@ -41,7 +40,7 @@ type PublishedDocument = MassicPageData & {
   body?: unknown[];
 };
 
-export type MassicPublication = { page: MassicPageData } | { blogDocumentId: string } | { redirect: string };
+export type MassicPublication = { page: MassicPageData } | { redirect: string };
 
 export type MassicPathCapability = PathEligibility & {
   claim: { kind: PublishingRoute['kind']; documentId: string; documentType: string } | null;
@@ -78,16 +77,6 @@ export function getMassicEligibility(): PublishingEligibility | undefined {
 /** Registered native URLs (deprecated `nativePages` option). */
 export function getMassicNativePagePaths(): string[] {
   return [...nativePagePaths];
-}
-
-function ownBlog(path: string) {
-  const blogRoute = publishing?.blogRoute;
-  if (!blogRoute || !blogSlug(path)) return false;
-  return Boolean(
-    getMassicEligibility()
-      ?.matchingRoutes(path)
-      .some((route) => route.pattern === blogRoute && route.type === 'page' && !route.prerendered)
-  );
 }
 
 function docPath(doc: Pick<PublishedDocument, '_type' | 'path' | 'slug'>) {
@@ -128,7 +117,6 @@ function rendersHere(route: PublishingRoute, doc: PublishedDocument, path: strin
   if (!getMassicEligibility()?.check(path).eligible) return false;
   if (route.kind === 'redirect' || route.documentType !== doc._type || route.documentId !== doc._id) return false;
   if (docPath(doc) !== path) return false;
-  if (doc._type === 'blogPost' && ownBlog(path)) return true;
   return validPage(pageData(doc));
 }
 
@@ -149,7 +137,6 @@ export async function getMassicPublication(pathname: string): Promise<MassicPubl
       return activeRoute(target, canonical) && rendersHere(target, doc, canonical) ? { redirect: canonical } : null;
     }
     if (!rendersHere(route, doc, path)) return null;
-    if (doc._type === 'blogPost' && ownBlog(path)) return { blogDocumentId: doc._id };
     return { page: pageData(doc) };
   } catch {
     // A provider outage must leave the site's own page available.

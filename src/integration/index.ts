@@ -26,7 +26,7 @@ export type MassicPublishingOptions = {
   studioPath?: string;
   /** Serve published `sitePage` documents without a route claim where the site has no page. Default `true`. */
   legacyPages?: boolean;
-  /** Astro route pattern of a blog template that renders Massic fields itself, e.g. `/blog/[slug]`. */
+  /** @deprecated Published blog posts render through the integration with the site's blog sidebar since 0.6.6. Ignored. */
   blogRoute?: string;
   /** @deprecated Every public page is replaceable since 0.6. Ignored. */
   replacementPaths?: string[];
@@ -132,20 +132,6 @@ function siteRoutes(routes: IntegrationResolvedRoute[]): SiteRoute[] {
     }));
 }
 
-/** A request-time `/blog/[slug]` template that already renders Massic blog sections keeps serving published posts. */
-function massicBlogRoute(root: string, routes: IntegrationResolvedRoute[]): string | undefined {
-  const route = routes.find(
-    (item) => item.type === 'page' && !item.isPrerendered && /^\/blog\/\[[^\]/.]+\]\/?$/.test(item.pattern)
-  );
-  if (!route) return;
-  try {
-    const template = readFileSync(resolve(root, route.entrypoint), 'utf8');
-    return /massicHero|<MassicSection|<MassicBody|massicBlogFields/.test(template) ? route.pattern : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 export default function massic(options: MassicIntegrationOptions = {}): AstroIntegration {
   const preset = options.preset ?? 'astrowind';
   const enabled = Boolean(options.publishing);
@@ -181,7 +167,6 @@ export default function massic(options: MassicIntegrationOptions = {}): AstroInt
     guidePath,
     studioPath: studioPath(),
     legacyPages: publishing.legacyPages ?? true,
-    blogRoute: publishing.blogRoute ?? massicBlogRoute(root, routes),
     routing: adapterName === '@astrojs/vercel' ? 'vercel-build-output' : 'server',
     routes: siteRoutes(routes),
   });
