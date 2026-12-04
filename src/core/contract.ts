@@ -1,5 +1,5 @@
 import { registryVersion } from './catalog.ts';
-import { object, text, webUrl } from './links.ts';
+import { blogSlug, object, text, webUrl } from './links.ts';
 
 /** The published subset of a Massic page artifact. */
 export type MassicFieldValue =
@@ -44,13 +44,16 @@ export type ArtifactSummary = {
 export type PublishingTarget = 'blog' | 'page';
 
 /**
- * Whether a Massic page publishes as a blog post or a page. An `editorial` page type is a blog post and every other
- * type is a page. Optimize results may have no page type; they keep the kind of the document already at the URL.
+ * Whether a Massic page publishes as a blog post or a page. An optimized page keeps the kind of its existing URL:
+ * `/blog/<slug>/` is a blog post and every other URL is a page, whatever its page type. A new page is a blog post when
+ * its page type is `editorial` and a page otherwise, including when it has no page type.
  */
-export function publishingTarget(pageType: unknown, existing?: PublishingTarget | null): PublishingTarget {
-  const type = text(pageType).toLowerCase();
-  if (type) return type === 'editorial' ? 'blog' : 'page';
-  return existing === 'blog' ? 'blog' : 'page';
+export function publishingTarget(pageType: unknown, existingPath?: string | null): PublishingTarget {
+  if (existingPath) {
+    const slug = /^\/blog\/([^/]+)\/?$/.exec(existingPath)?.[1];
+    return slug && blogSlug(slug) ? 'blog' : 'page';
+  }
+  return text(pageType).toLowerCase() === 'editorial' ? 'blog' : 'page';
 }
 
 /** Validates the envelope of a completed Web V2 artifact. Section contents are checked by the converter. */
