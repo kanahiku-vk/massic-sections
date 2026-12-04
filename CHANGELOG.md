@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.3
+
+Any Massic page converts, with or without a page type.
+
+- `inputs.page.page_type` is optional. Optimize results for pages that Massic has not classified convert instead of
+  failing with `Missing inputs.page.page_type`.
+- `publishingTarget(pageType, existing)` in `@massic/sections/core` decides blog post or page: `editorial` is a blog
+  post, every other type is a page, and a page without a type keeps the kind of the document already at its URL.
+
 ## 0.6.2
 
 Published blog posts keep the site's blog sidebar.

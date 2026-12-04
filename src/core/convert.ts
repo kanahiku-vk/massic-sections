@@ -1,6 +1,6 @@
 import { catalog, isHeader, isSectionId, registryVersion, sectionType, type Field, type Fields } from './catalog.ts';
 import { defaultDocuments, type DocumentNames } from './config.ts';
-import { readArtifact } from './contract.ts';
+import { publishingTarget, readArtifact } from './contract.ts';
 import { contentHash, key } from './keys.ts';
 import { blogSlug, imageRef, object, safeHref, text, videoRef, webUrl, type Data, type Section } from './links.ts';
 import { markdownBlocks } from './markdown.ts';
@@ -217,12 +217,13 @@ export function prepareMassicDraft(source: unknown, options: ConvertOptions): Co
     pendingMedia: new Map(),
   };
   const isBlog = 'blog' in options.target;
-  if (isBlog !== artifact.editorial) {
+  const expected = artifact.pageType && publishingTarget(artifact.pageType);
+  if (expected && (expected === 'blog') !== isBlog) {
     context.problems.push(
-      `A ${artifact.pageType} artifact must be published as ${artifact.editorial ? 'a blog post' : 'a page'}`
+      `A ${artifact.pageType} artifact must be published as ${expected === 'blog' ? 'a blog post' : 'a page'}`
     );
   }
-  const { hero, body, trace } = convertSections(artifact.sections, artifact.editorial, documents, context);
+  const { hero, body, trace } = convertSections(artifact.sections, isBlog, documents, context);
   const title = text(hero?.heading) || artifact.h1 || artifact.seoTitle;
   if (!title) context.problems.push('Missing a page title (hero heading, assembly.page.h1 or meta title)');
 

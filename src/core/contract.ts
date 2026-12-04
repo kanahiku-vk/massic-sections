@@ -19,7 +19,7 @@ export type MassicArtifact = {
   request_status: 'processing' | 'success' | 'error';
   inputs?: {
     business?: { site_url?: string };
-    page?: { page_type?: string; final_url?: string; h1?: string };
+    page?: { page_type?: string | null; final_url?: string; h1?: string };
   };
   assembly?: {
     schema_version?: number;
@@ -32,8 +32,7 @@ export type MassicArtifact = {
 
 export type ArtifactSummary = {
   pageId: string;
-  pageType: string;
-  editorial: boolean;
+  pageType?: string;
   siteUrl: string;
   finalUrl?: string;
   h1?: string;
@@ -41,6 +40,18 @@ export type ArtifactSummary = {
   seoDescription?: string;
   sections: unknown[];
 };
+
+export type PublishingTarget = 'blog' | 'page';
+
+/**
+ * Whether a Massic page publishes as a blog post or a page. An `editorial` page type is a blog post and every other
+ * type is a page. Optimize results may have no page type; they keep the kind of the document already at the URL.
+ */
+export function publishingTarget(pageType: unknown, existing?: PublishingTarget | null): PublishingTarget {
+  const type = text(pageType).toLowerCase();
+  if (type) return type === 'editorial' ? 'blog' : 'page';
+  return existing === 'blog' ? 'blog' : 'page';
+}
 
 /** Validates the envelope of a completed Web V2 artifact. Section contents are checked by the converter. */
 export function readArtifact(source: unknown): ArtifactSummary {
@@ -56,16 +67,13 @@ export function readArtifact(source: unknown): ArtifactSummary {
   const page = object(inputs.page);
   const siteUrl = webUrl(object(inputs.business).site_url);
   const pageId = text(artifact.page_id);
-  const pageType = text(page.page_type);
   if (!siteUrl) throw new Error('Missing or invalid inputs.business.site_url');
   if (!pageId) throw new Error('Missing page_id');
-  if (!pageType) throw new Error('Missing inputs.page.page_type');
   if (!Array.isArray(assembly.sections) || !assembly.sections.length) throw new Error('Missing assembly sections');
   const meta = object(assembly.meta);
   return {
     pageId,
-    pageType,
-    editorial: pageType.toLowerCase() === 'editorial',
+    pageType: text(page.page_type) || undefined,
     siteUrl,
     finalUrl: text(page.final_url) || undefined,
     h1: text(object(assembly.page).h1) || text(page.h1) || undefined,
