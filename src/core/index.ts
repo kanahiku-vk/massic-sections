@@ -11,7 +11,8 @@ export type {
   SectionWidth,
   SiteClasses,
 } from './config.ts';
-export type { MassicArtifact, MassicAssemblySection } from './contract.ts';
+export { publishingTarget } from './contract.ts';
+export type { MassicArtifact, MassicAssemblySection, PublishingTarget } from './contract.ts';
 export {
   assignHeadingIds,
   collectHeadings,
