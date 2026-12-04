@@ -76,8 +76,7 @@ the function with their built HTML bundled as the fallback. Unmatched URLs reach
 are not.
 
 A published blog post uses the site's own blog sidebar when `src/components/blog/BlogSidebar.astro` exists (see
-[Blog posts](#blog-posts)). A site's own `/blog/[slug]` template that already renders the Massic hero and body keeps
-serving published posts. Set `publishing.blogRoute` when the blog lives elsewhere.
+[Blog posts](#blog-posts)).
 
 ## Connect Massic Web V2 publishing
 
@@ -104,35 +103,17 @@ serving published posts. Set `publishing.blogRoute` when the blog lives elsewher
 
 - For a custom sitemap, include `getMassicPublishedPaths()` and remove `getMassicMovedPaths()`, comparing without a
   trailing slash.
-- A blog template outside `/blog/[slug]`: set `publishing.blogRoute` and resolve
-  `getMassicPublication(Astro.url.pathname)` before loading the post. Return `massicRedirectResponse(result.redirect)`
-  for a move. When it returns `blogDocumentId`, query that exact document and set `X-Massic-Revision` to its `_rev`.
 
 ### Blog posts
 
+A URL of the form `/blog/<slug>/` publishes a blog post and every other URL publishes a page. Massic proposes
+`/blog/<slug>/` for a new editorial page, and an optimized page keeps the kind of its existing URL.
+
 A published Massic blog post renders inside the site layout with the site's own blog sidebar, with no template
-changes. The integration uses `src/components/blog/BlogSidebar.astro` when it exists and renders it twice:
+changes. It is a `blogPost` document, so a blog index that lists every `blogPost` shows it with the site's own posts. The integration uses `src/components/blog/BlogSidebar.astro` when it exists and renders it twice:
 `<BlogSidebar toc={toc} />` beside the article from 64rem, and `<BlogSidebar variant="inline" toc={toc} />` at the
 top of the article. `toc` is `{ id, title }[]` from the section headings, and each heading carries its `id`. The
 sidebar shows and hides each variant at its own breakpoints. Without that file, the post renders full width.
-
-To serve published posts from the site's blog template instead (its hero, related posts and closing CTA), add the
-Massic hero and body to it:
-
-```ts
-// blog post query
-import { massicBlogFields } from '@massic/sections/core';
-const query = `*[_type == "blogPost" && slug.current == $slug][0]{ ..., ${massicBlogFields} }`;
-```
-
-```astro
----
-import { MassicBody, MassicSection } from '@massic/sections/astro';
-const hero = post.massicHero?.[0];
----
-{hero ? <MassicSection section={hero} headingLevel={1} article /> : <SiteBlogHero />}
-<MassicBody blocks={post.body} fallback={SitePortableText} article />
-```
 
 Open `/massic-guide/` on the dev server to see every section in your site's styles, with a setup check.
 
@@ -164,7 +145,6 @@ massic({
   publishing: {
     workspace: 'default', // Studio workspace name from sanity.config
     profile: 'standard', // schema profile Massic maps fields with
-    blogRoute: '/blog/[slug]', // detected when that template renders the Massic hero and body
     studioPath: '/studio', // an embedded Studio route (detected)
     legacyPages: true, // serve unclaimed Massic pages from before 0.6 where the site has nothing
   },
