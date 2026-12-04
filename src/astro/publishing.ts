@@ -96,7 +96,7 @@ function docPath(doc: Pick<PublishedDocument, '_type' | 'path' | 'slug'>) {
 }
 
 function pageData(doc: PublishedDocument): MassicPageData {
-  return doc._type === 'blogPost' ? { ...doc, path: docPath(doc) ?? '', sections: doc.body ?? [] } : doc;
+  return doc._type === 'blogPost' ? { ...doc, path: docPath(doc) ?? '', sections: doc.body ?? [], blog: true } : doc;
 }
 
 function validPage(page: MassicPageData) {

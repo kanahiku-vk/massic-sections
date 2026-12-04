@@ -56,6 +56,9 @@ export type MassicIntegrationOptions = {
 const OPTIONS_ID = 'virtual:massic/options';
 const CONFIG_ID = 'virtual:massic/config';
 const LAYOUT_ID = 'virtual:massic/layout';
+const BLOG_SIDEBAR_ID = 'virtual:massic/blog-sidebar';
+/** The site's article sidebar, used on published Massic blog posts. Takes `toc: { id, title }[]` and `variant`. */
+const BLOG_SIDEBAR = 'components/blog/BlogSidebar.astro';
 const PUBLISHING_ID = 'virtual:massic/publishing';
 const NATIVE_PAGES_ID = 'virtual:massic/native-pages';
 const presetClasses: Record<MassicPreset, SiteClasses> = {
@@ -86,7 +89,7 @@ function guideSettings(guide: MassicIntegrationOptions['guide'], command: string
 }
 
 function virtualModules(
-  files: { config?: string; form?: string; layout?: string },
+  files: { config?: string; form?: string; layout?: string; blogSidebar?: string },
   preset: MassicPreset,
   has404: boolean
 ): Record<string, string> {
@@ -104,8 +107,13 @@ function virtualModules(
     `const classes = { ...${JSON.stringify(presetClasses[preset])}, ...options.classes };`,
     'export default { ...options, classes, ...(Form ? { formComponent: Form } : {}) };',
   ];
-  const layout = files.layout ? `export { default } from ${id(files.layout)};` : 'export default undefined;';
-  return { [CONFIG_ID]: config.join('\n'), [OPTIONS_ID]: options.join('\n'), [LAYOUT_ID]: layout };
+  const component = (file?: string) => (file ? `export { default } from ${id(file)};` : 'export default undefined;');
+  return {
+    [CONFIG_ID]: config.join('\n'),
+    [OPTIONS_ID]: options.join('\n'),
+    [LAYOUT_ID]: component(files.layout),
+    [BLOG_SIDEBAR_ID]: component(files.blogSidebar),
+  };
 }
 
 /** Routes the publishing rules see. Massic's own internal routes are left out. */
@@ -198,8 +206,14 @@ export default function massic(options: MassicIntegrationOptions = {}): AstroInt
         if (layout && !existsSync(layout)) throw new Error(`@massic/sections: layout ${layout} not found`);
         const pagesDir = fileURLToPath(new URL('pages/', config.srcDir));
         const has404 = ['404.astro', '404.md', '404.mdx'].some((name) => existsSync(resolve(pagesDir, name)));
+        const blogSidebar = resolve(fileURLToPath(config.srcDir), BLOG_SIDEBAR);
         const modules = virtualModules(
-          { config: configFile, form: options.form && local(options.form), layout },
+          {
+            config: configFile,
+            form: options.form && local(options.form),
+            layout,
+            blogSidebar: existsSync(blogSidebar) ? blogSidebar : undefined,
+          },
           preset,
           has404
         );

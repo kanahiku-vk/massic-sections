@@ -208,6 +208,13 @@
     background: transparent;
   }
 
+  /* A Massic blog post beside the site's blog sidebar, which owns its own breakpoints and sticky behaviour. */
+  .ms-blog-body {
+    display: block;
+    min-width: 0;
+    max-width: var(--_ms-reading-width);
+  }
+
   /* Width system: frame = site container, inner = section width. */
   .ms-frame {
     box-sizing: border-box;
@@ -849,6 +856,12 @@
   }
 
   @media (min-width: 64rem) {
+    .ms-blog-layout {
+      display: grid;
+      grid-template-columns: 16.25rem minmax(0, 1fr);
+      align-items: start;
+      gap: clamp(3.5rem, 5vw, 6rem);
+    }
     .ms-cols-3 {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }

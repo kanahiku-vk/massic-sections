@@ -1,18 +1,26 @@
 ---
 // A published Massic page inside the site layout. Rendered by the routes the integration injects.
 import Layout from 'virtual:massic/layout';
+import BlogSidebar from 'virtual:massic/blog-sidebar';
+import siteOptions from 'virtual:massic/options';
 import { isMassicSection } from '../../core/catalog.ts';
+import { collectHeadings, headingIdMap } from '../../core/headings.ts';
 import MassicBody from '../MassicBody.astro';
 import MassicSection from '../MassicSection.astro';
 import type { MassicPageData } from '../content.ts';
 
 const { page } = Astro.props as { page: MassicPageData };
 const hero = page.massicHero?.find(isMassicSection);
+const sections = page.sections ?? [];
 const metadata = {
   title: page.seoTitle || page.title,
   description: page.seoDescription,
   ignoreTitleTemplate: Boolean(page.seoTitle),
 };
+// A blog post reads as an article beside the site's own sidebar, whose contents list comes from the section headings.
+const Sidebar = page.blog ? BlogSidebar : undefined;
+const headings = Sidebar ? collectHeadings(sections) : [];
+const toc = headings.map(({ id, text }) => ({ id, title: text }));
 ---
 
 {
@@ -29,7 +37,21 @@ const metadata = {
           </div>
         </section>
       )}
-      <MassicBody blocks={page.sections ?? []} />
+      {Sidebar ? (
+        <section class="ms-block ms-blog-article">
+          <div class:list={['ms-frame', siteOptions.classes?.container]}>
+            <div class="ms-blog-layout">
+              <Sidebar {toc} />
+              <article class="ms-blog-body">
+                <Sidebar variant="inline" {toc} />
+                <MassicBody blocks={sections} headingIds={headingIdMap(headings)} article />
+              </article>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <MassicBody blocks={sections} />
+      )}
     </Layout>
   )
 }

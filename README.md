@@ -75,8 +75,9 @@ the function with their built HTML bundled as the fallback. Unmatched URLs reach
 `.vercel/output/massic-routing.json`. On other adapters, request-time routes are publishable and prerendered pages
 are not.
 
-A site's own `/blog/[slug]` template that already renders the Massic hero and body keeps serving published posts.
-Set `publishing.blogRoute` when the blog lives elsewhere.
+A published blog post uses the site's own blog sidebar when `src/components/blog/BlogSidebar.astro` exists (see
+[Blog posts](#blog-posts)). A site's own `/blog/[slug]` template that already renders the Massic hero and body keeps
+serving published posts. Set `publishing.blogRoute` when the blog lives elsewhere.
 
 ## Connect Massic Web V2 publishing
 
@@ -109,7 +110,14 @@ Set `publishing.blogRoute` when the blog lives elsewhere.
 
 ### Blog posts
 
-Blog templates differ per site, so add the Massic hero and body to yours:
+A published Massic blog post renders inside the site layout with the site's own blog sidebar, with no template
+changes. The integration uses `src/components/blog/BlogSidebar.astro` when it exists and renders it twice:
+`<BlogSidebar toc={toc} />` beside the article from 64rem, and `<BlogSidebar variant="inline" toc={toc} />` at the
+top of the article. `toc` is `{ id, title }[]` from the section headings, and each heading carries its `id`. The
+sidebar shows and hides each variant at its own breakpoints. Without that file, the post renders full width.
+
+To serve published posts from the site's blog template instead (its hero, related posts and closing CTA), add the
+Massic hero and body to it:
 
 ```ts
 // blog post query
