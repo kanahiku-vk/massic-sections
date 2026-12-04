@@ -1,4 +1,7 @@
+import { fromMarkdown } from 'mdast-util-from-markdown';
+import type { Nodes } from 'mdast';
 import { records, safeHref, text, type Data } from '../core/links.ts';
+import { inlineMarkdownSyntax } from '../core/inline.ts';
 
 const escape = (value: string) =>
   value.replace(
@@ -54,6 +57,50 @@ function renderList(blocks: Data[], start: number, level: number): { html: strin
     html += '</li>';
   }
   return { html: html + '</' + tag + '>', end };
+}
+
+const blockParents = new Set(['root', 'blockquote', 'list', 'listItem', 'table', 'tableRow']);
+
+function inlineMarkdown(node: Nodes, links: boolean): string {
+  switch (node.type) {
+    case 'text':
+      return escape(node.value);
+    case 'break':
+      return '<br>';
+    case 'inlineCode':
+      return `<code>${escape(node.value)}</code>`;
+    case 'strong':
+    case 'emphasis': {
+      const tag = node.type === 'strong' ? 'strong' : 'em';
+      return `<${tag}>${node.children.map((child) => inlineMarkdown(child, links)).join('')}</${tag}>`;
+    }
+    case 'link': {
+      const label = node.children.map((child) => inlineMarkdown(child, links)).join('');
+      const href = links && safeHref(node.url);
+      return href ? `<a href="${escape(href)}">${label}</a>` : label;
+    }
+    case 'html':
+      return '';
+    case 'image':
+      return escape(node.alt ?? '');
+    default:
+      if ('children' in node) {
+        const separator = blockParents.has(node.type) ? '\n' : '';
+        return node.children.map((child) => inlineMarkdown(child as Nodes, links)).join(separator);
+      }
+      return 'value' in node && typeof node.value === 'string' ? escape(node.value) : '';
+  }
+}
+
+/**
+ * A short text field as HTML. Massic stores inline Markdown in these fields: bold, italic, code, links and hard
+ * breaks render, other syntax keeps only its text, and raw HTML is dropped. `links: false` is for text already inside
+ * a link.
+ */
+export function inlineHtml(value: unknown, links = true) {
+  const source = text(value);
+  if (!inlineMarkdownSyntax.test(source)) return escape(source);
+  return inlineMarkdown(fromMarkdown(source), links);
 }
 
 export function portableHtml(value: unknown, headingId?: (key: unknown) => string | undefined) {

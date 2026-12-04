@@ -3,6 +3,7 @@ import { object, type Data, type Section } from '../core/links.ts';
 
 export { object, records, safeHref, text, webUrl, type Data, type Section } from '../core/links.ts';
 export { richHeadingKey, sectionHeading } from '../core/headings.ts';
+export { inlineText } from '../core/inline.ts';
 export type { SectionAlign, SectionBand, SectionWidth, SiteClasses } from '../core/config.ts';
 
 export type AssetResolver = (reference: string, media: Data) => string | undefined;

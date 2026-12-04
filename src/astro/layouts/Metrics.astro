@@ -1,6 +1,7 @@
 ---
-import { records, text, type SectionProps } from '../types.ts';
+import { records, type SectionProps } from '../types.ts';
 import type { LayoutMode } from '../../core/catalog.ts';
+import Inline from '../primitives/Inline.astro';
 import Panel from '../primitives/Panel.astro';
 type Props = SectionProps & { mode: LayoutMode<'metrics'> };
 const { section, headingId, mode } = Astro.props;
@@ -12,14 +13,22 @@ const max = Math.max(1, ...values.map(({ value }) => Math.abs(Number(value)) || 
   {
     mode === 'result' ? (
       <div class="ms-note ms-stack">
-        <p class="ms-stat">{text(section.result)}</p>
-        {section.detail && <p>{text(section.detail)}</p>}
+        <p class="ms-stat">
+          <Inline value={section.result} />
+        </p>
+        {section.detail && (
+          <p>
+            <Inline value={section.detail} />
+          </p>
+        )}
       </div>
     ) : mode === 'kpi' ? (
       <dl class:list={['ms-grid', values.length > 3 ? 'ms-cols-4' : 'ms-cols-3']}>
         {values.map(({ value, label }) => (
           <div class="ms-card ms-stat-card">
-            <dt>{text(label)}</dt>
+            <dt>
+              <Inline value={label} />
+            </dt>
             <dd class="ms-stat">{String(value)}</dd>
           </div>
         ))}
@@ -30,14 +39,20 @@ const max = Math.max(1, ...values.map(({ value }) => Math.abs(Number(value)) || 
           {values.map(({ value, label }) => (
             <li class="ms-stack">
               <div class="ms-chart-label">
-                <span>{text(label)}</span>
+                <span>
+                  <Inline value={label} />
+                </span>
                 <span>{String(value)}</span>
               </div>
               <meter class="ms-meter" aria-hidden="true" value={Math.abs(Number(value))} max={max} />
             </li>
           ))}
         </ul>
-        {section.caption && <figcaption class="ms-muted">{text(section.caption)}</figcaption>}
+        {section.caption && (
+          <figcaption class="ms-muted">
+            <Inline value={section.caption} />
+          </figcaption>
+        )}
       </figure>
     )
   }

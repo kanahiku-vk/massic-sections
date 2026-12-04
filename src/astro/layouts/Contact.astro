@@ -1,6 +1,7 @@
 ---
 import { object, records, safeHref, text, webUrl, type SectionProps } from '../types.ts';
 import type { LayoutMode } from '../../core/catalog.ts';
+import Inline from '../primitives/Inline.astro';
 import Panel from '../primitives/Panel.astro';
 import Actions from '../primitives/Actions.astro';
 import Link from '../primitives/Link.astro';
@@ -35,7 +36,9 @@ const fallback = section.cta_ref ?? options?.formFallback;
                 .map(([label, value]) => (
                   <div>
                     <dt class="ms-item-title">{text(label)}</dt>
-                    <dd class="ms-lines">{text(value)}</dd>
+                    <dd class="ms-lines">
+                      <Inline {value} />
+                    </dd>
                   </div>
                 ))}
             </dl>
@@ -79,7 +82,9 @@ const fallback = section.cta_ref ?? options?.formFallback;
         <div class="ms-grid ms-cols-2">
           {records(section.categories).map((category) => (
             <div class="ms-card ms-stack">
-              <h3 class="ms-item-title">{text(category.name)}</h3>
+              <h3 class="ms-item-title">
+                <Inline value={category.name} />
+              </h3>
               <ul class="ms-list">
                 {records(category.links).map((link) => (
                   <li>
@@ -97,8 +102,12 @@ const fallback = section.cta_ref ?? options?.formFallback;
         <div class="ms-grid ms-cols-2">
           {records(section.items).map((item) => (
             <div class="ms-card ms-stack">
-              <h3 class="ms-item-title">{text(item.label)}</h3>
-              <p>{text(item.detail)}</p>
+              <h3 class="ms-item-title">
+                <Inline value={item.label} />
+              </h3>
+              <p>
+                <Inline value={item.detail} />
+              </p>
               <Link value={item.cta_ref} {options} />
             </div>
           ))}

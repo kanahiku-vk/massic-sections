@@ -1,5 +1,6 @@
 ---
 import { sectionHeading, text, type Section } from '../types.ts';
+import Inline from './Inline.astro';
 import Title from './Title.astro';
 interface Props {
   section: Section;
@@ -20,8 +21,16 @@ const intro = description ? text(section.description) : '';
     (heading || intro || lede) && (
       <div class="ms-panel-head">
         <Title text={heading} id={headingId} level={headingLevel} />
-        {lede && <p class="ms-lede">{lede}</p>}
-        {intro && <p class="ms-muted">{intro}</p>}
+        {lede && (
+          <p class="ms-lede">
+            <Inline value={lede} />
+          </p>
+        )}
+        {intro && (
+          <p class="ms-muted">
+            <Inline value={intro} />
+          </p>
+        )}
       </div>
     )
   }

@@ -1,6 +1,7 @@
 ---
-import { records, text, type SectionProps } from '../types.ts';
+import { records, type SectionProps } from '../types.ts';
 import type { LayoutMode } from '../../core/catalog.ts';
+import Inline from '../primitives/Inline.astro';
 import Panel from '../primitives/Panel.astro';
 import Actions from '../primitives/Actions.astro';
 type Props = SectionProps & { mode: LayoutMode<'pricing'> };
@@ -19,13 +20,27 @@ const items = mode === 'featured' ? [section] : records(section.items);
             mode === 'list' && 'ms-plan-row',
           ]}
         >
-          {mode !== 'featured' && <h3 class="ms-item-title">{text(item.name)}</h3>}
-          {item.price && <p class="ms-stat">{text(item.price)}</p>}
-          {(item.description || item.detail) && <p>{text(item.description ?? item.detail)}</p>}
+          {mode !== 'featured' && (
+            <h3 class="ms-item-title">
+              <Inline value={item.name} />
+            </h3>
+          )}
+          {item.price && (
+            <p class="ms-stat">
+              <Inline value={item.price} />
+            </p>
+          )}
+          {(item.description || item.detail) && (
+            <p>
+              <Inline value={item.description ?? item.detail} />
+            </p>
+          )}
           {records(item.inclusions ?? item.points).length > 0 && (
             <ul class="ms-checklist">
               {records(item.inclusions ?? item.points).map((entry) => (
-                <li>{text(entry.text)}</li>
+                <li>
+                  <Inline value={entry.text} />
+                </li>
               ))}
             </ul>
           )}

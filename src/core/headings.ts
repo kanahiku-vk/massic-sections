@@ -1,5 +1,6 @@
 import { isMassicSection } from './catalog.ts';
 import { records, text, type Section } from './links.ts';
+import { inlineText } from './inline.ts';
 
 export type Heading = { key: string; text: string };
 export type HeadingWithId = Heading & { id: string };
@@ -20,7 +21,7 @@ const spanText = (block: Record<string, unknown>) =>
     .trim();
 
 export function sectionHeadings(section: Section): Heading[] {
-  const heading = sectionHeading(section);
+  const heading = inlineText(sectionHeading(section));
   if (heading) return [{ key: section._key, text: heading }];
   // Rich text under a titled section uses H3s. A heading in an untitled top-level body remains an H2.
   if (!topLevelRich.has(section._type)) return [];

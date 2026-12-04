@@ -24,12 +24,13 @@ npm run check:package
    `inputs.business.site_url`, `assembly.meta` and `assembly.sections[]` (`registry_id`, `config`, `fields`).
 2. **Catalog.** `core/catalog.ts` maps each of the 71 registry ids to fields, layout config and a `[layout, mode]`.
    Studio types (`massic_<family>_<variant>`), the converter and the renderer are all generated from it.
-3. **Convert.** Markdown becomes Portable Text, links pass `safeHref`, media becomes Sanity references (placeholders
-   become warnings), keys and draft ids are deterministic, and the draft is stamped with a content hash so re-imports
-   detect editor changes.
+3. **Convert.** Markdown in rich fields becomes Portable Text, links pass `safeHref`, media becomes Sanity references
+   (placeholders become warnings), keys and draft ids are deterministic, and the draft is stamped with a content hash
+   so re-imports detect editor changes. Short text fields stay strings and keep their inline Markdown.
 4. **Render.** `MassicSection` looks the `_type` up, picks the layout and mode, sets width/alignment and wraps it in
-   the site container. 13 layouts are built from 7 primitives (`Panel`, `Title`, `RichText`, `Card`, `Actions`,
-   `Link`, `Media`). The hero renders the page's only `h1`; section titles are `h2`, item titles `h3`.
+   the site container. 13 layouts are built from 8 primitives (`Panel`, `Title`, `RichText`, `Inline`, `Card`,
+   `Actions`, `Link`, `Media`). `Inline` renders a short field's inline Markdown (bold, italic, code, links, breaks).
+   The hero renders the page's only `h1`; section titles are `h2`, item titles `h3`.
    Accordions are native `<details>`; tabs and the filterable grid add a small inline script and degrade to all
    panels visible.
 

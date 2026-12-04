@@ -1,6 +1,7 @@
 ---
 import { object, text, type SectionProps } from '../types.ts';
 import type { LayoutMode } from '../../core/catalog.ts';
+import Inline from '../primitives/Inline.astro';
 import Panel from '../primitives/Panel.astro';
 import Actions from '../primitives/Actions.astro';
 import Media from '../primitives/Media.astro';
@@ -30,7 +31,16 @@ const split = mode === 'split' && media;
           <slot />
         ) : (
           (section.author || section.date) && (
-            <p class="ms-muted">{[text(section.author), text(section.date)].filter(Boolean).join(' · ')}</p>
+            <p class="ms-muted">
+              {[section.author, section.date]
+                .filter((part) => text(part))
+                .map((part, index) => (
+                  <>
+                    {index > 0 && ' · '}
+                    <Inline value={part} />
+                  </>
+                ))}
+            </p>
           )
         )
       }

@@ -1,6 +1,7 @@
 ---
-import { records, text, type SectionProps } from '../types.ts';
+import { records, type SectionProps } from '../types.ts';
 import type { LayoutMode } from '../../core/catalog.ts';
+import Inline from '../primitives/Inline.astro';
 import Panel from '../primitives/Panel.astro';
 import Actions from '../primitives/Actions.astro';
 import RichText from '../primitives/RichText.astro';
@@ -26,9 +27,21 @@ const Tag = numbered ? 'ol' : 'ul';
       records(section.items).map((item) => (
         <li class="ms-stack">
           {item.image_ref && <Media value={item.image_ref} resolveAsset={options?.resolveAsset} />}
-          {item.when && <span class="ms-muted">{text(item.when)}</span>}
-          {(item.title || item.name) && <h3 class="ms-item-title">{text(item.title ?? item.name)}</h3>}
-          {(item.text || item.detail) && <p>{text(item.text ?? item.detail)}</p>}
+          {item.when && (
+            <span class="ms-muted">
+              <Inline value={item.when} />
+            </span>
+          )}
+          {(item.title || item.name) && (
+            <h3 class="ms-item-title">
+              <Inline value={item.title ?? item.name} />
+            </h3>
+          )}
+          {(item.text || item.detail) && (
+            <p>
+              <Inline value={item.text ?? item.detail} />
+            </p>
+          )}
           <RichText value={item.description} />
         </li>
       ))

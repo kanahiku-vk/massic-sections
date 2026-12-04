@@ -1,6 +1,7 @@
 ---
-import { richHeadingKey, sectionHeading, text, type SectionProps } from '../types.ts';
+import { richHeadingKey, sectionHeading, type SectionProps } from '../types.ts';
 import type { LayoutMode } from '../../core/catalog.ts';
+import Inline from '../primitives/Inline.astro';
 import Panel from '../primitives/Panel.astro';
 import RichText from '../primitives/RichText.astro';
 type Props = SectionProps & { mode: LayoutMode<'prose'> };
@@ -21,7 +22,11 @@ const idForBody = !sectionHeading(section)
           ['right', section.right_heading],
         ].map(([field, heading]) => (
           <div class="ms-stack">
-            {heading && <h3 class="ms-subtitle">{text(heading)}</h3>}
+            {heading && (
+              <h3 class="ms-subtitle">
+                <Inline value={heading} />
+              </h3>
+            )}
             <RichText value={section[String(field)]} />
           </div>
         ))}
