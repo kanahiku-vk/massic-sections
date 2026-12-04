@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.4
+
+An optimized blog post stays a blog post.
+
+- `publishingTarget(pageType, existingPath)` keeps an optimized page's kind from its existing URL: `/blog/<slug>/` is
+  a blog post and every other URL is a page, whatever the page type. New pages still follow the page type.
+- The converter publishes to the target it is given and no longer rejects a page type that disagrees with it.
+
 ## 0.6.3
 
 Any Massic page converts, with or without a page type.
