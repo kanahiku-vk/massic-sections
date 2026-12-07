@@ -292,10 +292,29 @@
     /* Column layouts inside the article follow the article's width, not the viewport's. */
     container-type: inline-size;
   }
-  @container (max-width: 40rem) {
+  /* A header directly above an article: its bottom space and the article's top space would stack into one large gap.
+     The header keeps compact space below it, and the article starts at its own spacing. */
+  .ms-block:has(+ .ms-blog-article) {
+    padding-block-end: var(--_ms-compact);
+  }
+  .ms-block.ms-blog-article {
+    padding-block-start: var(--_ms-article-spacing);
+  }
+  /* A reading column is too narrow for text beside text: stack splits and prose columns, heading first. */
+  @container (max-width: 56rem) {
     .ms-blog-body .ms-split {
       grid-template-columns: minmax(0, 1fr);
+      gap: var(--_ms-grid-gap);
+      align-items: start;
     }
+    .ms-blog-body .ms-split-list > :first-child {
+      order: 2;
+    }
+    .ms-blog-body .ms-prose-cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @container (max-width: 40rem) {
     .ms-blog-body :is(.ms-cols-3, .ms-cols-4):not(.ms-scroll) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
