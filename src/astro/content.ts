@@ -15,6 +15,10 @@ export type MassicPageData = {
   _rev?: string;
   /** A blog post: rendered as an article beside the site's blog sidebar when the site has one. */
   blog?: boolean;
+  /** Blog post fields, when the document has them (see `blogMeta`). */
+  publishDate?: string;
+  author?: string;
+  excerpt?: string;
 };
 
 let client: SanityClient | undefined;

@@ -20,6 +20,11 @@ declare module 'virtual:massic/blog-sidebar' {
   export default BlogSidebar;
 }
 
+declare module 'virtual:massic/blog-hero' {
+  const BlogHero: import('astro/runtime/server/index.js').AstroComponentFactory | undefined;
+  export default BlogHero;
+}
+
 declare module 'virtual:massic/publishing' {
   const publishing: import('./astro/publishing').MassicPublishingSettings | null;
   export default publishing;

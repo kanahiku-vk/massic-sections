@@ -12,6 +12,7 @@ import {
   type DraftTarget,
 } from '../src/core/convert.ts';
 import { collectHeadings } from '../src/core/headings.ts';
+import { blogMeta, readingMinutes } from '../src/astro/blogMeta.ts';
 import { massicHeroField, massicSchemaTypes } from '../src/sanity/schemas.ts';
 
 const library = fileURLToPath(new URL('../src/', import.meta.url));
@@ -83,6 +84,36 @@ describe('catalog coverage', () => {
   test('the hero field accepts every hero and header', () => {
     const accepted = massicHeroField.of.map((member) => member.type);
     assert.deepEqual(accepted, sectionIds.filter(isHeader).map(sectionType));
+  });
+});
+
+describe('blog post header', () => {
+  const span = (text: string) => ({ _type: 'span', text });
+  const paragraph = (text: string) => ({ _type: 'block', children: [span(text)] });
+  test('reading time counts words in every span, at about 200 a minute, and is at least one minute', () => {
+    const words = (count: number) => [
+      { _type: 'massic_text_rich', body: Array.from({ length: count }, () => paragraph('word')) },
+    ];
+    assert.equal(readingMinutes(words(1)), 1);
+    assert.equal(readingMinutes(words(450)), 2);
+    assert.equal(readingMinutes(words(1000)), 5);
+    assert.equal(readingMinutes([]), 1);
+  });
+  test('a date shows in UTC so it never shifts a day, and an invalid date is left out', () => {
+    const meta = blogMeta({ title: 'Post', publishDate: '2026-12-03T00:00:00.000Z', sections: [] } as never);
+    assert.equal(meta.dateLabel, 'Dec 3, 2026');
+    assert.equal(meta.date, '2026-12-03T00:00:00.000Z');
+    const invalid = blogMeta({ title: 'Post', publishDate: 'not a date', sections: [] } as never);
+    assert.equal(invalid.date, undefined);
+    assert.equal(invalid.dateLabel, undefined);
+  });
+  test('author and excerpt are trimmed and blank values are left out', () => {
+    const meta = blogMeta({ title: 'Post', author: '  Ana  ', excerpt: '  Summary.  ', sections: [] } as never);
+    assert.equal(meta.author, 'Ana');
+    assert.equal(meta.excerpt, 'Summary.');
+    const blank = blogMeta({ title: 'Post', author: '   ', excerpt: '', sections: [] } as never);
+    assert.equal(blank.author, undefined);
+    assert.equal(blank.excerpt, undefined);
   });
 });
 

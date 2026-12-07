@@ -163,6 +163,18 @@ All optional. Defaults are neutral system values; the preset column shows what `
 | `--ms-anchor-offset` | Scroll offset under a sticky header | 7rem | — |
 | `--ms-article-spacing` | Space around sections in a blog body | 1.5rem | — |
 | `--ms-article-gap` | Heading → content in a blog body | gap | — |
+| `--ms-article-body-size-mobile` / `--ms-article-body-size` | Blog body text size | the site's body size | — |
+| `--ms-article-leading` | Blog body line height | 1.7 | — |
+| `--ms-article-measure` | Blog body line length | 65ch | — |
+| `--ms-article-h1-mobile` / `--ms-article-h1-desktop` | Blog post title | 1.9 / 2.5 × body size | — |
+| `--ms-article-h2-mobile` / `--ms-article-h2-desktop` | Blog section heading | 1.5 / 1.75 × body size | — |
+| `--ms-article-h3-mobile` / `--ms-article-h3-desktop` | Blog sub-heading | 1.25 / 1.3 × body size | — |
+| `--ms-article-h4-mobile` / `--ms-article-h4-desktop` | Blog minor heading | 1.05 / 1.1 × body size | — |
+| `--ms-article-h2-space` | Space above a blog section heading (in its own size) | 1.75em | — |
+| `--ms-article-h3-space` | Space above a blog sub-heading (in its own size) | 1.25em | — |
+
+Blog post bodies read the `--ms-article-*` tokens for text, headings and line length, so the page's `--ms-h2-*`,
+`--ms-h3-*` and `--ms-measure` never reach an article. Set the article tokens to change how posts read.
 
 `npm run check:css` fails if this table and `massic.css` drift apart.
 
