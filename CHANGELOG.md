@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.1
+
+Text beside text stacks inside blog articles.
+
+- In a blog post, a list split (`split:list`), an image split and the two-column prose layouts (`prose:columns`,
+  `prose:split`) stack into one column whenever the article column is under 56rem wide. This covers the usual 820px
+  reading column. Before, they stayed side by side from 40rem, so a step's heading sat in one narrow column with its
+  checklist in the other.
+- A stacked list split shows its heading before the checklist. Card grids keep their columns.
+- Pages outside the blog article are unchanged. The new classes `ms-split-list` and `ms-prose-cols` carry no styles
+  outside `.ms-blog-body`.
+- Fixes the `astro check` error on `BlogHero` that failed CI for 0.7.0. The published package was not affected.
+
 ## 0.7.0
 
 Blog article text is sized for reading, and the post header is a real header.

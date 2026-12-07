@@ -11,7 +11,7 @@ const fields = object(section.config);
 const position = fields[mode === 'list' ? 'list_position' : mode === 'video' ? 'video_position' : 'image_position'];
 ---
 
-<div class="ms-split">
+<div class:list={['ms-split', mode === 'list' && 'ms-split-list']}>
   <div class:list={[position === 'right' && 'ms-order-last']}>
     {
       mode === 'list' ? (
