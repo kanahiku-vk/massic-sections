@@ -59,6 +59,9 @@ const LAYOUT_ID = 'virtual:massic/layout';
 const BLOG_SIDEBAR_ID = 'virtual:massic/blog-sidebar';
 /** The site's article sidebar, used on published Massic blog posts. Takes `toc: { id, title }[]` and `variant`. */
 const BLOG_SIDEBAR = 'components/blog/BlogSidebar.astro';
+const BLOG_HERO_ID = 'virtual:massic/blog-hero';
+/** The site's blog post header (cover image, layout). Takes `page` and `meta` (see `blogMeta`). Optional. */
+const BLOG_HERO = 'components/blog/BlogHero.astro';
 const PUBLISHING_ID = 'virtual:massic/publishing';
 const NATIVE_PAGES_ID = 'virtual:massic/native-pages';
 const presetClasses: Record<MassicPreset, SiteClasses> = {
@@ -89,7 +92,7 @@ function guideSettings(guide: MassicIntegrationOptions['guide'], command: string
 }
 
 function virtualModules(
-  files: { config?: string; form?: string; layout?: string; blogSidebar?: string },
+  files: { config?: string; form?: string; layout?: string; blogSidebar?: string; blogHero?: string },
   preset: MassicPreset,
   has404: boolean
 ): Record<string, string> {
@@ -113,6 +116,7 @@ function virtualModules(
     [OPTIONS_ID]: options.join('\n'),
     [LAYOUT_ID]: component(files.layout),
     [BLOG_SIDEBAR_ID]: component(files.blogSidebar),
+    [BLOG_HERO_ID]: component(files.blogHero),
   };
 }
 
@@ -192,12 +196,14 @@ export default function massic(options: MassicIntegrationOptions = {}): AstroInt
         const pagesDir = fileURLToPath(new URL('pages/', config.srcDir));
         const has404 = ['404.astro', '404.md', '404.mdx'].some((name) => existsSync(resolve(pagesDir, name)));
         const blogSidebar = resolve(fileURLToPath(config.srcDir), BLOG_SIDEBAR);
+        const blogHero = resolve(fileURLToPath(config.srcDir), BLOG_HERO);
         const modules = virtualModules(
           {
             config: configFile,
             form: options.form && local(options.form),
             layout,
             blogSidebar: existsSync(blogSidebar) ? blogSidebar : undefined,
+            blogHero: existsSync(blogHero) ? blogHero : undefined,
           },
           preset,
           has404

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.0
+
+Blog article text is sized for reading, and the post header is a real header.
+
+- Article text (`.ms-article-block`, the sections of a blog post) takes its sizes from the new `--ms-article-*` tokens,
+  which are multiples of the body size. Headings no longer inherit a landing-page display scale, so an article's H2
+  is about 1.75 times its body, not 48px. Lines use a `65ch` measure (`--ms-article-measure`), not the page's
+  `--ms-measure`. Sites that set only `--ms-article-body-size` get a consistent article.
+- Article headings and paragraphs have consistent spacing (`--ms-article-h2-space`, `--ms-article-h3-space`), and
+  lists, quotes and figure captions are styled inside the article.
+- Columns inside an article collapse by the article's own width, through a container query. A split becomes one
+  column and a 3 or 4 column grid becomes two, while horizontal carousels keep their columns.
+- The blog post header is the library's blog hero: a meta line (date, author, reading time), the title at article
+  scale, and the excerpt. A site can replace it with `components/blog/BlogHero.astro`. `MassicPageData` gained
+  `publishDate`, `author` and `excerpt`.
+- Changed defaults: article text sizes change for every site that upgrades, even without new tokens. Non-article
+  pages are unchanged; their computed styles match 0.6.7 at 390, 768, 1024 and 1440px.
+
 ## 0.6.7
 
 Short text fields render their inline Markdown.

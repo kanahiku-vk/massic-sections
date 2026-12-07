@@ -115,6 +115,12 @@ changes. It is a `blogPost` document, so a blog index that lists every `blogPost
 top of the article. `toc` is `{ id, title }[]` from the section headings, and each heading carries its `id`. The
 sidebar shows and hides each variant at its own breakpoints. Without that file, the post renders full width.
 
+The post header is the library's blog hero: the date, author and reading time, the title, and the excerpt. A site can
+replace it with `src/components/blog/BlogHero.astro`, which receives `page` (the post data), `meta` (`date`,
+`dateLabel`, `author`, `excerpt`, `minutes`) and `hero` (the Massic hero section when the post has one). Restart the dev
+server after adding this file, because the integration checks for it at startup. Article text is sized from the
+`--ms-article-*` tokens (see [TOKENS.md](TOKENS.md)), so a site sets only the body size to scale the whole article.
+
 Open `/massic-guide/` on the dev server to see every section in your site's styles, with a setup check.
 
 ## Publish a page or post

@@ -1,11 +1,13 @@
 ---
 // A published Massic page inside the site layout. Rendered by the routes the integration injects.
 import Layout from 'virtual:massic/layout';
+import BlogHero from 'virtual:massic/blog-hero';
 import BlogSidebar from 'virtual:massic/blog-sidebar';
 import siteOptions from 'virtual:massic/options';
 import { isMassicSection } from '../../core/catalog.ts';
 import { collectHeadings, headingIdMap } from '../../core/headings.ts';
 import { inlineText } from '../../core/inline.ts';
+import { blogMeta } from '../blogMeta.ts';
 import MassicBody from '../MassicBody.astro';
 import MassicSection from '../MassicSection.astro';
 import Inline from '../primitives/Inline.astro';
@@ -23,13 +25,38 @@ const metadata = {
 const Sidebar = page.blog ? BlogSidebar : undefined;
 const headings = Sidebar ? collectHeadings(sections) : [];
 const toc = headings.map(({ id, text }) => ({ id, title: text }));
+// Blog posts show their date, author, reading time and excerpt in the header. A site's BlogHero replaces that header.
+const meta = page.blog ? blogMeta(page) : undefined;
+const siteHero = page.blog && BlogHero;
 ---
 
 {
   Layout && (
     <Layout {metadata}>
-      {hero ? (
+      {siteHero ? (
+        <BlogHero page={page} meta={meta} hero={hero} />
+      ) : hero ? (
         <MassicSection section={hero} headingLevel={1} />
+      ) : meta ? (
+        <section class="ms-block ms-lead ms-blog-hero">
+          <div class:list={['ms-frame', siteOptions.classes?.container]}>
+            <div class="ms-inner ms-stack">
+              <ul class="ms-blog-meta">
+                {meta.dateLabel && (
+                  <li>
+                    <time datetime={meta.date}>{meta.dateLabel}</time>
+                  </li>
+                )}
+                {meta.author && <li>{meta.author}</li>}
+                <li>{meta.minutes} min read</li>
+              </ul>
+              <h1 class="ms-title">
+                <Inline value={page.title} />
+              </h1>
+              {meta.excerpt && <p class="ms-lede">{meta.excerpt}</p>}
+            </div>
+          </div>
+        </section>
       ) : (
         <section class="ms-block ms-lead">
           <div class="ms-frame">
