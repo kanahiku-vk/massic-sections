@@ -27,14 +27,14 @@ const headings = Sidebar ? collectHeadings(sections) : [];
 const toc = headings.map(({ id, text }) => ({ id, title: text }));
 // Blog posts show their date, author, reading time and excerpt in the header. A site's BlogHero replaces that header.
 const meta = page.blog ? blogMeta(page) : undefined;
-const siteHero = page.blog && BlogHero;
+const SiteHero = page.blog ? BlogHero : undefined;
 ---
 
 {
   Layout && (
     <Layout {metadata}>
-      {siteHero ? (
-        <BlogHero page={page} meta={meta} hero={hero} />
+      {SiteHero ? (
+        <SiteHero page={page} meta={meta} hero={hero} />
       ) : hero ? (
         <MassicSection section={hero} headingLevel={1} />
       ) : meta ? (
