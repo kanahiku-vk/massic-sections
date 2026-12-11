@@ -107,7 +107,8 @@ jobs:
           node --input-type=module -e 'import { dev } from "astro"; await dev({ server: { host: "127.0.0.1", port: 4321 } });' > "$RUNNER_TEMP/massic-astro.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true; rm -f "$route"' EXIT
-          if ! curl --retry 25 --retry-connrefused --retry-delay 2 --max-time 20 --fail --silent --show-error http://127.0.0.1:4321/massic-ci-smoke/ > "$RUNNER_TEMP/massic-smoke.html"; then
+          if ! curl --retry 25 --retry-connrefused --retry-delay 2 --max-time 20 --fail --silent --location http://127.0.0.1:4321/massic-ci-smoke -o "$RUNNER_TEMP/massic-smoke.html" &&
+             ! curl --max-time 20 --fail --silent --location http://127.0.0.1:4321/massic-ci-smoke/ -o "$RUNNER_TEMP/massic-smoke.html"; then
             cat "$RUNNER_TEMP/massic-astro.log"
             exit 1
           fi
@@ -144,7 +145,8 @@ jobs:
           for attempt in {1..60}; do
             state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" --jq '.statuses[] | select(.context == "Vercel") | [.state,.target_url] | @tsv')
             if [[ "$state" == "success"$'\t'https://vercel.com/*/"$VERCEL_PROJECT"/* ]]; then
-              if curl --fail --silent --show-error --location --max-time 10 "${SITE_URL%/}/api/massic-publishing/" -o "$RUNNER_TEMP/massic-capability.json" &&
+              if { curl --fail --silent --location --max-time 10 "${SITE_URL%/}/api/massic-publishing" -o "$RUNNER_TEMP/massic-capability.json" ||
+                curl --fail --silent --location --max-time 10 "${SITE_URL%/}/api/massic-publishing/" -o "$RUNNER_TEMP/massic-capability.json"; } &&
                 jq -e --arg version "$MASSIC_VERSION" --arg project "$SANITY_PROJECT_ID" --arg dataset "$SANITY_DATASET" '.rendererVersion == $version and .projectId == $project and .dataset == $dataset' "$RUNNER_TEMP/massic-capability.json" &&
                 curl --fail --silent --show-error --location --max-time 10 -D "$RUNNER_TEMP/massic-headers" "${SITE_URL%/}${SMOKE_PATH}" -o "$RUNNER_TEMP/massic-page.html" &&
                 grep -Eiq '^x-massic-publishing:[[:space:]]*published' "$RUNNER_TEMP/massic-headers" &&
