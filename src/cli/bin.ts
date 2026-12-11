@@ -15,6 +15,7 @@ Setup
              --edge-middleware off|keep  Vercel edgeMiddleware (off is required for publishing)
              --yes                     Accept recommended answers; never prompt
              --skip-install            Do not install the Studio dependency
+             --auto-updates            Scaffold Renovate and deployment for GitHub + npm
            Exit codes: 0 ready, 1 error, 2 needs an answer (pass the named flag), 3 setup incomplete
   doctor   [--site <url>] [--bypass <secret>] [--limit n] [--json]
            Check the setup; --site checks every sitemap URL of a deployed site (--bypass or

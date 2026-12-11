@@ -1,0 +1,16 @@
+{
+  "enabledManagers": ["npm"],
+  "packageRules": [
+    {
+      "matchPackageNames": ["!@massic/sections"],
+      "enabled": false
+    },
+    {
+      "matchPackageNames": ["@massic/sections"],
+      "groupName": "Massic Sections",
+      "rangeStrategy": "pin",
+      "automerge": true,
+      "automergeType": "pr"
+    }
+  ]
+}

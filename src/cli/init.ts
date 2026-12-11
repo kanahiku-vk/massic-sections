@@ -5,6 +5,7 @@ import { ChangeSet } from './changeset.ts';
 import { ProjectScanner, type SiteProject, type StudioProject } from './detect/project.ts';
 import { LocalDoctor } from './doctor/local.ts';
 import { AstroConfigEdit, type AstroMassicState } from './edits/astroConfig.ts';
+import { configureAutoUpdates } from './edits/autoUpdates.ts';
 import { LegacySiteHandlers } from './edits/legacySite.ts';
 import { SiteFilesEdit } from './edits/siteFiles.ts';
 import { StudioConfigEdit } from './edits/studioConfig.ts';
@@ -17,6 +18,7 @@ type InitFlags = {
   dryRun: boolean;
   yes: boolean;
   install: boolean;
+  autoUpdates: boolean;
   layout?: string;
   studio?: string;
   workspace?: string;
@@ -74,6 +76,7 @@ class MassicInit {
     ];
     for (const edit of edits.slice(1)) edit.apply();
     for (const edit of edits) this.#findings.push(...edit.findings);
+    if (this.#flags.autoUpdates) this.#findings.push(...configureAutoUpdates(changes, studio));
     changes.validate();
 
     this.#report(changes);
@@ -316,6 +319,8 @@ class MassicInit {
       ]),
     ];
     const steps = [
+      this.#flags.autoUpdates &&
+        'Finish GitHub setup: https://github.com/kanahiku-vk/massic-sections#automatic-client-updates',
       studio &&
         `Deploy the Studio schema: ${this.#ui.color.cyan(`cd ${studio.dir} && npx sanity schema deploy`)} (or sanity deploy)`,
       `Set ${env.join(', ')} (and SANITY_API_TOKEN for a private dataset) in the Vercel project`,
@@ -334,6 +339,7 @@ export async function runInit(args: string[]) {
       write: { type: 'boolean' },
       yes: { type: 'boolean', short: 'y' },
       'skip-install': { type: 'boolean' },
+      'auto-updates': { type: 'boolean' },
       layout: { type: 'string' },
       studio: { type: 'string' },
       workspace: { type: 'string' },
@@ -348,6 +354,7 @@ export async function runInit(args: string[]) {
     dryRun: Boolean(values['dry-run']),
     yes,
     install: !values['skip-install'],
+    autoUpdates: Boolean(values['auto-updates']),
     layout: values.layout,
     studio: values.studio,
     workspace: values.workspace,

@@ -1,0 +1,176 @@
+name: Massic consumer
+
+on:
+  workflow_call:
+    inputs:
+      studio:
+        type: string
+        default: studio
+      site-url:
+        type: string
+        required: true
+      smoke-path:
+        type: string
+        required: true
+      sanity-project:
+        type: string
+        required: true
+      sanity-dataset:
+        type: string
+        required: true
+      studio-host:
+        type: string
+        required: true
+      vercel-project:
+        type: string
+        required: true
+    secrets:
+      studio-token:
+        required: false
+
+permissions:
+  contents: read
+  statuses: read
+
+env:
+  SANITY_PROJECT_ID: ${{ inputs.sanity-project }}
+  PUBLIC_SANITY_PROJECT_ID: ${{ inputs.sanity-project }}
+  SANITY_DATASET: ${{ inputs.sanity-dataset }}
+  PUBLIC_SANITY_DATASET: ${{ inputs.sanity-dataset }}
+  SANITY_STUDIO_PROJECT_ID: ${{ inputs.sanity-project }}
+  SANITY_STUDIO_DATASET: ${{ inputs.sanity-dataset }}
+  SANITY_STUDIO_HOSTNAME: ${{ inputs.studio-host }}
+  SANITY_STUDIO_PREVIEW_URL: ${{ inputs.site-url }}
+  STUDIO_DIR: ${{ inputs.studio }}
+
+jobs:
+  verify:
+    name: Verify Massic update
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      changed: ${{ steps.version.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            ${{ inputs.studio }}/package-lock.json
+      - name: Confirm site and Studio use the same exact release
+        id: version
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          node --input-type=module <<'JS'
+          import { execFileSync } from 'node:child_process';
+          import { appendFileSync, readFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          const dependency = '@massic/sections';
+          const read = (dir, file) => JSON.parse(readFileSync(join(dir, file)));
+          const version = read('.', 'package.json').dependencies?.[dependency];
+          if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) throw new Error('Pin @massic/sections to an exact release');
+          for (const dir of ['.', process.env.STUDIO_DIR]) {
+            const declared = read(dir, 'package.json').dependencies?.[dependency];
+            const locked = read(dir, 'package-lock.json').packages?.['node_modules/' + dependency]?.version;
+            if (declared !== version || locked !== version) throw new Error(`Massic version mismatch in ${dir}`);
+          }
+          appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\n`);
+          const before = process.env.BEFORE_SHA;
+          if (process.env.GITHUB_EVENT_NAME === 'push' && /^[a-f0-9]{40}$/.test(before) && !/^0+$/.test(before)) {
+            const previous = JSON.parse(execFileSync('git', ['show', `${before}:package-lock.json`], { encoding: 'utf8' }));
+            const previousVersion = previous.packages?.['node_modules/' + dependency]?.version;
+            appendFileSync(process.env.GITHUB_OUTPUT, `changed=${previousVersion !== version}\n`);
+          }
+          JS
+      - run: npm ci
+      - run: npm ci --prefix "$STUDIO_DIR"
+      - run: npm run build
+      - run: npm run build --prefix "$STUDIO_DIR"
+      - name: Render a Massic section using the client integration
+        run: |
+          route=src/pages/massic-ci-smoke.astro
+          test ! -e "$route"
+          cat > "$route" <<'ASTRO'
+          ---
+          import { MassicSection } from '@massic/sections/astro';
+          const section = { _type: 'massic_text_rich', heading: 'Massic CI smoke section', body: [] };
+          ---
+          <MassicSection section={section} />
+          ASTRO
+          node --input-type=module -e 'import { dev } from "astro"; await dev({ server: { host: "127.0.0.1", port: 4321 } });' > "$RUNNER_TEMP/massic-astro.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; rm -f "$route"' EXIT
+          if ! curl --retry 25 --retry-connrefused --retry-delay 2 --max-time 20 --fail --silent --location http://127.0.0.1:4321/massic-ci-smoke -o "$RUNNER_TEMP/massic-smoke.html" &&
+             ! curl --max-time 20 --fail --silent --location http://127.0.0.1:4321/massic-ci-smoke/ -o "$RUNNER_TEMP/massic-smoke.html"; then
+            cat "$RUNNER_TEMP/massic-astro.log"
+            exit 1
+          fi
+          grep -Fq 'data-massic-section="massic_text_rich"' "$RUNNER_TEMP/massic-smoke.html"
+
+  deploy-studio:
+    name: Verify production and deploy Studio
+    if: github.ref_name == github.event.repository.default_branch && (needs.verify.outputs.changed == 'true' || github.event_name == 'workflow_dispatch')
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: massic-studio-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Verify the exact Vercel commit and live renderer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE_URL: ${{ inputs.site-url }}
+          SMOKE_PATH: ${{ inputs.smoke-path }}
+          VERCEL_PROJECT: ${{ inputs.vercel-project }}
+          MASSIC_VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          if [ -z "$SITE_URL" ] || [ -z "$SMOKE_PATH" ] || [ -z "$VERCEL_PROJECT" ] || [ -z "$SANITY_STUDIO_HOSTNAME" ] || [ -z "$SANITY_STUDIO_PROJECT_ID" ] || [ -z "$SANITY_STUDIO_DATASET" ]; then
+            echo "::error::Configure the Massic site, Vercel and Sanity targets before deploying Studio"
+            exit 1
+          fi
+          for attempt in {1..60}; do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" --jq '.statuses[] | select(.context == "Vercel") | [.state,.target_url] | @tsv')
+            if [[ "$state" == "success"$'\t'https://vercel.com/*/"$VERCEL_PROJECT"/* ]]; then
+              if { curl --fail --silent --location --max-time 10 "${SITE_URL%/}/api/massic-publishing" -o "$RUNNER_TEMP/massic-capability.json" ||
+                curl --fail --silent --location --max-time 10 "${SITE_URL%/}/api/massic-publishing/" -o "$RUNNER_TEMP/massic-capability.json"; } &&
+                jq -e --arg version "$MASSIC_VERSION" --arg project "$SANITY_PROJECT_ID" --arg dataset "$SANITY_DATASET" '.rendererVersion == $version and .projectId == $project and .dataset == $dataset' "$RUNNER_TEMP/massic-capability.json" &&
+                curl --fail --silent --show-error --location --max-time 10 -D "$RUNNER_TEMP/massic-headers" "${SITE_URL%/}${SMOKE_PATH}" -o "$RUNNER_TEMP/massic-page.html" &&
+                grep -Eiq '^x-massic-publishing:[[:space:]]*published' "$RUNNER_TEMP/massic-headers" &&
+                grep -Fq 'data-massic-section=' "$RUNNER_TEMP/massic-page.html"; then
+                exit 0
+              fi
+            elif [[ "$state" == "failure"$'\t'* || "$state" == "error"$'\t'* ]]; then
+              echo "::error::Vercel rejected the deployment of $GITHUB_SHA"
+              exit 1
+            fi
+            sleep 15
+          done
+          echo "::error::Vercel did not serve the expected commit, renderer, dataset and smoke page"
+          exit 1
+      - run: npm ci --prefix "$STUDIO_DIR"
+      - name: Deploy Sanity Studio and its schema
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SANITY_AUTH_TOKEN: ${{ secrets.studio-token }}
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" != "$GITHUB_SHA" ]; then
+            echo 'A newer default-branch commit superseded this deployment.'
+            exit 0
+          fi
+          : "${SANITY_AUTH_TOKEN:?Configure the SANITY_AUTH_TOKEN repo secret}"
+          cd "$STUDIO_DIR"
+          npm exec -- sanity deploy --yes --schema-required
