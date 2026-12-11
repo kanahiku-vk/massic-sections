@@ -202,6 +202,40 @@ Full token list, widths and alignment: [TOKENS.md](./TOKENS.md).
 
 ## Updates and eject
 
+### Automatic client updates
+
+For a GitHub-hosted Astro site on Vercel with a separate npm-based Sanity Studio in the same repo,
+run `npx massic init --auto-updates --dry-run` to see the setup, then run it without `--dry-run`.
+Commit the generated `renovate.json` and `.github/workflows/massic-updates.yml`. Use an existing
+Massic-rendered page as the production smoke test.
+
+1. Install the [Renovate GitHub App](https://github.com/apps/renovate) for this repo. Enable auto-merge in
+   GitHub and require **massic / Verify Massic update** on the default branch. Keep your other required checks.
+   The workflow targets `main` by default. Adjust the push branch in the generated file if needed.
+2. Set these GitHub Actions variables on the client repo.
+
+   | Variable | Value |
+   | --- | --- |
+   | `MASSIC_SITE_URL` | Production site origin |
+   | `MASSIC_SMOKE_PATH` | Existing published Massic page, such as `/blog/example/` |
+   | `MASSIC_VERCEL_PROJECT` | Linked Vercel project name |
+   | `SANITY_STUDIO_PROJECT_ID` | Project reported by the site's Massic endpoint |
+   | `SANITY_STUDIO_DATASET` | Dataset reported by the same endpoint |
+   | `SANITY_STUDIO_HOSTNAME` | Existing Studio hostname, without `.sanity.studio` |
+
+3. Store a project-scoped Sanity deploy token as the Actions secret `SANITY_AUTH_TOKEN`. Verify the
+   installed Studio CLI supports `sanity deploy --schema-required`. Confirm the Vercel Git integration
+   deploys the default branch and reports the `Vercel` commit status.
+
+The first configuration commit may need exact pins before CI passes. Use the same version in both
+manifests with `npm install --save-exact @massic/sections@VERSION` in the site and Studio. Future
+Renovate updates refresh both lockfiles. GitHub merges passing PRs automatically. Vercel deploys the
+site and the shared workflow deploys Studio after verifying the live renderer, dataset and smoke page.
+Use **Run workflow** on the default branch to retry Studio deployment after fixing configuration.
+
+If a release regresses, pause Renovate auto-merge, restore the previous Vercel deployment, and
+deploy Studio from the matching commit if its version advanced. Publish the fix and resume updates.
+
 Semver: minor releases add sections or tokens with defaults; major releases rename or remove things
 ([CHANGELOG](./CHANGELOG.md)). A site keeps working on its pinned version. `npx massic eject --write` copies the
 source into `src/massic-sections/` and drops the dependency.
