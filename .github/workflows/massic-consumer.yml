@@ -161,6 +161,7 @@ jobs:
           done
           echo "::error::Vercel did not serve the expected commit, renderer, dataset and smoke page"
           exit 1
+      - run: npm ci
       - run: npm ci --prefix "$STUDIO_DIR"
       - name: Deploy Sanity Studio and its schema
         env:
