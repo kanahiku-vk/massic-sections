@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.2](https://github.com/kanahiku-vk/massic-sections/compare/v0.7.1...v0.7.2) (2026-12-11)
+
+
+### Bug Fixes
+
+* add a temporary Massic release verification marker ([1fd2278](https://github.com/kanahiku-vk/massic-sections/commit/1fd227818b46d957029a770340115cfbfa96c44e))
+
 ## 0.7.1
 
 Text beside text stacks inside blog articles.
