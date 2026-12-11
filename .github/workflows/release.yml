@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   release:
-    if: github.ref == 'refs/heads/main' && inputs.tag == ''
+    if: github.ref == 'refs/heads/main' && inputs.tag == '' && vars.RELEASE_APP_ID != ''
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.release.outputs.tag_name }}
