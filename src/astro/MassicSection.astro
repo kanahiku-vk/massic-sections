@@ -22,6 +22,7 @@ const banded = !article && props.headingLevel !== 1;
     <section
       class:list={['ms-block', article && 'ms-article-block', props.headingLevel === 1 && 'ms-lead']}
       data-massic-section={section._type}
+      data-massic-release-probe={section._type === 'massic_text_rich' ? 'rollout-check' : undefined}
       data-ms-layout={`${renderer.layout}:${renderer.mode}`}
       data-ms-width={display.width}
       data-ms-align={display.align}
