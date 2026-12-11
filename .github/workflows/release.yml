@@ -36,8 +36,10 @@ jobs:
         if: steps.release.outputs.prs_created == 'true'
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
-          RELEASE_PR: ${{ fromJSON(steps.release.outputs.pr).number }}
-        run: gh pr merge "$RELEASE_PR" --auto --squash --repo "$GITHUB_REPOSITORY"
+          RELEASE_PR: ${{ steps.release.outputs.pr }}
+        run: |
+          number=$(jq -er '.number' <<< "$RELEASE_PR")
+          gh pr merge "$number" --auto --squash --repo "$GITHUB_REPOSITORY"
 
   publish:
     needs: release
