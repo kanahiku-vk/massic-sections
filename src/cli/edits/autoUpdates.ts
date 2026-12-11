@@ -54,7 +54,7 @@ export function configureAutoUpdates(changes: ChangeSet, studio: StudioProject |
   if (!existingConfig)
     changes.write(
       'renovate.json',
-      `${JSON.stringify({ forkProcessing: 'enabled', extends: [preset] }, null, 2)}\n`,
+      `{\n  "forkProcessing": "enabled",\n  "extends": [${JSON.stringify(preset)}]\n}\n`,
       'track Massic releases with Renovate'
     );
   if (!existingWorkflow) changes.write(workflow, consumerWorkflow(studio.dir), 'build and deploy Massic updates');
