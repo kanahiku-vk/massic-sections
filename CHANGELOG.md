@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.3](https://github.com/kanahiku-vk/massic-sections/compare/v0.7.2...v0.7.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* remove the temporary Massic release verification marker ([c17ac49](https://github.com/kanahiku-vk/massic-sections/commit/c17ac4969c0a7c7a8374334ad90cad4cb2641351))
+
 ## [0.7.2](https://github.com/kanahiku-vk/massic-sections/compare/v0.7.1...v0.7.2) (2026-12-11)
 
 
