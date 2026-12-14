@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/kanahiku-vk/massic-sections/compare/v0.7.3...v0.8.0) (2026-12-14)
+
+
+### Features
+
+* replace Renovate with instant GitHub App rollout workflow ([#24](https://github.com/kanahiku-vk/massic-sections/issues/24)) ([c8f58a1](https://github.com/kanahiku-vk/massic-sections/commit/c8f58a1ace863ea66bb6f1245acd694ad8ac36f8))
+
 ## [0.7.3](https://github.com/kanahiku-vk/massic-sections/compare/v0.7.2...v0.7.3) (2026-12-14)
 
 
