@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/kanahiku-vk/massic-sections/compare/v0.8.0...v0.9.0) (2026-12-14)
+
+
+### Features
+
+* ship Website Builder v3 design tokens ([89d944b](https://github.com/kanahiku-vk/massic-sections/commit/89d944b1ad05b1f2e3723d1cb0f3627fd9865965))
+
 ## [0.8.0](https://github.com/kanahiku-vk/massic-sections/compare/v0.7.3...v0.8.0) (2026-12-14)
 
 
