@@ -206,12 +206,14 @@ Full token list, widths and alignment: [TOKENS.md](./TOKENS.md).
 
 For a GitHub-hosted Astro site on Vercel with a separate npm-based Sanity Studio in the same repo,
 run `npx massic init --auto-updates --dry-run` to see the setup, then run it without `--dry-run`.
-Commit the generated `renovate.json` and `.github/workflows/massic-updates.yml`. Use an existing
+Commit the generated `.github/workflows/massic-updates.yml`. Use an existing
 Massic-rendered page as the production smoke test.
 
-1. Install the [Renovate GitHub App](https://github.com/apps/renovate) for this repo. Enable auto-merge in
-   GitHub and require **massic / Verify Massic update** on the default branch. Keep your other required checks.
-   The workflow targets `main` by default. Adjust the push branch in the generated file if needed.
+1. Install the Massic Sections Release GitHub App on the client repo (with Contents and Pull Requests
+   read/write access) and add the repository to `rollout-clients.json` in `kanahiku-vk/massic-sections`
+   (under `canary` or `production`). Enable auto-merge in GitHub and require **massic / Verify Massic update**
+   on the default branch. Keep your other required checks. The workflow targets `main` by default. Adjust
+   the push branch in the generated file if needed.
 2. Set these GitHub Actions variables on the client repo.
 
    | Variable | Value |
@@ -228,13 +230,17 @@ Massic-rendered page as the production smoke test.
    deploys the default branch and reports the `Vercel` commit status.
 
 The first configuration commit may need exact pins before CI passes. Use the same version in both
-manifests with `npm install --save-exact @massic/sections@VERSION` in the site and Studio. Future
-Renovate updates refresh both lockfiles. GitHub merges passing PRs automatically. Vercel deploys the
-site and the shared workflow deploys Studio after verifying the live renderer, dataset and smoke page.
-Use **Run workflow** on the default branch to retry Studio deployment after fixing configuration.
+manifests with `npm install --save-exact @massic/sections@VERSION` in the site and Studio. When a new
+`@massic/sections` version is published, the `Rollout` workflow immediately opens a grouped PR updating
+both manifests and lockfiles and enables auto-merge (or can be triggered on demand via `workflow_dispatch`
+or `repository_dispatch` with `event_type: "massic-sections-release"`). GitHub merges passing PRs
+automatically. Vercel deploys the site and the shared workflow deploys Studio after verifying the live
+renderer, dataset and smoke page. Use **Run workflow** on the default branch to retry Studio deployment
+after fixing configuration.
 
-If a release regresses, pause Renovate auto-merge, restore the previous Vercel deployment, and
-deploy Studio from the matching commit if its version advanced. Publish the fix and resume updates.
+If a release regresses, remove or pause the client in `rollout-clients.json` (or disable auto-merge on
+the repo), restore the previous Vercel deployment, and deploy Studio from the matching commit if its
+version advanced. Publish the fix and resume updates.
 
 Semver: minor releases add sections or tokens with defaults; major releases rename or remove things
 ([CHANGELOG](./CHANGELOG.md)). A site keeps working on its pinned version. `npx massic eject --write` copies the

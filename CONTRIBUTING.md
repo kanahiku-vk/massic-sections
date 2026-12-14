@@ -14,11 +14,12 @@
 
 Use conventional commits on `main` (`fix:`, `feat:`, or a breaking-change footer). Release Please opens
 a release PR and enables squash auto-merge. Require the package CI checks on `main` before enabling
-auto-merge. Install a dedicated GitHub App on this repository only with Contents, Issues and Pull
-Requests read/write access. Set its ID in `RELEASE_APP_ID` and its private key in
+auto-merge. Install a dedicated GitHub App on this repository and enrolled client repositories with Contents,
+Issues and Pull Requests read/write access. Set its ID in `RELEASE_APP_ID` and its private key in
 `RELEASE_APP_PRIVATE_KEY` in GitHub Actions. Set the npm trusted publisher for this repository to
-workflow `release.yml` and environment `npm`. For a failed npm publish, rerun the workflow on `main`
-with the existing release tag.
+workflow `release.yml` and environment `npm`. After publishing, `release.yml` automatically triggers
+`rollout.yml` to roll out the new version across `rollout-clients.json` (`canary` first, then `production`).
+For a failed npm publish, rerun the workflow on `main` with the existing release tag.
 
 ```bash
 npm install

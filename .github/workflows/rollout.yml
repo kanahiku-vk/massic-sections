@@ -1,0 +1,266 @@
+name: Rollout
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      ring:
+        type: string
+        default: all
+      repo:
+        type: string
+        default: ''
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact @massic/sections version to roll out (e.g. 0.7.4)
+        type: string
+        required: true
+      ring:
+        description: Rollout ring (canary, production, or all)
+        type: choice
+        default: all
+        options:
+          - all
+          - canary
+          - production
+      repo:
+        description: Optional single owner/repo to target
+        type: string
+        default: ''
+  repository_dispatch:
+    types: [massic-sections-release]
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      canary: ${{ steps.plan.outputs.canary }}
+      has-canary: ${{ steps.plan.outputs.has-canary }}
+      production: ${{ steps.plan.outputs.production }}
+      has-production: ${{ steps.plan.outputs.has-production }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Resolve version and rollout rings
+        id: plan
+        env:
+          INPUT_VERSION: ${{ inputs.version || github.event.client_payload.version }}
+          INPUT_RING: ${{ inputs.ring || github.event.client_payload.ring || 'all' }}
+          INPUT_REPO: ${{ inputs.repo || github.event.client_payload.repo || '' }}
+        run: |
+          node --input-type=module <<'JS'
+          import { appendFileSync, readFileSync } from 'node:fs';
+
+          const version = (process.env.INPUT_VERSION ?? '').replace(/^v/, '').trim();
+          if (!/^\d+\.\d+\.\d+$/.test(version)) {
+            throw new Error(`Invalid @massic/sections version: "${version}"`);
+          }
+
+          const config = JSON.parse(readFileSync('rollout-clients.json', 'utf8'));
+          const ring = process.env.INPUT_RING || 'all';
+          const singleRepo = (process.env.INPUT_REPO || '').trim();
+
+          const filterClients = (list) =>
+            (list ?? []).filter((entry) => !singleRepo || entry.repo === singleRepo);
+
+          const canary = ring === 'production' ? [] : filterClients(config.rings?.canary);
+          const production = ring === 'canary' ? [] : filterClients(config.rings?.production);
+
+          const out = process.env.GITHUB_OUTPUT;
+          appendFileSync(out, `version=${version}\n`);
+          appendFileSync(out, `canary=${JSON.stringify(canary)}\n`);
+          appendFileSync(out, `has-canary=${canary.length > 0}\n`);
+          appendFileSync(out, `production=${JSON.stringify(production)}\n`);
+          appendFileSync(out, `has-production=${production.length > 0}\n`);
+          JS
+      - name: Wait for npm registry propagation
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          for attempt in {1..30}; do
+            if [ "$(npm view "@massic/sections@${VERSION}" version 2>/dev/null || true)" = "$VERSION" ]; then
+              echo "@massic/sections@${VERSION} is live on npm"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::@massic/sections@${VERSION} did not appear on npm in time"
+          exit 1
+
+  canary:
+    name: Rollout canary (${{ matrix.client.repo }})
+    needs: plan
+    if: needs.plan.outputs.has-canary == 'true' && vars.RELEASE_APP_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        client: ${{ fromJson(needs.plan.outputs.canary) }}
+    steps:
+      - name: Split owner and repository
+        id: target
+        env:
+          FULL_REPO: ${{ matrix.client.repo }}
+        run: |
+          owner="${FULL_REPO%%/*}"
+          name="${FULL_REPO#*/}"
+          echo "owner=$owner" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+      - uses: actions/create-github-app-token@v2
+        id: app-token
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ steps.target.outputs.owner }}
+          repositories: ${{ steps.target.outputs.name }}
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.client.repo }}
+          token: ${{ steps.app-token.outputs.token }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Update @massic/sections and open auto-merge PR
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          STUDIO_DIR: ${{ matrix.client.studio || 'studio' }}
+          TARGET_REPO: ${{ matrix.client.repo }}
+        run: |
+          set -euo pipefail
+          root_ver=$(node -p "require('./package.json').dependencies?.['@massic/sections'] ?? ''")
+          studio_ver=$(node -p "require('./${STUDIO_DIR}/package.json').dependencies?.['@massic/sections'] ?? ''")
+          if [ "$root_ver" = "$VERSION" ] && [ "$studio_ver" = "$VERSION" ]; then
+            echo "${TARGET_REPO} is already on @massic/sections@${VERSION}"
+            exit 0
+          fi
+
+          default_branch=$(git symbolic-ref --short HEAD)
+          branch="massic/sections-v${VERSION}"
+          git checkout -B "$branch"
+
+          npm install --save-exact --package-lock-only "@massic/sections@${VERSION}"
+          npm install --save-exact --package-lock-only "@massic/sections@${VERSION}" --prefix "$STUDIO_DIR"
+
+          if git diff --quiet; then
+            echo "No changes after updating @massic/sections@${VERSION}"
+            exit 0
+          fi
+
+          git config user.name "massic-sections-release[bot]"
+          git config user.email "${RELEASE_APP_ID:-6167330}+massic-sections-release[bot]@users.noreply.github.com"
+          git add package.json package-lock.json "${STUDIO_DIR}/package.json" "${STUDIO_DIR}/package-lock.json"
+          git commit -m "chore(deps): update @massic/sections to v${VERSION}"
+          git push --force-with-lease origin "HEAD:${branch}"
+
+          existing_pr=$(gh pr list --repo "$TARGET_REPO" --head "$branch" --state open --json number --jq '.[0].number // ""')
+          if [ -z "$existing_pr" ]; then
+            pr_url=$(gh pr create \
+              --repo "$TARGET_REPO" \
+              --base "$default_branch" \
+              --head "$branch" \
+              --title "Update @massic/sections to v${VERSION}" \
+              --body "Automated rollout of \`@massic/sections@${VERSION}\` (root + \`${STUDIO_DIR}\`). Auto-merges once \`Verify Massic update\` passes.")
+            pr_number="${pr_url##*/}"
+          else
+            pr_number="$existing_pr"
+          fi
+
+          gh pr merge "$pr_number" --auto --squash --repo "$TARGET_REPO"
+
+  production:
+    name: Rollout production (${{ matrix.client.repo }})
+    needs: [plan, canary]
+    if: always() && (needs.canary.result == 'success' || needs.canary.result == 'skipped') && needs.plan.outputs.has-production == 'true' && vars.RELEASE_APP_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        client: ${{ fromJson(needs.plan.outputs.production) }}
+    steps:
+      - name: Split owner and repository
+        id: target
+        env:
+          FULL_REPO: ${{ matrix.client.repo }}
+        run: |
+          owner="${FULL_REPO%%/*}"
+          name="${FULL_REPO#*/}"
+          echo "owner=$owner" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+      - uses: actions/create-github-app-token@v2
+        id: app-token
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ steps.target.outputs.owner }}
+          repositories: ${{ steps.target.outputs.name }}
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.client.repo }}
+          token: ${{ steps.app-token.outputs.token }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Update @massic/sections and open auto-merge PR
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          STUDIO_DIR: ${{ matrix.client.studio || 'studio' }}
+          TARGET_REPO: ${{ matrix.client.repo }}
+        run: |
+          set -euo pipefail
+          root_ver=$(node -p "require('./package.json').dependencies?.['@massic/sections'] ?? ''")
+          studio_ver=$(node -p "require('./${STUDIO_DIR}/package.json').dependencies?.['@massic/sections'] ?? ''")
+          if [ "$root_ver" = "$VERSION" ] && [ "$studio_ver" = "$VERSION" ]; then
+            echo "${TARGET_REPO} is already on @massic/sections@${VERSION}"
+            exit 0
+          fi
+
+          default_branch=$(git symbolic-ref --short HEAD)
+          branch="massic/sections-v${VERSION}"
+          git checkout -B "$branch"
+
+          npm install --save-exact --package-lock-only "@massic/sections@${VERSION}"
+          npm install --save-exact --package-lock-only "@massic/sections@${VERSION}" --prefix "$STUDIO_DIR"
+
+          if git diff --quiet; then
+            echo "No changes after updating @massic/sections@${VERSION}"
+            exit 0
+          fi
+
+          git config user.name "massic-sections-release[bot]"
+          git config user.email "${RELEASE_APP_ID:-6167330}+massic-sections-release[bot]@users.noreply.github.com"
+          git add package.json package-lock.json "${STUDIO_DIR}/package.json" "${STUDIO_DIR}/package-lock.json"
+          git commit -m "chore(deps): update @massic/sections to v${VERSION}"
+          git push --force-with-lease origin "HEAD:${branch}"
+
+          existing_pr=$(gh pr list --repo "$TARGET_REPO" --head "$branch" --state open --json number --jq '.[0].number // ""')
+          if [ -z "$existing_pr" ]; then
+            pr_url=$(gh pr create \
+              --repo "$TARGET_REPO" \
+              --base "$default_branch" \
+              --head "$branch" \
+              --title "Update @massic/sections to v${VERSION}" \
+              --body "Automated rollout of \`@massic/sections@${VERSION}\` (root + \`${STUDIO_DIR}\`). Auto-merges once \`Verify Massic update\` passes.")
+            pr_number="${pr_url##*/}"
+          else
+            pr_number="$existing_pr"
+          fi
+
+          gh pr merge "$pr_number" --auto --squash --repo "$TARGET_REPO"
