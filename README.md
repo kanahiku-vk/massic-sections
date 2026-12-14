@@ -209,9 +209,14 @@ run `npx massic init --auto-updates --dry-run` to see the setup, then run it wit
 Commit the generated `renovate.json` and `.github/workflows/massic-updates.yml`. Use an existing
 Massic-rendered page as the production smoke test.
 
-1. Install the [Renovate GitHub App](https://github.com/apps/renovate) for this repo. Enable auto-merge in
-   GitHub and require **massic / Verify Massic update** on the default branch. Keep your other required checks.
-   The workflow targets `main` by default. Adjust the push branch in the generated file if needed.
+1. Install the [Renovate GitHub App](https://github.com/apps/renovate) for this repo. On the first setup
+   for a GitHub account, finish registration in the [Mend Developer Portal](https://developer.mend.io/),
+   choose **Renovate Only**, then choose **Scan and Alert** so Renovate can open PRs. Verify that the
+   repository shows **Dependency Updates (Renovate): Interactive**. For a test release, use
+   **Actions → Run Renovate scan** in the repository's Mend dashboard. Scans enter Mend's queue.
+   Enable auto-merge in GitHub and require **massic / Verify Massic update** on the default branch.
+   Keep your other required checks. The workflow targets `main` by default. Adjust the push branch
+   in the generated file if needed.
 2. Set these GitHub Actions variables on the client repo.
 
    | Variable | Value |
