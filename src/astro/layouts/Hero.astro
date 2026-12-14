@@ -20,7 +20,12 @@ const split = mode === 'split' && media;
       <div
         class:list={['ms-hero-media', split && object(section.config).image_position === 'right' && 'ms-order-last']}
       >
-        <Media value={media} resolveAsset={options?.resolveAsset} priority={headingLevel === 1} />
+        <Media
+          value={media}
+          resolveAsset={options?.resolveAsset}
+          priority={headingLevel === 1}
+          framed={mode !== 'overlay'}
+        />
       </div>
     )
   }

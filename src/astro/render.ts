@@ -72,7 +72,7 @@ export function sectionDisplay(section: Section, layout: LayoutName, mode: strin
   return { width, align, band };
 }
 
-export type SectionSurface = 'base' | 'subtle';
+export type SectionSurface = 'base' | 'subtle' | 'dark';
 export type SurfacePlan = { surface: SectionSurface; joined: boolean };
 
 /**

@@ -21,11 +21,11 @@
     background: var(--_ms-card);
   }
   .msg-checks li[data-ok='false'] {
-    border-inline-start: 4px solid var(--_ms-accent);
+    border-inline-start: 4px solid var(--_ms-error);
     font-weight: 650;
   }
   .ms-guide .ms-block.msg-chapter {
-    --_ms-space-d: 4.5rem;
+    --_ms-section-space: 4.5rem;
   }
   .ms-guide .ms-block.msg-strip {
     padding-block: 0.75rem;
@@ -39,7 +39,7 @@
     min-width: 0;
   }
   .msg-kicker {
-    color: var(--_ms-accent);
+    color: var(--_ms-link);
     font-size: 0.8rem;
     font-weight: 700;
     letter-spacing: 0.12em;
@@ -58,7 +58,7 @@
   }
   .msg-lead {
     max-width: 62ch;
-    font-size: var(--_ms-lead);
+    font-size: var(--_ms-lead-size);
   }
   .msg-stats,
   .msg-steps,
@@ -108,7 +108,7 @@
     text-decoration: none;
   }
   .msg-tile:hover {
-    border-color: var(--_ms-accent);
+    border-color: var(--_ms-link);
   }
   .msg-tile-head {
     display: flex;
@@ -129,8 +129,8 @@
     font-size: 0.75rem;
   }
   .msg-chip-accent {
-    border-color: var(--_ms-accent);
-    color: var(--_ms-accent);
+    border-color: var(--_ms-link);
+    color: var(--_ms-link);
   }
   .msg-code {
     max-height: 22rem;
@@ -151,7 +151,7 @@
   }
   .msg-yes li::marker {
     content: '✓  ';
-    color: var(--_ms-accent);
+    color: var(--_ms-link);
   }
   .msg-no li::marker {
     content: '✕  ';
@@ -176,7 +176,7 @@
   .msg-bar {
     height: 0.6rem;
     border-radius: 999px;
-    background: var(--_ms-accent);
+    background: var(--_ms-link);
   }
   .msg-value {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -199,7 +199,7 @@
     cursor: pointer;
   }
   .msg-group-head {
-    border-block-start: 4px solid var(--_ms-accent);
+    border-block-start: 4px solid var(--_ms-link);
   }
   .msg-label {
     display: flex;
@@ -217,15 +217,14 @@
     font-weight: 600;
   }
   .msg-preview .ms-block {
-    --_ms-space-d: 3rem;
-    --_ms-space-m: 2rem;
+    --_ms-section-space: clamp(2rem, 1.5rem + 2vw, 3rem);
   }
   .ms-guide:has(#msg-outline:checked) .msg-preview .ms-frame {
     outline: 1px dotted color-mix(in srgb, currentColor 45%, transparent);
     outline-offset: -1px;
   }
   .ms-guide:has(#msg-outline:checked) .msg-preview .ms-inner {
-    outline: 2px dashed var(--_ms-accent);
+    outline: 2px dashed var(--_ms-link);
   }
   .ms-guide:has(#msg-outline:checked) .msg-preview .ms-action {
     outline: 3px solid var(--_ms-heading);

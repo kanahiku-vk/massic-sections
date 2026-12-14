@@ -1,32 +1,73 @@
 /*
-  @massic/sections — structure + theme contract.
+  @massic/sections — structure + Website Builder Design Variables v3 token contract.
 
   - Every rule is in the `components` cascade layer: any site utility, `@layer utilities` rule or unlayered rule wins.
   - Every visual value is a token. Resolution order: site `--ms-*` → preset `--ms-preset-*` → neutral fallback.
     A site value always beats a preset, whatever the stylesheet order.
+  - Token names match `brand-v3.ts` (`msVariables`), so any project using the v3 brand structure themes every
+    section automatically.
   - Breakpoints match Tailwind: 40rem (sm), 48rem (md), 64rem (lg).
 */
 @layer theme, base, components, utilities;
 
 @layer components {
   .ms-block {
-    /* Colour */
+    /* 1. Colour scales (brand-v3.ts) */
+    --_ms-primary-100: var(--ms-primary-100, var(--ms-preset-primary-100, #e6eef7));
+    --_ms-primary-200: var(--ms-primary-200, var(--ms-preset-primary-200, #b8cfe8));
+    --_ms-primary-300: var(--ms-primary-300, var(--ms-preset-primary-300, #76a2d0));
+    --_ms-primary-400: var(--ms-primary-400, var(--ms-preset-primary-400, #1d5b96));
+    --_ms-primary-500: var(--ms-primary-500, var(--ms-preset-primary-500, #184d80));
+    --_ms-primary-600: var(--ms-primary-600, var(--ms-preset-primary-600, #143f69));
+    --_ms-primary-700: var(--ms-primary-700, var(--ms-preset-primary-700, #0f3252));
+
+    --_ms-secondary-100: var(--ms-secondary-100, var(--ms-preset-secondary-100, #f5f5f5));
+    --_ms-secondary-200: var(--ms-secondary-200, var(--ms-preset-secondary-200, #e5e5e5));
+    --_ms-secondary-300: var(--ms-secondary-300, var(--ms-preset-secondary-300, #d4d4d4));
+    --_ms-secondary-400: var(--ms-secondary-400, var(--ms-preset-secondary-400, #737373));
+    --_ms-secondary-500: var(--ms-secondary-500, var(--ms-preset-secondary-500, #525252));
+    --_ms-secondary-600: var(--ms-secondary-600, var(--ms-preset-secondary-600, #404040));
+    --_ms-secondary-700: var(--ms-secondary-700, var(--ms-preset-secondary-700, #1f1f1f));
+
+    --_ms-tertiary-100: var(--ms-tertiary-100, var(--ms-preset-tertiary-100, var(--_ms-secondary-100)));
+    --_ms-tertiary-200: var(--ms-tertiary-200, var(--ms-preset-tertiary-200, var(--_ms-secondary-200)));
+    --_ms-tertiary-300: var(--ms-tertiary-300, var(--ms-preset-tertiary-300, var(--_ms-secondary-300)));
+    --_ms-tertiary-400: var(--ms-tertiary-400, var(--ms-preset-tertiary-400, var(--_ms-secondary-400)));
+    --_ms-tertiary-500: var(--ms-tertiary-500, var(--ms-preset-tertiary-500, var(--_ms-secondary-500)));
+    --_ms-tertiary-600: var(--ms-tertiary-600, var(--ms-preset-tertiary-600, var(--_ms-secondary-600)));
+    --_ms-tertiary-700: var(--ms-tertiary-700, var(--ms-preset-tertiary-700, var(--_ms-secondary-700)));
+
+    --_ms-grey-100: var(--ms-grey-100, var(--ms-preset-grey-100, #f5f5f5));
+    --_ms-grey-200: var(--ms-grey-200, var(--ms-preset-grey-200, #e5e5e5));
+    --_ms-grey-300: var(--ms-grey-300, var(--ms-preset-grey-300, #d4d4d4));
+    --_ms-grey-400: var(--ms-grey-400, var(--ms-preset-grey-400, #a3a3a3));
+    --_ms-grey-500: var(--ms-grey-500, var(--ms-preset-grey-500, #737373));
+    --_ms-grey-600: var(--ms-grey-600, var(--ms-preset-grey-600, #404040));
+    --_ms-grey-700: var(--ms-grey-700, var(--ms-preset-grey-700, #1f1f1f));
+    --_ms-error: var(--ms-error, var(--ms-preset-error, #dc2626));
+
+    /* 2. Semantic colours */
     --_ms-surface: var(--ms-surface, var(--ms-preset-surface, Canvas));
-    --_ms-subtle: var(--ms-subtle, var(--ms-preset-subtle, color-mix(in srgb, CanvasText 4%, Canvas)));
+    --_ms-subtle: var(--ms-subtle, var(--ms-preset-subtle, var(--_ms-grey-100)));
+    --_ms-dark: var(--ms-dark, var(--ms-preset-dark, var(--_ms-primary-700)));
     --_ms-card: var(--ms-card, var(--ms-preset-card, var(--_ms-surface)));
-    --_ms-text: var(--ms-text, var(--ms-preset-text, CanvasText));
+    --_ms-text: var(--ms-text, var(--ms-preset-text, var(--_ms-grey-700)));
     --_ms-heading: var(--ms-heading, var(--ms-preset-heading, var(--_ms-text)));
-    --_ms-muted: var(--ms-muted, var(--ms-preset-muted, color-mix(in srgb, var(--_ms-text) 72%, transparent)));
-    --_ms-accent: var(--ms-accent, var(--ms-preset-accent, LinkText));
-    --_ms-border: var(--ms-border, var(--ms-preset-border, color-mix(in srgb, var(--_ms-text) 18%, transparent)));
+    --_ms-text-muted: var(--ms-text-muted, var(--ms-preset-text-muted, var(--_ms-grey-500)));
+    --_ms-link: var(--ms-link, var(--ms-preset-link, var(--_ms-primary-400)));
+    --_ms-link-hover: var(--ms-link-hover, var(--ms-preset-link-hover, var(--_ms-primary-500)));
+    --_ms-border: var(--ms-border, var(--ms-preset-border, var(--_ms-grey-200)));
+    --_ms-focus: var(--ms-focus, var(--ms-preset-focus, var(--_ms-primary-300)));
     --_ms-shadow: var(--ms-shadow, var(--ms-preset-shadow, none));
+    --_ms-shadow-hover: var(--ms-shadow-hover, var(--ms-preset-shadow-hover, var(--_ms-shadow)));
     --_ms-overlay: var(--ms-overlay, var(--ms-preset-overlay, rgb(0 0 0 / 72%)));
     --_ms-overlay-text: var(--ms-overlay-text, var(--ms-preset-overlay-text, white));
 
-    /* Actions */
-    --_ms-action: var(--ms-action, var(--ms-preset-action, var(--_ms-accent)));
+    /* 3. Actions */
+    --_ms-action: var(--ms-action, var(--ms-preset-action, var(--_ms-primary-400)));
     --_ms-action-text: var(--ms-action-text, var(--ms-preset-action-text, white));
-    --_ms-action-hover: var(--ms-action-hover, var(--ms-preset-action-hover, var(--_ms-action)));
+    --_ms-action-hover: var(--ms-action-hover, var(--ms-preset-action-hover, var(--_ms-primary-500)));
+    --_ms-action-pressed: var(--ms-action-pressed, var(--ms-preset-action-pressed, var(--_ms-primary-600)));
     --_ms-action-text-hover: var(--ms-action-text-hover, var(--ms-preset-action-text-hover, var(--_ms-action-text)));
     --_ms-action-border: var(--ms-action-border, var(--ms-preset-action-border, transparent));
     --_ms-action-secondary: var(--ms-action-secondary, var(--ms-preset-action-secondary, transparent));
@@ -36,7 +77,11 @@
     );
     --_ms-action-secondary-hover: var(
       --ms-action-secondary-hover,
-      var(--ms-preset-action-secondary-hover, var(--_ms-subtle))
+      var(--ms-preset-action-secondary-hover, color-mix(in srgb, var(--_ms-action) 12%, transparent))
+    );
+    --_ms-action-secondary-pressed: var(
+      --ms-action-secondary-pressed,
+      var(--ms-preset-action-secondary-pressed, color-mix(in srgb, var(--_ms-action) 22%, transparent))
     );
     --_ms-action-secondary-text-hover: var(
       --ms-action-secondary-text-hover,
@@ -44,74 +89,62 @@
     );
     --_ms-action-secondary-border: var(
       --ms-action-secondary-border,
-      var(--ms-preset-action-secondary-border, currentColor)
+      var(--ms-preset-action-secondary-border, var(--_ms-action))
     );
 
     /* Button shape */
-    --_ms-button-font: var(--ms-button-font, var(--ms-preset-button-font, inherit));
-    --_ms-button-size: var(--ms-button-size, var(--ms-preset-button-size, 1rem));
-    --_ms-button-weight: var(--ms-button-weight, var(--ms-preset-button-weight, 650));
-    --_ms-button-tracking: var(--ms-button-tracking, var(--ms-preset-button-tracking, normal));
+    --_ms-cta-font: var(--ms-cta-font, var(--ms-preset-cta-font, var(--_ms-body-font)));
+    --_ms-button-size: var(--ms-button-size, var(--ms-preset-button-size, var(--_ms-body-size)));
+    --_ms-button-weight: var(--ms-button-weight, var(--ms-preset-button-weight, 600));
+    --_ms-button-tracking: var(--ms-button-tracking, var(--ms-preset-button-tracking, 0.02em));
     --_ms-button-transform: var(--ms-button-transform, var(--ms-preset-button-transform, none));
-    --_ms-button-leading: var(--ms-button-leading, var(--ms-preset-button-leading, 1.2));
-    --_ms-button-padding: var(--ms-button-padding, var(--ms-preset-button-padding, 0.75em 1.25em));
+    --_ms-button-leading: var(--ms-button-leading, var(--ms-preset-button-leading, 1));
+    --_ms-button-padding: var(--ms-button-padding, var(--ms-preset-button-padding, 12px 24px));
     --_ms-button-radius: var(--ms-button-radius, var(--ms-preset-button-radius, var(--_ms-radius)));
     --_ms-button-min-height: var(--ms-button-min-height, var(--ms-preset-button-min-height, auto));
 
-    /* Headings */
+    /* 4. Fonts & fluid type scale (brand-v3.ts) */
+    --_ms-body-font: var(--ms-body-font, var(--ms-preset-body-font, system-ui, sans-serif));
     --_ms-heading-font: var(--ms-heading-font, var(--ms-preset-heading-font, var(--_ms-body-font)));
-    --_ms-heading-weight: var(--ms-heading-weight, var(--ms-preset-heading-weight, 650));
-    --_ms-heading-leading: var(--ms-heading-leading, var(--ms-preset-heading-leading, 1.2));
-    --_ms-heading-tracking: var(--ms-heading-tracking, var(--ms-preset-heading-tracking, normal));
+    --_ms-heading-weight: var(--ms-heading-weight, var(--ms-preset-heading-weight, 700));
+    --_ms-heading-leading: var(--ms-heading-leading, var(--ms-preset-heading-leading, 1.1));
+    --_ms-heading-tracking: var(--ms-heading-tracking, var(--ms-preset-heading-tracking, -0.02em));
     --_ms-heading-transform: var(--ms-heading-transform, var(--ms-preset-heading-transform, none));
     --_ms-heading-measure: var(--ms-heading-measure, var(--ms-preset-heading-measure, none));
-    --_ms-h1-m: var(--ms-h1-mobile, var(--ms-preset-h1-mobile, 2.5rem));
-    --_ms-h1-d: var(--ms-h1-desktop, var(--ms-preset-h1-desktop, 3.5rem));
-    --_ms-h2-m: var(--ms-h2-mobile, var(--ms-preset-h2-mobile, 1.65rem));
-    --_ms-h2-d: var(--ms-h2-desktop, var(--ms-preset-h2-desktop, 2.25rem));
-    --_ms-h3-m: var(--ms-h3-mobile, var(--ms-preset-h3-mobile, 1.2rem));
-    --_ms-h3-d: var(--ms-h3-desktop, var(--ms-preset-h3-desktop, 1.4rem));
-    --_ms-h4-m: var(--ms-h4-mobile, var(--ms-preset-h4-mobile, 1.05rem));
-    --_ms-h4-d: var(--ms-h4-desktop, var(--ms-preset-h4-desktop, 1.15rem));
+    --_ms-h1: var(--ms-h1, var(--ms-preset-h1, clamp(40px, 36.27px + 0.99vw, 49px)));
+    --_ms-h2: var(--ms-h2, var(--ms-preset-h2, clamp(33px, 30.51px + 0.66vw, 39px)));
+    --_ms-h3: var(--ms-h3, var(--ms-preset-h3, clamp(28px, 26.76px + 0.33vw, 31px)));
+    --_ms-h4: var(--ms-h4, var(--ms-preset-h4, clamp(23px, 22.17px + 0.22vw, 25px)));
+    --_ms-h5: var(--ms-h5, var(--ms-preset-h5, clamp(19px, 18.59px + 0.11vw, 20px)));
+    --_ms-h6: var(--ms-h6, var(--ms-preset-h6, 16px));
     --_ms-item-title-font: var(--ms-item-title-font, var(--ms-preset-item-title-font, var(--_ms-heading-font)));
     --_ms-item-title-size: var(--ms-item-title-size, var(--ms-preset-item-title-size, var(--_ms-h4)));
-    --_ms-item-title-weight: var(--ms-item-title-weight, var(--ms-preset-item-title-weight, var(--_ms-heading-weight)));
-    --_ms-item-title-tracking: var(
-      --ms-item-title-tracking,
-      var(--ms-preset-item-title-tracking, var(--_ms-heading-tracking))
-    );
+    --_ms-item-title-weight: var(--ms-item-title-weight, var(--ms-preset-item-title-weight, 600));
+    --_ms-item-title-tracking: var(--ms-item-title-tracking, var(--ms-preset-item-title-tracking, -0.01em));
 
     /* Body */
-    --_ms-body-font: var(--ms-body-font, var(--ms-preset-body-font, system-ui, sans-serif));
-    --_ms-body-m: var(--ms-body-size-mobile, var(--ms-preset-body-size-mobile, 1rem));
-    --_ms-body-d: var(--ms-body-size, var(--ms-preset-body-size, var(--_ms-body-m)));
+    --_ms-body-size: var(--ms-body-size, var(--ms-preset-body-size, 16px));
     --_ms-body-leading: var(--ms-body-leading, var(--ms-preset-body-leading, 1.6));
-    --_ms-lead-m: var(--ms-lead-size-mobile, var(--ms-preset-lead-size-mobile, 1.125rem));
-    --_ms-lead-d: var(--ms-lead-size, var(--ms-preset-lead-size, 1.25rem));
-    --_ms-small: var(--ms-small-size, var(--ms-preset-small-size, 0.875rem));
+    --_ms-lead-size: var(--ms-lead-size, var(--ms-preset-lead-size, clamp(18px, 17.17px + 0.22vw, 20px)));
+    --_ms-small-size: var(--ms-small-size, var(--ms-preset-small-size, 14px));
     --_ms-measure: var(--ms-measure, var(--ms-preset-measure, 72ch));
-    --_ms-prose-gap: var(--ms-prose-gap, var(--ms-preset-prose-gap, 0.8em));
+    --_ms-prose-gap: var(--ms-prose-gap, var(--ms-preset-prose-gap, 16px));
 
-    /* Layout */
-    --_ms-width: var(--ms-width, var(--ms-preset-width, 75rem));
-    --_ms-gutter-m: var(--ms-gutter-mobile, var(--ms-preset-gutter-mobile, 1.25rem));
-    --_ms-gutter-d: var(--ms-gutter-desktop, var(--ms-preset-gutter-desktop, 2rem));
-    --_ms-space-m: var(--ms-space-mobile, var(--ms-preset-space-mobile, 2.5rem));
-    --_ms-space-d: var(--ms-space-desktop, var(--ms-preset-space-desktop, 4rem));
-    --_ms-compact-m: var(--ms-compact-space-mobile, var(--ms-preset-compact-space-mobile, 2rem));
-    --_ms-compact-d: var(--ms-compact-space-desktop, var(--ms-preset-compact-space-desktop, 3rem));
-    --_ms-section-gap-m: var(--ms-section-gap-mobile, var(--ms-preset-section-gap-mobile, 1.75rem));
-    --_ms-section-gap-d: var(--ms-section-gap-desktop, var(--ms-preset-section-gap-desktop, 2.5rem));
-    --_ms-heading-gap: var(--ms-heading-gap, var(--ms-preset-heading-gap, 0.75rem));
-    --_ms-gap: var(--ms-gap, var(--ms-preset-gap, 1rem));
-    --_ms-grid-gap: var(--ms-grid-gap, var(--ms-preset-grid-gap, 1.5rem));
-    --_ms-actions-space: var(--ms-actions-space, var(--ms-preset-actions-space, 0.5rem));
-    --_ms-reading-width: var(--ms-reading-width, var(--ms-preset-reading-width, 48rem));
-
-    /* Shapes and media */
-    --_ms-radius: var(--ms-radius, var(--ms-preset-radius, 0.5rem));
-    --_ms-card-padding: var(--ms-card-padding, var(--ms-preset-card-padding, 1.5rem));
-    --_ms-band-padding: var(--ms-band-padding, var(--ms-preset-band-padding, 2.5rem));
+    /* 5. Corners, borders, spacing & layout (brand-v3.ts) */
+    --_ms-radius: var(--ms-radius, var(--ms-preset-radius, 12px));
+    --_ms-border-width: var(--ms-border-width, var(--ms-preset-border-width, 1px));
+    --_ms-width: var(--ms-width, var(--ms-preset-width, 1280px));
+    --_ms-side-space: var(--ms-side-space, var(--ms-preset-side-space, 32px));
+    --_ms-section-space: var(--ms-section-space, var(--ms-preset-section-space, clamp(56px, 39.42px + 4.42vw, 96px)));
+    --_ms-compact-space: var(--ms-compact-space, var(--ms-preset-compact-space, clamp(32px, 25.37px + 1.77vw, 48px)));
+    --_ms-section-gap: var(--ms-section-gap, var(--ms-preset-section-gap, clamp(24px, 20.69px + 0.88vw, 32px)));
+    --_ms-heading-gap: var(--ms-heading-gap, var(--ms-preset-heading-gap, 12px));
+    --_ms-gap: var(--ms-gap, var(--ms-preset-gap, 16px));
+    --_ms-card-gap: var(--ms-card-gap, var(--ms-preset-card-gap, 24px));
+    --_ms-actions-space: var(--ms-actions-space, var(--ms-preset-actions-space, 8px));
+    --_ms-reading-width: var(--ms-reading-width, var(--ms-preset-reading-width, 720px));
+    --_ms-card-padding: var(--ms-card-padding, var(--ms-preset-card-padding, 24px));
+    --_ms-band-padding: var(--ms-band-padding, var(--ms-preset-band-padding, 40px));
 
     /* Call-to-action band (`render.band`). Defaults keep the page's own colours. */
     --_ms-cta-surface: var(--ms-cta-surface, var(--ms-preset-cta-surface, var(--_ms-subtle)));
@@ -138,6 +171,8 @@
       --ms-cta-secondary-border,
       var(--ms-preset-cta-secondary-border, var(--_ms-action-secondary-border))
     );
+
+    /* Media & embeds */
     --_ms-cell-padding: var(--ms-cell-padding, var(--ms-preset-cell-padding, 0.6em 0.85em));
     --_ms-carousel-width: var(--ms-carousel-width, var(--ms-preset-carousel-width, 17rem));
     --_ms-media-max-height: var(--ms-media-max-height, var(--ms-preset-media-max-height, 32rem));
@@ -153,40 +188,73 @@
     --_ms-article-spacing: var(--ms-article-spacing, var(--ms-preset-article-spacing, 1.5rem));
     --_ms-article-gap: var(--ms-article-gap, var(--ms-preset-article-gap, var(--_ms-gap)));
 
-    /* Current breakpoint values */
-    --_ms-h1: var(--_ms-h1-m);
-    --_ms-h2: var(--_ms-h2-m);
-    --_ms-h3: var(--_ms-h3-m);
-    --_ms-h4: var(--_ms-h4-m);
-    --_ms-body: var(--_ms-body-m);
-    --_ms-lead: var(--_ms-lead-m);
-    --_ms-gutter: var(--_ms-gutter-m);
-    --_ms-space: var(--_ms-space-m);
-    --_ms-compact: var(--_ms-compact-m);
-    --_ms-panel-gap: var(--_ms-section-gap-m);
+    /* 6. Motion (brand-v3.ts) */
+    --_ms-duration-fast: var(--ms-duration-fast, var(--ms-preset-duration-fast, 150ms));
+    --_ms-duration-base: var(--ms-duration-base, var(--ms-preset-duration-base, 200ms));
+    --_ms-duration-slow: var(--ms-duration-slow, var(--ms-preset-duration-slow, 400ms));
+    --_ms-duration-press: var(--ms-duration-press, var(--ms-preset-duration-press, 80ms));
+    --_ms-ease: var(--ms-ease, var(--ms-preset-ease, cubic-bezier(0.22, 1, 0.36, 1)));
+    --_ms-lift-button: var(--ms-lift-button, var(--ms-preset-lift-button, -1px));
+    --_ms-lift-card: var(--ms-lift-card, var(--ms-preset-lift-card, -4px));
+    --_ms-zoom-image: var(--ms-zoom-image, var(--ms-preset-zoom-image, 1.03));
+    --_ms-reveal-distance: var(--ms-reveal-distance, var(--ms-preset-reveal-distance, 16px));
+    --_ms-reveal-duration: var(--ms-reveal-duration, var(--ms-preset-reveal-duration, 600ms));
+    --_ms-reveal-stagger: var(--ms-reveal-stagger, var(--ms-preset-reveal-stagger, 100ms));
+
+    /* Resolved active layout values */
+    --_ms-gutter: min(16px, var(--_ms-side-space));
+    --_ms-space: var(--_ms-section-space);
+    --_ms-panel-gap: var(--_ms-section-gap);
 
     min-width: 0;
     padding-block: var(--_ms-space);
     background: var(--_ms-surface);
     color: var(--_ms-text);
     font-family: var(--_ms-body-font);
-    font-size: var(--_ms-body);
+    font-size: var(--_ms-body-size);
+    font-weight: 400;
     line-height: var(--_ms-body-leading);
   }
 
   /* Reset with zero specificity so every rule below wins. */
-  :where(.ms-block) :where(h1, h2, h3, h4, p, figure, blockquote, dl, dd, ul, ol) {
+  :where(.ms-block) :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd, ul, ol) {
     margin: 0;
     overflow-wrap: break-word;
   }
 
+  .ms-block ::placeholder {
+    color: var(--_ms-grey-400);
+  }
+
+  /* Surfaces: base, subtle, dark (brand-v3.ts) */
   .ms-block[data-surface='subtle'] {
     background: var(--_ms-subtle);
   }
+  .ms-block[data-surface='dark'] {
+    --_ms-heading: #ffffff;
+    --_ms-text: #ffffff;
+    --_ms-text-muted: var(--_ms-grey-300);
+    --_ms-border: var(--_ms-grey-600);
+    --_ms-card: transparent;
+    --_ms-shadow: none;
+    --_ms-shadow-hover: none;
+    --_ms-link: var(--_ms-primary-200);
+    --_ms-link-hover: var(--_ms-primary-100);
+    --_ms-action-secondary-text: #ffffff;
+    --_ms-action-secondary-text-hover: #ffffff;
+    --_ms-action-secondary-border: #ffffff;
+    --_ms-action-secondary-hover: rgb(255 255 255 / 12%);
+    --_ms-action-secondary-pressed: rgb(255 255 255 / 22%);
+    background: var(--_ms-dark);
+    color: var(--_ms-text);
+  }
+
   /* Two sections on the same surface share one gap instead of stacking two paddings. */
   .ms-block:not([data-ms-band='full'])[data-surface='base'] + .ms-block:not([data-ms-band='full'])[data-surface='base'],
   .ms-block:not([data-ms-band='full'])[data-surface='subtle']
-    + .ms-block:not([data-ms-band='full'])[data-surface='subtle'] {
+    + .ms-block:not([data-ms-band='full'])[data-surface='subtle'],
+  .ms-block:not([data-ms-band='full'])[data-surface='dark']
+    + .ms-block:not([data-ms-band='full'])[data-surface='dark'] {
     padding-block-start: 0;
   }
   .ms-block.ms-lead:not([data-ms-band]) + .ms-block[data-surface='base']:not([data-ms-band='full']) {
@@ -200,43 +268,44 @@
     padding-block-start: 0;
   }
   .ms-block.ms-lead:is([data-massic-section='massic_header_compact'], [data-massic-section='massic_hero_minimal']) {
-    --_ms-space: var(--_ms-compact);
+    --_ms-space: var(--_ms-compact-space);
   }
   .ms-block.ms-article-block {
     --_ms-panel-gap: var(--_ms-article-gap);
     padding-block: var(--_ms-article-spacing);
     background: transparent;
   }
+
   /*
     Article typography. A blog body reads at article size, not at the landing page's display scale. Every size is a
     multiple of the body size, so any site (with any preset, or none) gets the same proportions. Sites tune with
-    --ms-article-* only; the page's own --ms-h2-*, --ms-h3-* and --ms-measure never reach an article.
+    --ms-article-* only; the page's own --ms-h2, --ms-h3 and --ms-measure never reach an article.
   */
   .ms-block.ms-article-block,
   .ms-block.ms-blog-hero {
-    --_ms-body-m: var(
-      --ms-article-body-size-mobile,
-      var(--ms-body-size-mobile, var(--ms-preset-body-size-mobile, 1rem))
-    );
-    --_ms-body-d: var(--ms-article-body-size, var(--ms-body-size, var(--ms-preset-body-size, var(--_ms-body-m))));
+    --_ms-body-size: var(--ms-article-body-size, var(--ms-body-size, var(--ms-preset-body-size, 16px)));
     --_ms-body-leading: var(--ms-article-leading, 1.7);
     --_ms-measure: var(--ms-article-measure, 65ch);
-    --_ms-lead-m: calc(var(--_ms-body-m) * 1.2);
-    --_ms-lead-d: calc(var(--_ms-body-d) * 1.2);
-    --_ms-h2-m: var(--ms-article-h2-mobile, calc(var(--_ms-body-m) * 1.5));
-    --_ms-h2-d: var(--ms-article-h2-desktop, calc(var(--_ms-body-d) * 1.75));
-    --_ms-h3-m: var(--ms-article-h3-mobile, calc(var(--_ms-body-m) * 1.25));
-    --_ms-h3-d: var(--ms-article-h3-desktop, calc(var(--_ms-body-d) * 1.3));
-    --_ms-h4-m: var(--ms-article-h4-mobile, calc(var(--_ms-body-m) * 1.05));
-    --_ms-h4-d: var(--ms-article-h4-desktop, calc(var(--_ms-body-d) * 1.1));
+    --_ms-lead-size: calc(var(--_ms-body-size) * 1.2);
+    --_ms-h2: var(
+      --ms-article-h2,
+      clamp(calc(var(--_ms-body-size) * 1.5), 2vw + 0.8rem, calc(var(--_ms-body-size) * 1.75))
+    );
+    --_ms-h3: var(
+      --ms-article-h3,
+      clamp(calc(var(--_ms-body-size) * 1.25), 1.5vw + 0.7rem, calc(var(--_ms-body-size) * 1.35))
+    );
+    --_ms-h4: var(--ms-article-h4, calc(var(--_ms-body-size) * 1.1));
     --_ms-article-h2-space: var(--ms-article-h2-space, 1.75em);
     --_ms-article-h3-space: var(--ms-article-h3-space, 1.25em);
   }
   /* The blog header: a title at article size, a compact space around it, and the post's meta line above it. */
   .ms-block.ms-blog-hero {
-    --_ms-space: var(--_ms-compact);
-    --_ms-h1-m: var(--ms-article-h1-mobile, calc(var(--_ms-body-m) * 1.9));
-    --_ms-h1-d: var(--ms-article-h1-desktop, calc(var(--_ms-body-d) * 2.5));
+    --_ms-space: var(--_ms-compact-space);
+    --_ms-h1: var(
+      --ms-article-h1,
+      clamp(calc(var(--_ms-body-size) * 1.9), 3vw + 1rem, calc(var(--_ms-body-size) * 2.5))
+    );
   }
   .ms-block.ms-blog-hero .ms-lede {
     max-width: var(--_ms-measure);
@@ -248,8 +317,10 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    color: var(--_ms-muted);
-    font-size: var(--_ms-small);
+    color: var(--_ms-text-muted);
+    font-size: var(--_ms-small-size);
+    line-height: 1.5;
+    letter-spacing: 0.01em;
   }
   .ms-blog-meta li + li::before {
     content: '·';
@@ -259,29 +330,29 @@
   .ms-block.ms-article-block .ms-prose > * + h2 {
     margin-block-start: var(--_ms-article-h2-space);
   }
-  .ms-block.ms-article-block .ms-prose > * + :is(h3, h4) {
+  .ms-block.ms-article-block .ms-prose > * + :is(h3, h4, h5, h6) {
     margin-block-start: var(--_ms-article-h3-space);
   }
-  .ms-block.ms-article-block .ms-prose :is(h2, h3, h4) + :not(:is(h2, h3, h4)) {
+  .ms-block.ms-article-block .ms-prose :is(h2, h3, h4, h5, h6) + :not(:is(h2, h3, h4, h5, h6)) {
     margin-block-start: var(--_ms-heading-gap);
   }
-  .ms-block.ms-article-block .ms-prose :is(h2, h3, h4) {
+  .ms-block.ms-article-block .ms-prose :is(h2, h3, h4, h5, h6) {
     text-wrap: balance;
   }
   .ms-block.ms-article-block .ms-prose li + li {
     margin-block-start: 0.5em;
   }
   .ms-block.ms-article-block .ms-prose li::marker {
-    color: var(--_ms-accent);
+    color: var(--_ms-link);
   }
   .ms-block.ms-article-block .ms-prose blockquote {
-    font-size: var(--_ms-lead);
+    font-size: var(--_ms-lead-size);
     line-height: var(--_ms-heading-leading);
   }
   .ms-block.ms-article-block .ms-prose figcaption {
     margin-block-start: 0.5em;
-    font-size: var(--_ms-small);
-    color: var(--_ms-muted);
+    font-size: var(--_ms-small-size);
+    color: var(--_ms-text-muted);
   }
 
   /* A Massic blog post beside the site's blog sidebar, which owns its own breakpoints and sticky behaviour. */
@@ -292,10 +363,9 @@
     /* Column layouts inside the article follow the article's width, not the viewport's. */
     container-type: inline-size;
   }
-  /* A header directly above an article: its bottom space and the article's top space would stack into one large gap.
-     The header keeps compact space below it, and the article starts at its own spacing. */
+  /* A header directly above an article: its bottom space and the article's top space would stack into one large gap. */
   .ms-block:has(+ .ms-blog-article) {
-    padding-block-end: var(--_ms-compact);
+    padding-block-end: var(--_ms-compact-space);
   }
   .ms-block.ms-blog-article {
     padding-block-start: var(--_ms-article-spacing);
@@ -304,7 +374,7 @@
   @container (max-width: 56rem) {
     .ms-blog-body .ms-split {
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--_ms-grid-gap);
+      gap: var(--_ms-card-gap);
       align-items: start;
     }
     .ms-blog-body .ms-split-list > :first-child {
@@ -369,7 +439,9 @@
     :is(.ms-card, .ms-table-scroll, .ms-disclosures, .ms-prose, .ms-checklist, .ms-numbered, .ms-list, dl, form) {
     text-align: start;
   }
-  .ms-block[data-ms-align='center'] .ms-inner :is(p, .ms-title, .ms-subtitle, .ms-media):not(.ms-card *, .ms-prose *) {
+  .ms-block[data-ms-align='center']
+    .ms-inner
+    :is(p, .ms-title, .ms-subtitle, .ms-media, .ms-media-frame):not(.ms-card *, .ms-prose *) {
     margin-inline: auto;
   }
   .ms-block[data-ms-align='center'] .ms-actions:not(.ms-card *) {
@@ -382,7 +454,23 @@
     white-space: pre-line;
   }
   .ms-muted {
-    color: var(--_ms-muted);
+    color: var(--_ms-text-muted);
+  }
+  .ms-error {
+    color: var(--_ms-error);
+  }
+  .ms-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25em 0.75em;
+    border-radius: var(--_ms-radius);
+    background: var(--_ms-secondary-100);
+    color: var(--_ms-secondary-700);
+    font-size: var(--_ms-small-size);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
 
   /* Stacks and grids */
@@ -409,18 +497,18 @@
   .ms-split {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--_ms-grid-gap);
+    gap: var(--_ms-card-gap);
   }
   .ms-split {
     align-items: center;
   }
 
-  /* Type */
+  /* Type (brand-v3.ts scale, line-height & letter-spacing) */
   .ms-title,
   .ms-subtitle,
   .ms-item-title,
   .ms-stat,
-  .ms-prose :is(h2, h3, h4) {
+  .ms-prose :is(h2, h3, h4, h5, h6) {
     color: var(--_ms-heading);
     font-family: var(--_ms-heading-font);
     font-weight: var(--_ms-heading-weight);
@@ -443,11 +531,16 @@
   .ms-subtitle,
   .ms-prose h3 {
     font-size: var(--_ms-h3);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
     scroll-margin-top: var(--_ms-anchor-offset);
   }
   .ms-item-title,
   .ms-prose h4 {
     font-size: var(--_ms-h4);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
   }
   .ms-item-title {
     font-size: var(--_ms-item-title-size);
@@ -455,12 +548,28 @@
     font-weight: var(--_ms-item-title-weight);
     letter-spacing: var(--_ms-item-title-tracking);
   }
+  .ms-prose h5,
+  h5.ms-subtitle {
+    font-size: var(--_ms-h5);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+  .ms-prose h6,
+  h6.ms-subtitle {
+    font-size: var(--_ms-h6);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
   .ms-lede,
   .ms-featured-quote {
-    font-size: var(--_ms-lead);
+    font-size: var(--_ms-lead-size);
   }
   .ms-small {
-    font-size: var(--_ms-small);
+    font-size: var(--_ms-small-size);
+    line-height: 1.5;
+    letter-spacing: 0.01em;
   }
 
   .ms-prose > * + * {
@@ -476,14 +585,19 @@
     list-style: decimal;
   }
   .ms-prose blockquote {
-    border-inline-start: 0.2em solid var(--_ms-accent);
+    border-inline-start: 0.2em solid var(--_ms-link);
     padding-inline-start: var(--_ms-gap);
   }
   .ms-prose a,
   .ms-link {
-    color: var(--_ms-accent);
+    color: var(--_ms-link);
     text-decoration: underline;
     text-underline-offset: 0.18em;
+    transition: color var(--_ms-duration-base) var(--_ms-ease);
+  }
+  .ms-prose a:hover,
+  .ms-link:hover {
+    color: var(--_ms-link-hover);
   }
   .ms-prose code {
     border-radius: var(--_ms-radius);
@@ -514,15 +628,16 @@
   .ms-button,
   .ms-button-secondary,
   .ms-chip {
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5em;
     min-height: var(--_ms-button-min-height);
     padding: var(--_ms-button-padding);
-    border: 1px solid var(--_ms-action-border);
+    border: var(--_ms-border-width) solid var(--_ms-action-border);
     border-radius: var(--_ms-button-radius);
-    font-family: var(--_ms-button-font);
+    font-family: var(--_ms-cta-font);
     font-size: var(--_ms-button-size);
     font-weight: var(--_ms-button-weight);
     line-height: var(--_ms-button-leading);
@@ -532,9 +647,11 @@
     text-transform: var(--_ms-button-transform);
     cursor: pointer;
     transition:
-      background-color 0.15s,
-      color 0.15s,
-      border-color 0.15s;
+      background-color var(--_ms-duration-base) var(--_ms-ease),
+      color var(--_ms-duration-base) var(--_ms-ease),
+      border-color var(--_ms-duration-base) var(--_ms-ease),
+      box-shadow var(--_ms-duration-base) var(--_ms-ease),
+      transform var(--_ms-duration-base) var(--_ms-ease);
   }
   .ms-button,
   .ms-chip:is([aria-pressed='true'], [aria-selected='true']) {
@@ -545,6 +662,11 @@
     background: var(--_ms-action-hover);
     color: var(--_ms-action-text-hover);
   }
+  .ms-button:active {
+    background: var(--_ms-action-pressed);
+    transform: translateY(0);
+    transition-duration: var(--_ms-duration-press);
+  }
   .ms-button-secondary {
     border-color: var(--_ms-action-secondary-border);
     background: var(--_ms-action-secondary);
@@ -554,10 +676,28 @@
     background: var(--_ms-action-secondary-hover);
     color: var(--_ms-action-secondary-text-hover);
   }
+  .ms-button-secondary:active {
+    background: var(--_ms-action-secondary-pressed);
+    transform: translateY(0);
+    transition-duration: var(--_ms-duration-press);
+  }
   .ms-chip {
     border-color: var(--_ms-border);
     background: transparent;
     color: var(--_ms-text);
+    transition-duration: var(--_ms-duration-fast);
+  }
+  .ms-chip:hover {
+    border-color: var(--_ms-primary-300);
+  }
+  .ms-button:is(:disabled, [aria-disabled='true']),
+  .ms-button-secondary:is(:disabled, [aria-disabled='true']),
+  .ms-chip:is(:disabled, [aria-disabled='true']) {
+    background: var(--_ms-grey-300);
+    color: var(--_ms-grey-500);
+    border-color: var(--_ms-grey-300);
+    cursor: not-allowed;
+    pointer-events: none;
   }
 
   /*
@@ -587,6 +727,9 @@
   .ms-block .ms-action.ms-button:hover {
     background-color: var(--_ms-action-hover) !important;
   }
+  .ms-block .ms-action.ms-button:active {
+    background-color: var(--_ms-action-pressed) !important;
+  }
   .ms-block .ms-action.ms-button-secondary {
     border-color: var(--_ms-action-secondary-border) !important;
     background-color: var(--_ms-action-secondary) !important;
@@ -594,9 +737,14 @@
   .ms-block .ms-action.ms-button-secondary:hover {
     background-color: var(--_ms-action-secondary-hover) !important;
   }
+  .ms-block .ms-action.ms-button-secondary:active {
+    background-color: var(--_ms-action-secondary-pressed) !important;
+  }
+
+  /* Focus ring: Primary 300, 2px solid, 2px offset, no delay (brand-v3.ts) */
   .ms-block :focus-visible {
-    outline: 0.15em solid var(--_ms-accent);
-    outline-offset: 0.2em;
+    outline: 2px solid var(--_ms-focus);
+    outline-offset: 2px;
   }
   .ms-block [hidden] {
     display: none !important;
@@ -610,7 +758,7 @@
     min-width: 0;
     height: 100%;
     padding: var(--_ms-card-padding);
-    border: 1px solid var(--_ms-border);
+    border: var(--_ms-border-width) solid var(--_ms-border);
     border-radius: var(--_ms-radius);
     background: var(--_ms-card);
     box-shadow: var(--_ms-shadow);
@@ -619,6 +767,10 @@
     display: flex;
     flex-direction: column;
     gap: var(--_ms-gap);
+    transition:
+      transform var(--_ms-duration-base) var(--_ms-ease),
+      box-shadow var(--_ms-duration-base) var(--_ms-ease),
+      border-color var(--_ms-duration-base) var(--_ms-ease);
   }
   .ms-card > .ms-stack {
     display: flex;
@@ -634,8 +786,11 @@
   .ms-note {
     background: var(--_ms-subtle);
   }
+  .ms-emphasis {
+    border-color: var(--_ms-tertiary-300);
+  }
   .ms-note {
-    border-inline-start: 0.25em solid var(--_ms-accent);
+    border-inline-start: 0.25em solid var(--_ms-link);
   }
   .ms-band {
     padding: var(--_ms-band-padding);
@@ -647,7 +802,7 @@
   .ms-block[data-ms-band='contained'] .ms-band {
     --_ms-heading: var(--_ms-cta-heading);
     --_ms-text: var(--_ms-cta-text);
-    --_ms-muted: var(--_ms-cta-muted);
+    --_ms-text-muted: var(--_ms-cta-muted);
     --_ms-action: var(--_ms-cta-action);
     --_ms-action-text: var(--_ms-cta-action-text);
     --_ms-action-hover: var(--_ms-cta-action-hover);
@@ -670,11 +825,16 @@
     box-shadow: none;
   }
   .ms-icon {
-    color: var(--_ms-accent);
+    color: var(--_ms-primary-400);
     font-size: var(--_ms-h3);
+    transition: color var(--_ms-duration-fast) var(--_ms-ease);
   }
 
-  /* Media */
+  /* Media & clipped zoom frame */
+  .ms-media-frame {
+    overflow: hidden;
+    border-radius: var(--_ms-radius);
+  }
   .ms-media {
     display: block;
     width: 100%;
@@ -682,30 +842,34 @@
     max-height: var(--_ms-media-max-height);
     object-fit: contain;
     border-radius: var(--_ms-radius);
+    transition: transform var(--_ms-duration-slow) var(--_ms-ease);
+  }
+  .ms-media-frame > .ms-media {
+    border-radius: 0;
   }
   /*
     Framed media: galleries, carousels, cards and split images. Every item gets the same frame whatever the upload's
     shape, so rows line up. Photos fill it from their hotspot; graphics (logos, badges) sit whole inside it and are
     never enlarged past their own size, so they stay sharp.
   */
-  :is(.ms-scroll, .ms-grid) > figure > img.ms-media,
-  .ms-card > img.ms-media,
-  .ms-split > * > img.ms-media {
+  :is(.ms-scroll, .ms-grid) > figure img.ms-media,
+  .ms-card img.ms-media,
+  .ms-split img.ms-media {
     box-sizing: border-box;
     aspect-ratio: var(--_ms-media-ratio);
     max-height: none;
     object-fit: cover;
   }
-  .ms-split > * > img.ms-media {
+  .ms-split img.ms-media {
     aspect-ratio: var(--_ms-split-media-ratio);
   }
-  [data-massic-section^='massic_people'] .ms-card > img.ms-media {
+  [data-massic-section^='massic_people'] .ms-card img.ms-media {
     aspect-ratio: var(--_ms-portrait-ratio);
     object-position: 50% 25%;
   }
-  :is(.ms-scroll, .ms-grid) > figure > img.ms-media[data-ms-media='graphic'],
-  .ms-card > img.ms-media[data-ms-media='graphic'],
-  .ms-split > * > img.ms-media[data-ms-media='graphic'] {
+  :is(.ms-scroll, .ms-grid) > figure img.ms-media[data-ms-media='graphic'],
+  .ms-card img.ms-media[data-ms-media='graphic'],
+  .ms-split img.ms-media[data-ms-media='graphic'] {
     padding: 12%;
     background: var(--_ms-media-backdrop);
     object-fit: scale-down;
@@ -740,7 +904,7 @@
     display: grid;
     grid-auto-columns: min(var(--_ms-carousel-width), 82%);
     grid-auto-flow: column;
-    gap: var(--_ms-grid-gap);
+    gap: var(--_ms-card-gap);
     overflow-x: auto;
     padding-block-end: 0.5rem;
     scroll-snap-type: x mandatory;
@@ -764,7 +928,7 @@
     list-style: none;
   }
   .ms-list {
-    gap: var(--_ms-grid-gap);
+    gap: var(--_ms-card-gap);
   }
   .ms-list > li.ms-stack {
     gap: calc(var(--_ms-gap) / 2);
@@ -778,10 +942,11 @@
     content: '✓';
     position: absolute;
     inset-inline-start: 0;
-    color: var(--_ms-accent);
+    color: var(--_ms-primary-400);
   }
   .ms-checklist-minus li::before {
     content: '−';
+    color: var(--_ms-error);
   }
   .ms-numbered {
     padding-inline-start: 1.6em;
@@ -792,26 +957,26 @@
     padding-inline: 0.25em;
   }
   .ms-numbered > li::marker {
-    color: var(--_ms-accent);
-    font-weight: 650;
+    color: var(--_ms-primary-400);
+    font-weight: 600;
   }
   .ms-timeline {
     margin-inline-start: 0.25em;
     padding-block: 0.75em;
-    border-inline-start: 1px solid var(--_ms-border);
+    border-inline-start: var(--_ms-border-width) solid var(--_ms-border);
   }
 
   .ms-detail-list {
-    gap: 0 calc(var(--_ms-grid-gap) * 1.5);
+    gap: 0 calc(var(--_ms-card-gap) * 1.5);
   }
   .ms-detail-list > li {
     padding-block: calc(var(--_ms-gap) * 1.25);
-    border-block-start: 1px solid var(--_ms-border);
+    border-block-start: var(--_ms-border-width) solid var(--_ms-border);
   }
   .ms-details {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-    gap: var(--_ms-grid-gap);
+    gap: var(--_ms-card-gap);
   }
   .ms-details > div {
     display: grid;
@@ -829,7 +994,7 @@
   }
   .ms-table :is(td, th) {
     padding: var(--_ms-cell-padding);
-    border-block-end: 1px solid var(--_ms-border);
+    border-block-end: var(--_ms-border-width) solid var(--_ms-border);
     text-align: start;
     vertical-align: top;
   }
@@ -859,25 +1024,79 @@
   }
   .ms-meter {
     width: 100%;
-    accent-color: var(--_ms-accent);
+    accent-color: var(--_ms-primary-400);
   }
   .ms-disclosures details {
     padding-block: var(--_ms-gap);
-    border-block-start: 1px solid var(--_ms-border);
+    border-block-start: var(--_ms-border-width) solid var(--_ms-border);
   }
   .ms-disclosures details:last-child {
-    border-block-end: 1px solid var(--_ms-border);
+    border-block-end: var(--_ms-border-width) solid var(--_ms-border);
   }
   .ms-disclosures summary {
     color: var(--_ms-heading);
-    font-weight: 650;
+    font-weight: 600;
     cursor: pointer;
   }
   .ms-disclosures .ms-prose {
     margin-block-start: calc(var(--_ms-gap) / 2);
   }
 
+  /* Scroll reveal (opt-in via [data-ms-reveal='pending'] → [data-ms-reveal='visible']) */
+  .ms-block[data-ms-reveal='pending'] {
+    opacity: 0;
+    transform: translateY(var(--_ms-reveal-distance));
+  }
+  .ms-block[data-ms-reveal='visible'] {
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+      opacity var(--_ms-reveal-duration) var(--_ms-ease),
+      transform var(--_ms-reveal-duration) var(--_ms-ease);
+    transition-delay: calc(var(--_ms-reveal-index, 0) * var(--_ms-reveal-stagger));
+  }
+
+  /* Hover motion: pointer devices only (brand-v3.ts) */
+  @media (hover: hover) {
+    .ms-button:hover,
+    .ms-button-secondary:hover {
+      transform: translateY(var(--_ms-lift-button));
+    }
+    .ms-card:hover {
+      transform: translateY(var(--_ms-lift-card));
+      box-shadow: var(--_ms-shadow-hover);
+    }
+    .ms-block[data-surface='dark'] .ms-card:hover {
+      border-color: var(--_ms-primary-300);
+      box-shadow: none;
+    }
+    .ms-card:hover .ms-media-frame > img.ms-media:not([data-ms-media='graphic']),
+    figure:hover .ms-media-frame > img.ms-media:not([data-ms-media='graphic']) {
+      transform: scale(var(--_ms-zoom-image));
+    }
+  }
+
+  /* Reduced motion: turn off lift, zoom and reveal; keep colour and border fades (brand-v3.ts) */
+  @media (prefers-reduced-motion: reduce) {
+    .ms-button:hover,
+    .ms-button-secondary:hover,
+    .ms-card:hover,
+    .ms-card:hover .ms-media-frame > img.ms-media,
+    figure:hover .ms-media-frame > img.ms-media {
+      transform: none;
+    }
+    .ms-block[data-ms-reveal='pending'],
+    .ms-block[data-ms-reveal='visible'] {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+  }
+
   @media (min-width: 40rem) {
+    .ms-block {
+      --_ms-gutter: min(24px, var(--_ms-side-space));
+    }
     .ms-cols-2,
     .ms-cols-3,
     .ms-cols-4,
@@ -895,8 +1114,8 @@
       grid-column: span 2;
     }
     /* A wide frame across two columns keeps the row's height. */
-    :is(.ms-scroll, .ms-grid) > figure.ms-bento-span > img.ms-media,
-    .ms-bento-span > .ms-card > img.ms-media {
+    :is(.ms-scroll, .ms-grid) > figure.ms-bento-span img.ms-media,
+    .ms-bento-span > .ms-card img.ms-media {
       aspect-ratio: calc(var(--_ms-media-ratio) * 2);
     }
     /*
@@ -925,23 +1144,14 @@
       grid-column: 1 / -1;
     }
     .ms-block {
-      --_ms-h1: var(--_ms-h1-d);
-      --_ms-h2: var(--_ms-h2-d);
-      --_ms-h3: var(--_ms-h3-d);
-      --_ms-h4: var(--_ms-h4-d);
-      --_ms-body: var(--_ms-body-d);
-      --_ms-lead: var(--_ms-lead-d);
-      --_ms-gutter: var(--_ms-gutter-d);
-      --_ms-space: var(--_ms-space-d);
-      --_ms-compact: var(--_ms-compact-d);
-      --_ms-panel-gap: var(--_ms-section-gap-d);
+      --_ms-gutter: var(--_ms-side-space);
     }
     .ms-block.ms-article-block {
       --_ms-panel-gap: var(--_ms-article-gap);
     }
     .ms-split {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: calc(var(--_ms-grid-gap) * 2);
+      gap: calc(var(--_ms-card-gap) * 2);
     }
     .ms-split > * {
       container-type: inline-size;
