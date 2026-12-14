@@ -16,7 +16,7 @@ const picture = item.image_ref ?? item.photo_ref;
 ---
 
 <article class:list={['ms-card', mode === 'rows' && 'ms-card-row', item.emphasis === true && 'ms-emphasis']}>
-  {picture && <Media value={picture} resolveAsset={options?.resolveAsset} />}
+  {picture && <Media value={picture} resolveAsset={options?.resolveAsset} framed />}
   <div class="ms-stack">
     {
       item.icon && (

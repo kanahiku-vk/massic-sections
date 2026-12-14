@@ -1,20 +1,23 @@
 ---
 // Live setup check: what `massic doctor` cannot see without a browser.
 const required = [
-  'surface',
   'text',
   'heading',
-  'accent',
+  'text-muted',
+  'link',
   'action',
-  'action-text',
+  'action-hover',
+  'subtle',
+  'border',
   'heading-font',
   'body-font',
-  'h1-desktop',
-  'h2-desktop',
+  'cta-font',
+  'h1',
+  'h2',
   'width',
-  'gutter-mobile',
-  'gutter-desktop',
-  'space-desktop',
+  'side-space',
+  'section-space',
+  'card-gap',
 ];
 ---
 
@@ -67,7 +70,7 @@ const required = [
         ? [true, 'Section content lines up with the header content.']
         : [
             false,
-            `Section content starts ${Math.abs(gap)}px ${gap > 0 ? 'right' : 'left'} of the header content. Check --ms-width and --ms-gutter-*.`,
+            `Section content starts ${Math.abs(gap)}px ${gap > 0 ? 'right' : 'left'} of the header content. Check --ms-width and --ms-side-space.`,
           ]
     );
   }
@@ -146,7 +149,7 @@ const required = [
             false,
             `${padded.length} sections have more than 1.5× their section spacing. A site rule is adding padding to .ms-block.`,
           ]
-        : [true, `Section spacing follows --ms-space-*: ${Math.round(space)}px between sections at this width.`]
+        : [true, `Section spacing follows --ms-section-space: ${Math.round(space)}px between sections at this width.`]
     );
   }
 

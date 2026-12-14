@@ -44,7 +44,7 @@ const pairs =
               ))}
             </ul>
           ) : mode === 'media' ? (
-            <Media value={section[field]} resolveAsset={options?.resolveAsset} />
+            <Media value={section[field]} resolveAsset={options?.resolveAsset} framed />
           ) : (
             <RichText value={section[field]} />
           )}

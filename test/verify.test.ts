@@ -13,6 +13,7 @@ import {
 } from '../src/core/convert.ts';
 import { collectHeadings } from '../src/core/headings.ts';
 import { blogMeta, readingMinutes } from '../src/astro/blogMeta.ts';
+import { MS_VARIABLE_NAMES, msVariablesToCss, msVariablesToStyle } from '../src/core/tokens.ts';
 import { massicHeroField, massicSchemaTypes } from '../src/sanity/schemas.ts';
 
 const library = fileURLToPath(new URL('../src/', import.meta.url));
@@ -143,6 +144,38 @@ describe('sections render', () => {
       }
     });
   }
+  test('dark surface renders data-surface="dark"', async () => {
+    const first = (convert('service-area-riverside').draft.sections as { _type: string }[])[0];
+    const html = await render(first, { surface: 'dark' });
+    assert.match(html, /data-surface="dark"/);
+  });
+});
+
+describe('brand-v3 design tokens', () => {
+  test('every brand-v3 --ms-* variable is read by massic.css', () => {
+    const css = readFileSync(`${library}styles/massic.css`, 'utf8');
+    assert.equal(MS_VARIABLE_NAMES.length, 72);
+    for (const name of MS_VARIABLE_NAMES) {
+      assert.ok(css.includes(`var(${name},`), `massic.css should read ${name}`);
+    }
+  });
+  test('msVariablesToCss and msVariablesToStyle serialize brand-v3 variables', () => {
+    const sample = {
+      '--ms-primary-400': '#1C649E',
+      '--ms-heading-font': 'Funnel Display',
+      '--ms-duration-base': '200ms',
+      ignored: 'nope',
+    };
+    const css = msVariablesToCss(sample);
+    assert.match(css, /^:root \{/);
+    assert.ok(css.includes('  --ms-primary-400: #1C649E;'));
+    assert.ok(css.includes('  --ms-heading-font: Funnel Display;'));
+    assert.ok(!css.includes('ignored'));
+    assert.equal(
+      msVariablesToStyle(sample),
+      '--ms-primary-400: #1C649E; --ms-heading-font: Funnel Display; --ms-duration-base: 200ms'
+    );
+  });
 });
 
 function targetOf(name: string) {
