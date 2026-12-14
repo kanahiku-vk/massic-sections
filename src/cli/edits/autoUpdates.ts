@@ -4,17 +4,7 @@ import type { ChangeSet } from '../changeset.ts';
 import type { StudioProject } from '../detect/project.ts';
 import type { Finding } from '../models.ts';
 
-const preset = 'github>kanahiku-vk/massic-sections:renovate-client';
 const workflow = '.github/workflows/massic-updates.yml';
-const configPaths = [
-  'renovate.json',
-  'renovate.json5',
-  '.github/renovate.json',
-  '.github/renovate.json5',
-  '.renovaterc',
-  '.renovaterc.json',
-  '.renovaterc.json5',
-];
 
 export function configureAutoUpdates(changes: ChangeSet, studio: StudioProject | null): Finding[] {
   const guide = 'https://github.com/kanahiku-vk/massic-sections#automatic-client-updates';
@@ -40,10 +30,7 @@ export function configureAutoUpdates(changes: ChangeSet, studio: StudioProject |
     return incomplete('Automatic updates require separate npm lockfiles for Astro and Studio in the same repository.');
 
   const findings: Finding[] = [];
-  const existingConfig = configPaths.find((path) => changes.exists(path));
   const existingWorkflow = changes.read(workflow);
-  if (existingConfig && !changes.read(existingConfig)?.includes(preset))
-    findings.push(...incomplete(`Add "${preset}" to the extends list in ${existingConfig}.`));
   if (
     existingWorkflow &&
     !existingWorkflow.includes('kanahiku-vk/massic-sections/.github/workflows/massic-consumer.yml@')
@@ -51,12 +38,6 @@ export function configureAutoUpdates(changes: ChangeSet, studio: StudioProject |
     findings.push(...incomplete(`Connect the shared Massic workflow from the existing ${workflow}.`));
   if (findings.length) return findings;
 
-  if (!existingConfig)
-    changes.write(
-      'renovate.json',
-      `{\n  "forkProcessing": "enabled",\n  "extends": [${JSON.stringify(preset)}]\n}\n`,
-      'track Massic releases with Renovate'
-    );
   if (!existingWorkflow) changes.write(workflow, consumerWorkflow(studio.dir), 'build and deploy Massic updates');
   return findings;
 }

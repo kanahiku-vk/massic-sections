@@ -46,6 +46,8 @@ jobs:
     if: always() && github.ref == 'refs/heads/main' && (needs.release.outputs.tag != '' || inputs.tag != '')
     runs-on: ubuntu-latest
     environment: npm
+    outputs:
+      version: ${{ steps.publish.outputs.version }}
     permissions:
       contents: read
       id-token: write
@@ -70,11 +72,23 @@ jobs:
       - run: npm run typecheck
       - run: npm run check:package
       - name: Publish release
+        id: publish
         env:
           RELEASE_TAG: ${{ needs.release.outputs.tag || inputs.tag }}
         run: |
-          test "${RELEASE_TAG#v}" = "$(node -p "require('./package.json').version")"
-          if npm view "@massic/sections@${RELEASE_TAG#v}" version --json; then
+          version="${RELEASE_TAG#v}"
+          test "$version" = "$(node -p "require('./package.json').version")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if npm view "@massic/sections@${version}" version --json; then
             exit 0
           fi
           npm publish --access public
+
+  rollout:
+    needs: publish
+    if: needs.publish.outputs.version != ''
+    uses: ./.github/workflows/rollout.yml
+    with:
+      version: ${{ needs.publish.outputs.version }}
+      ring: all
+    secrets: inherit
