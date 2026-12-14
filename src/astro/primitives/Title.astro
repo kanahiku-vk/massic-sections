@@ -3,15 +3,15 @@ import Inline from './Inline.astro';
 interface Props {
   text?: string;
   id?: string;
-  level?: 1 | 2 | 3;
+  level?: 1 | 2 | 3 | 4 | 5 | 6;
 }
 const { text, id, level = 2 } = Astro.props;
-const Tag = level === 1 ? 'h1' : level === 3 ? 'h3' : 'h2';
+const Tag = `h${level}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 ---
 
 {
   text && (
-    <Tag id={id} class={level === 3 ? 'ms-subtitle' : 'ms-title'}>
+    <Tag id={id} class={level >= 3 ? 'ms-subtitle' : 'ms-title'}>
       <Inline value={text} />
     </Tag>
   )

@@ -65,7 +65,7 @@ const BLOG_HERO = 'components/blog/BlogHero.astro';
 const PUBLISHING_ID = 'virtual:massic/publishing';
 const NATIVE_PAGES_ID = 'virtual:massic/native-pages';
 const presetClasses: Record<MassicPreset, SiteClasses> = {
-  astrowind: { button: 'btn-primary', buttonSecondary: 'btn-secondary' },
+  astrowind: {},
   none: {},
 };
 

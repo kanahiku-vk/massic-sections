@@ -61,11 +61,7 @@ jobs:
     with:
       studio: ${studioDir}
       site-url: \${{ vars.MASSIC_SITE_URL }}
-      smoke-path: \${{ vars.MASSIC_SMOKE_PATH }}
-      sanity-project: \${{ vars.SANITY_STUDIO_PROJECT_ID }}
-      sanity-dataset: \${{ vars.SANITY_STUDIO_DATASET }}
       studio-host: \${{ vars.SANITY_STUDIO_HOSTNAME }}
-      vercel-project: \${{ vars.MASSIC_VERCEL_PROJECT }}
     secrets:
       studio-token: \${{ secrets.SANITY_AUTH_TOKEN }}
 `;

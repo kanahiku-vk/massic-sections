@@ -23,26 +23,27 @@ export class LocalDoctor {
     ['--aw-color-bg-page', '--ms-surface', 'system background'],
     ['--aw-color-text-default', '--ms-text', 'system text colour'],
     ['--aw-color-text-heading', '--ms-heading', 'body text colour'],
-    ['--aw-color-accent', '--ms-accent', 'system link colour'],
-    ['--aw-color-btn-primary-bg', '--ms-action', 'accent colour'],
-    ['--aw-text-h1', '--ms-h1-desktop', 'library heading sizes'],
-    ['--aw-text-h4', '--ms-h4-desktop', 'library card title size'],
+    ['--aw-color-accent', '--ms-link', 'primary link colour'],
+    ['--aw-color-btn-primary-bg', '--ms-action', 'primary action colour'],
+    ['--aw-text-h1', '--ms-h1', 'library heading sizes'],
+    ['--aw-text-h4', '--ms-h4', 'library card title size'],
     ['--aw-text-body', '--ms-body-size', 'library body size'],
     ['--aw-layout-max-width', '--ms-width', '1440px container'],
-    ['--aw-layout-padding-x', '--ms-gutter-desktop', '4rem desktop gutter (AstroWind md:px-16)'],
-    ['--aw-layout-padding-x-mobile', '--ms-gutter-mobile', '1.25rem mobile gutter (AstroWind px-5)'],
-    ['--aw-section-padding-desktop', '--ms-space-desktop', '5rem section spacing'],
+    ['--aw-layout-padding-x', '--ms-side-space', '4rem desktop gutter (AstroWind md:px-16)'],
+    ['--aw-section-padding-desktop', '--ms-section-space', '5rem section spacing'],
     ['--aw-reading-width', '--ms-reading-width', '48rem reading column'],
   ];
 
   static readonly noneTokens = [
-    '--ms-surface',
+    '--ms-heading',
     '--ms-text',
-    '--ms-accent',
+    '--ms-link',
     '--ms-action',
     '--ms-heading-font',
+    '--ms-body-font',
     '--ms-width',
-    '--ms-gutter-desktop',
+    '--ms-side-space',
+    '--ms-section-space',
   ];
 
   constructor(root: string, studioDir?: string | null) {
@@ -281,9 +282,7 @@ export class LocalDoctor {
     for (const file of files) {
       const content = read(file);
       const name = relative(this.root, file);
-      const space = content.match(
-        /--ms-space-(?:mobile|desktop)\s*:\s*var\(--[\w-]*(?:hero|compact|tight|large|xl)[\w-]*/
-      );
+      const space = content.match(/--ms-section-space\s*:\s*var\(--[\w-]*(?:hero|compact|tight|large|xl)[\w-]*/);
       if (space)
         checks.push({
           status: 'warn',

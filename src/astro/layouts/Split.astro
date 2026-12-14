@@ -23,7 +23,11 @@ const position = fields[mode === 'list' ? 'list_position' : mode === 'video' ? '
           ))}
         </ul>
       ) : (
-        <Media value={section.video_ref ?? section.image_ref} resolveAsset={options?.resolveAsset} />
+        <Media
+          value={section.video_ref ?? section.image_ref}
+          resolveAsset={options?.resolveAsset}
+          framed={mode !== 'video'}
+        />
       )
     }
   </div>

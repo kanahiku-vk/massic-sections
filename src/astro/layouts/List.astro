@@ -26,7 +26,7 @@ const Tag = numbered ? 'ol' : 'ul';
     {
       records(section.items).map((item) => (
         <li class="ms-stack">
-          {item.image_ref && <Media value={item.image_ref} resolveAsset={options?.resolveAsset} />}
+          {item.image_ref && <Media value={item.image_ref} resolveAsset={options?.resolveAsset} framed />}
           {item.when && (
             <span class="ms-muted">
               <Inline value={item.when} />

@@ -5,8 +5,10 @@ interface Props {
   value?: unknown;
   resolveAsset?: AssetResolver;
   priority?: boolean;
+  /** Wraps images in `.ms-media-frame` so hover zoom (`--ms-zoom-image`) clips cleanly inside `--ms-radius`. */
+  framed?: boolean;
 }
-const { value, resolveAsset, priority } = Astro.props;
+const { value, resolveAsset, priority, framed = false } = Astro.props;
 const media = object(value);
 const reference = text(object(media.asset)._ref);
 const src = webUrl(resolveAsset?.(reference, media));
@@ -29,6 +31,20 @@ const focus =
   src &&
     (media._type === 'file' ? (
       <video class="ms-media" src={src} controls preload="none" aria-label={alt || undefined} />
+    ) : framed ? (
+      <div class="ms-media-frame">
+        <img
+          class="ms-media"
+          src={src}
+          alt={alt}
+          width={geometry?.width}
+          height={geometry?.height}
+          data-ms-media={geometry ? (graphic ? 'graphic' : 'photo') : undefined}
+          style={graphic ? undefined : focus}
+          loading={priority ? 'eager' : 'lazy'}
+          decoding="async"
+        />
+      </div>
     ) : (
       <img
         class="ms-media"

@@ -16,7 +16,11 @@ const items = mode === 'video' ? [section] : records(section.items);
     {
       items.map((item, index) => (
         <figure class:list={['ms-stack', mode === 'bento' && index === 0 && 'ms-bento-span']}>
-          <Media value={item.image_ref ?? item.video_ref} resolveAsset={options?.resolveAsset} />
+          <Media
+            value={item.image_ref ?? item.video_ref}
+            resolveAsset={options?.resolveAsset}
+            framed={mode !== 'video'}
+          />
           {item.caption && (
             <figcaption class="ms-muted">
               <Inline value={item.caption} />
