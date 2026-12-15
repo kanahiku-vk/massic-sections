@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.1](https://github.com/kanahiku-vk/massic-sections/compare/v0.9.0...v0.9.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **sections:** tighten stepper, prose heading spacing, logo cards and action colours ([6aec7e4](https://github.com/kanahiku-vk/massic-sections/commit/6aec7e4f97710a992f34c5fa2a3c5316e6fc0fa1))
+* **sections:** tighten stepper, prose heading spacing, logo cards and… ([12a0272](https://github.com/kanahiku-vk/massic-sections/commit/12a027270d82b3f65773bfb64f7641c430c47e0a))
+
 ## [0.9.0](https://github.com/kanahiku-vk/massic-sections/compare/v0.8.0...v0.9.0) (2026-12-14)
 
 
