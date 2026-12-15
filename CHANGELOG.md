@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.3](https://github.com/kanahiku-vk/massic-sections/compare/v0.9.2...v0.9.3) (2026-12-15)
+
+
+### Bug Fixes
+
+* **rollout:** fetch existing rollout branch before force-with-lease push ([#37](https://github.com/kanahiku-vk/massic-sections/issues/37)) ([31a4d31](https://github.com/kanahiku-vk/massic-sections/commit/31a4d3183fe7926182b62fbe94d7bd286dcb9de6))
+
 ## [0.9.2](https://github.com/kanahiku-vk/massic-sections/compare/v0.9.1...v0.9.2) (2026-12-15)
 
 
