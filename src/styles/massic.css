@@ -483,8 +483,8 @@
   .ms-panel {
     gap: var(--_ms-panel-gap);
   }
-  /* Text right under its heading reads as one block. */
-  .ms-panel > .ms-panel-head + :is(.ms-prose, .ms-note) {
+  /* Text right under its heading reads as one block, unless the prose opens with another heading. */
+  .ms-panel > .ms-panel-head + :is(.ms-prose:not(:has(> :is(h2, h3, h4):first-child)), .ms-note) {
     height: auto;
     margin-block-start: calc(var(--_ms-panel-gap) / -2);
   }
@@ -574,6 +574,16 @@
 
   .ms-prose > * + * {
     margin-block-start: var(--_ms-prose-gap);
+  }
+  /* Headings open a new idea: more space above than below, so they sit with the text they introduce. */
+  .ms-prose > * + :is(h2, h3) {
+    margin-block-start: calc(var(--_ms-prose-gap) * 2);
+  }
+  .ms-prose > * + :is(h4, h5, h6) {
+    margin-block-start: calc(var(--_ms-prose-gap) * 1.5);
+  }
+  .ms-prose :is(h2, h3, h4, h5, h6) + * {
+    margin-block-start: calc(var(--_ms-prose-gap) / 2);
   }
   .ms-prose :is(ul, ol) {
     padding-inline-start: 1.4em;
@@ -709,32 +719,24 @@
   .ms-block .ms-action {
     text-decoration: none !important;
   }
-  .ms-block .ms-action[data-ms-action='primary'] {
-    color: var(--_ms-action-text) !important;
-  }
-  .ms-block .ms-action[data-ms-action='primary']:hover {
-    color: var(--_ms-action-text-hover) !important;
-  }
-  .ms-block .ms-action[data-ms-action='secondary'] {
-    color: var(--_ms-action-secondary-text) !important;
-  }
-  .ms-block .ms-action[data-ms-action='secondary']:hover {
-    color: var(--_ms-action-secondary-text-hover) !important;
-  }
   .ms-block .ms-action.ms-button {
+    color: var(--_ms-action-text) !important;
     background-color: var(--_ms-action) !important;
   }
   .ms-block .ms-action.ms-button:hover {
+    color: var(--_ms-action-text-hover) !important;
     background-color: var(--_ms-action-hover) !important;
   }
   .ms-block .ms-action.ms-button:active {
     background-color: var(--_ms-action-pressed) !important;
   }
   .ms-block .ms-action.ms-button-secondary {
+    color: var(--_ms-action-secondary-text) !important;
     border-color: var(--_ms-action-secondary-border) !important;
     background-color: var(--_ms-action-secondary) !important;
   }
   .ms-block .ms-action.ms-button-secondary:hover {
+    color: var(--_ms-action-secondary-text-hover) !important;
     background-color: var(--_ms-action-secondary-hover) !important;
   }
   .ms-block .ms-action.ms-button-secondary:active {
@@ -867,12 +869,35 @@
     aspect-ratio: var(--_ms-portrait-ratio);
     object-position: 50% 25%;
   }
-  :is(.ms-scroll, .ms-grid) > figure img.ms-media[data-ms-media='graphic'],
+  :is(.ms-scroll, .ms-grid) > figure:has(img.ms-media[data-ms-media='graphic']) {
+    justify-items: center;
+    gap: calc(var(--_ms-gap) / 2);
+    padding: var(--_ms-card-padding);
+    background: var(--_ms-surface);
+    border: var(--_ms-border-width) solid var(--_ms-border);
+    border-radius: var(--_ms-radius);
+    text-align: center;
+  }
+  :is(.ms-scroll, .ms-grid) > figure:has(img.ms-media[data-ms-media='graphic']) .ms-media-frame {
+    width: 100%;
+    border-radius: 0;
+  }
+  :is(.ms-scroll, .ms-grid) > figure img.ms-media[data-ms-media='graphic'] {
+    aspect-ratio: auto;
+    height: 5rem;
+    padding: 0;
+    background: transparent;
+    object-fit: scale-down;
+    object-position: center;
+  }
   .ms-card img.ms-media[data-ms-media='graphic'],
   .ms-split img.ms-media[data-ms-media='graphic'] {
     padding: 12%;
     background: var(--_ms-media-backdrop);
     object-fit: scale-down;
+  }
+  :is(.ms-scroll, .ms-grid) > figure:has(img.ms-media[data-ms-media='graphic']) > figcaption {
+    text-align: center;
   }
   .ms-hero-copy {
     min-width: 0;
@@ -960,10 +985,39 @@
     color: var(--_ms-primary-400);
     font-weight: 600;
   }
+  /* Vertical timeline: a rail with one dot per step. The dot replaces the native
+     number, so the step label (`when`) is the only index shown. */
   .ms-timeline {
+    display: grid;
+    gap: calc(var(--_ms-gap) * 1.5);
     margin-inline-start: 0.25em;
     padding-block: 0.75em;
+    padding-inline-start: 0;
+    list-style: none;
     border-inline-start: var(--_ms-border-width) solid var(--_ms-border);
+  }
+  .ms-timeline > li {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: calc(var(--_ms-gap) / 2);
+    padding-inline: 0;
+    padding-inline-start: calc(var(--_ms-gap) * 1.25);
+  }
+  .ms-timeline > li::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: calc(var(--_ms-border-width) / -2 - 0.375em);
+    inset-block-start: 0.25em;
+    width: 0.75em;
+    height: 0.75em;
+    border-radius: 50%;
+    background: var(--_ms-primary-400);
+  }
+  .ms-timeline > li > .ms-muted:first-child {
+    font-size: var(--_ms-small-size);
+    font-weight: 600;
+    letter-spacing: 0.02em;
   }
 
   .ms-detail-list {
