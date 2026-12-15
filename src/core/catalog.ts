@@ -73,7 +73,7 @@ export const catalog = {
   'hero.split': section(
     'Split hero',
     ['hero', 'split'],
-    { ...heroCopy, image_ref: req(image), cta_ref: link, primary_cta: link, secondary_cta: link },
+    { ...heroCopy, image_ref: image, cta_ref: link, primary_cta: link, secondary_cta: link },
     { image_position: position }
   ),
   'header.compact': section('Compact header', ['hero', 'compact'], heroCopy),
@@ -89,7 +89,7 @@ export const catalog = {
   'split.image_text': section(
     'Image and text',
     ['split', 'image'],
-    { ...copy, image_ref: req(image) },
+    { ...copy, image_ref: image },
     { image_position: position }
   ),
   'grid.cards': section('Card grid', ['cards', 'grid'], { ...copy, items: items(card) }, columns),
@@ -218,7 +218,7 @@ export const catalog = {
   'process.horizontal': section('Horizontal process', ['list', 'horizontal'], { ...heading, items: items(step) }),
   'process.illustrated': section('Illustrated process', ['list', 'illustrated'], {
     ...heading,
-    items: items({ ...step, image_ref: req(image) }),
+    items: items({ ...step, image_ref: image }),
   }),
   'data.specifications': section('Specifications', ['table', 'specifications'], {
     ...heading,
@@ -311,7 +311,7 @@ export const catalog = {
   'conversion.split_cta': section(
     'Split call to action',
     ['split', 'image'],
-    { ...copy, cta_ref: req(link), image_ref: req(image) },
+    { ...copy, cta_ref: req(link), image_ref: image },
     { image_position: position }
   ),
   'conversion.booking_embed': section('Booking', ['contact', 'booking'], { ...copy, embed_ref: req(link) }),

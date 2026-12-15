@@ -1,5 +1,5 @@
 ---
-import { object, records, type SectionProps } from '../types.ts';
+import { object, records, text, webUrl, type SectionProps } from '../types.ts';
 import type { LayoutMode } from '../../core/catalog.ts';
 import Inline from '../primitives/Inline.astro';
 import Panel from '../primitives/Panel.astro';
@@ -9,28 +9,30 @@ type Props = SectionProps & { mode: LayoutMode<'split'> };
 const { section, options, headingId, mode } = Astro.props;
 const fields = object(section.config);
 const position = fields[mode === 'list' ? 'list_position' : mode === 'video' ? 'video_position' : 'image_position'];
+const media = section.video_ref ?? section.image_ref;
+const mediaObject = object(media);
+const hasMedia = Boolean(webUrl(options?.resolveAsset?.(text(object(mediaObject.asset)._ref), mediaObject)));
+const showAside = mode === 'list' || hasMedia;
 ---
 
-<div class:list={['ms-split', mode === 'list' && 'ms-split-list']}>
-  <div class:list={[position === 'right' && 'ms-order-last']}>
-    {
-      mode === 'list' ? (
-        <ul class="ms-checklist">
-          {records(section.items).map((item) => (
-            <li>
-              <Inline value={item.text} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <Media
-          value={section.video_ref ?? section.image_ref}
-          resolveAsset={options?.resolveAsset}
-          framed={mode !== 'video'}
-        />
-      )
-    }
-  </div>
+<div class:list={[showAside && 'ms-split', mode === 'list' && 'ms-split-list']}>
+  {
+    showAside && (
+      <div class:list={[position === 'right' && 'ms-order-last']}>
+        {mode === 'list' ? (
+          <ul class="ms-checklist">
+            {records(section.items).map((item) => (
+              <li>
+                <Inline value={item.text} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Media value={media} resolveAsset={options?.resolveAsset} framed={mode !== 'video'} />
+        )}
+      </div>
+    )
+  }
   <Panel {section} {headingId} description>
     <Actions links={[section.cta_ref]} {options} />
   </Panel>
