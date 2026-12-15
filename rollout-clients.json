@@ -1,9 +1,5 @@
 {
-  "rings": {
-    "canary": [
-      { "repo": "kanahiku-vk/el-ranchero", "studio": "studio" },
-      { "repo": "kanahiku-vk/kuroda-autobody", "studio": "studio" }
-    ],
-    "production": []
-  }
+  "allowedOwners": ["kanahiku-vk", "seedseo"],
+  "canary": ["kanahiku-vk/el-ranchero", "kanahiku-vk/kuroda-autobody"],
+  "exclude": []
 }
