@@ -142,40 +142,52 @@ jobs:
               if ((r.data.repositories ?? []).length < 100) break;
             }
 
-            for (const repo of repos) {
+            const candidates = repos.filter((repo) => {
               const full = repo.full_name;
               const lower = full.toLowerCase();
-              if (!repoPattern.test(full) || repo.archived || repo.disabled) continue;
-              if (excludeSet.has(lower)) continue;
-              if (singleRepo && lower !== singleRepo) continue;
+              if (!repoPattern.test(full) || repo.archived || repo.disabled) return false;
+              if (excludeSet.has(lower)) return false;
+              if (singleRepo && lower !== singleRepo) return false;
+              return true;
+            });
+
+            const checkRepo = async (repo) => {
+              const full = repo.full_name;
 
               // Opt-in check: repo must have massic-updates.yml and depend on @massic/sections
-              const wf = await ghJson(
-                `https://api.github.com/repos/${full}/contents/.github/workflows/massic-updates.yml`,
-                instToken
-              );
-              if (!wf.ok) continue;
-
-              const pkgRes = await ghJson(`https://api.github.com/repos/${full}/contents/package.json`, instToken);
-              if (!pkgRes.ok || !pkgRes.data?.content) continue;
-              const pkg = JSON.parse(Buffer.from(pkgRes.data.content, 'base64').toString('utf8'));
-              if (!pkg.dependencies?.['@massic/sections']) continue;
-
-              let studio = 'studio';
-              for (const candidate of ['studio', 'sanity']) {
-                const sRes = await ghJson(
-                  `https://api.github.com/repos/${full}/contents/${candidate}/package.json`,
+              const [wf, pkgRes] = await Promise.all([
+                ghJson(
+                  `https://api.github.com/repos/${full}/contents/.github/workflows/massic-updates.yml`,
                   instToken
-                );
-                if (sRes.ok) {
-                  studio = candidate;
-                  break;
-                }
-              }
+                ),
+                ghJson(`https://api.github.com/repos/${full}/contents/package.json`, instToken),
+              ]);
+              if (!wf.ok || !pkgRes.ok || !pkgRes.data?.content) return null;
+              const pkg = JSON.parse(Buffer.from(pkgRes.data.content, 'base64').toString('utf8'));
+              if (!pkg.dependencies?.['@massic/sections']) return null;
 
-              discovered.push({ repo: full, studio });
-            }
+              const [studioRes, sanityRes] = await Promise.all([
+                ghJson(`https://api.github.com/repos/${full}/contents/studio/package.json`, instToken),
+                ghJson(`https://api.github.com/repos/${full}/contents/sanity/package.json`, instToken),
+              ]);
+              const studio = studioRes.ok ? 'studio' : sanityRes.ok ? 'sanity' : 'studio';
+
+              return { repo: full, studio };
+            };
+
+            const CONCURRENCY = 20;
+            let cursor = 0;
+            const workers = Array.from({ length: Math.min(CONCURRENCY, candidates.length) }, async () => {
+              while (cursor < candidates.length) {
+                const index = cursor++;
+                const match = await checkRepo(candidates[index]);
+                if (match) discovered.push(match);
+              }
+            });
+            await Promise.all(workers);
           }
+
+          discovered.sort((a, b) => a.repo.localeCompare(b.repo));
 
           const canary = ring === 'production' ? [] : discovered.filter((c) => canarySet.has(c.repo.toLowerCase()));
           const production =
@@ -208,7 +220,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.has-canary == 'true' && vars.RELEASE_APP_ID != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       max-parallel: 10
@@ -305,6 +317,23 @@ jobs:
           fi
 
           gh pr merge "$pr_number" --auto --squash --repo "$TARGET_REPO"
+
+          echo "Waiting for canary CI checks on ${TARGET_REPO}#${pr_number} before production rollout..."
+          for attempt in {1..12}; do
+            pr_state=$(gh pr view "$pr_number" --repo "$TARGET_REPO" --json state --jq '.state')
+            if [ "$pr_state" = "MERGED" ]; then
+              echo "${TARGET_REPO}#${pr_number} already merged"
+              exit 0
+            fi
+            check_count=$(gh pr view "$pr_number" --repo "$TARGET_REPO" --json statusCheckRollup --jq '.statusCheckRollup | length')
+            if [ "${check_count:-0}" -gt 0 ]; then
+              break
+            fi
+            sleep 5
+          done
+
+          gh pr checks "$pr_number" --repo "$TARGET_REPO" --watch --interval 10
+          echo "Canary CI checks passed for ${TARGET_REPO}#${pr_number}"
 
   production:
     name: Rollout production (${{ matrix.client.repo }})
