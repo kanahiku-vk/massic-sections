@@ -227,15 +227,13 @@ Astro and Studio builds, auto-merges, confirms Vercel serves the new version, an
      - *How to get it:* [sanity.io/manage](https://www.sanity.io/manage) → select project → **API → Tokens → Add API token** → choose **Deploy Studio** (or **Editor** if Deploy Studio isn't listed) → copy token.
    - *(Optional variable)* `SANITY_STUDIO_HOSTNAME`: only set this if deploying to a different Studio
      hostname than `studioHost` in `studio/sanity.cli.ts` (for example, a staging/test fork).
-5. **Register the repo** in `rollout-clients.json` in `kanahiku-vk/massic-sections` (under `canary` or
-   `production`):
-   ```json
-   { "repo": "owner/client-repo", "studio": "studio" }
-   ```
+5. **Allow the GitHub org/owner (one time per org):** If the repo lives in a new GitHub org/account not
+   yet in `allowedOwners` in `rollout-clients.json`, add that org/username once. Every enrolled repo
+   under an allowed owner is auto-discovered automatically — no per-repo registration needed.
 
 To retry a Studio deploy after fixing a secret, click **Run workflow** on `Massic updates` (`main`).
-To pause or roll back a client, remove it from `rollout-clients.json` (or disable auto-merge), restore
-the previous Vercel deployment, and redeploy Studio from that commit.
+To pause or roll back a client, add it to `exclude` in `rollout-clients.json` (or disable auto-merge),
+restore the previous Vercel deployment, and redeploy Studio from that commit.
 
 Semver: minor releases add sections or tokens with defaults; major releases rename or remove things
 ([CHANGELOG](./CHANGELOG.md)). A site keeps working on its pinned version. `npx massic eject --write` copies the
