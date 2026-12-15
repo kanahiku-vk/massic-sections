@@ -11,19 +11,19 @@ on:
         required: true
       smoke-path:
         type: string
-        required: true
+        default: ''
       sanity-project:
         type: string
-        required: true
+        default: ''
       sanity-dataset:
         type: string
-        required: true
+        default: ''
       studio-host:
         type: string
-        required: true
+        default: ''
       vercel-project:
         type: string
-        required: true
+        default: ''
     secrets:
       studio-token:
         required: false
@@ -33,15 +33,8 @@ permissions:
   statuses: read
 
 env:
-  SANITY_PROJECT_ID: ${{ inputs.sanity-project }}
-  PUBLIC_SANITY_PROJECT_ID: ${{ inputs.sanity-project }}
-  SANITY_DATASET: ${{ inputs.sanity-dataset }}
-  PUBLIC_SANITY_DATASET: ${{ inputs.sanity-dataset }}
-  SANITY_STUDIO_PROJECT_ID: ${{ inputs.sanity-project }}
-  SANITY_STUDIO_DATASET: ${{ inputs.sanity-dataset }}
-  SANITY_STUDIO_HOSTNAME: ${{ inputs.studio-host }}
-  SANITY_STUDIO_PREVIEW_URL: ${{ inputs.site-url }}
   STUDIO_DIR: ${{ inputs.studio }}
+  SANITY_STUDIO_PREVIEW_URL: ${{ inputs.site-url }}
 
 jobs:
   verify:
@@ -63,6 +56,35 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             ${{ inputs.studio }}/package-lock.json
+      - name: Resolve Sanity build env
+        env:
+          SITE_URL: ${{ inputs.site-url }}
+          INPUT_PROJECT: ${{ inputs.sanity-project }}
+          INPUT_DATASET: ${{ inputs.sanity-dataset }}
+          INPUT_HOST: ${{ inputs.studio-host }}
+        run: |
+          project="$INPUT_PROJECT"
+          dataset="$INPUT_DATASET"
+          if { [ -z "$project" ] || [ -z "$dataset" ]; } && [ -n "$SITE_URL" ]; then
+            if curl --fail --silent --location --max-time 10 "${SITE_URL%/}/api/massic-publishing" -o "$RUNNER_TEMP/cap.json" ||
+               curl --fail --silent --location --max-time 10 "${SITE_URL%/}/api/massic-publishing/" -o "$RUNNER_TEMP/cap.json"; then
+              [ -z "$project" ] && project=$(jq -r '.projectId // ""' "$RUNNER_TEMP/cap.json")
+              [ -z "$dataset" ] && dataset=$(jq -r '.dataset // ""' "$RUNNER_TEMP/cap.json")
+            fi
+          fi
+          if [ -n "$project" ]; then
+            echo "SANITY_PROJECT_ID=$project" >> "$GITHUB_ENV"
+            echo "PUBLIC_SANITY_PROJECT_ID=$project" >> "$GITHUB_ENV"
+            echo "SANITY_STUDIO_PROJECT_ID=$project" >> "$GITHUB_ENV"
+          fi
+          if [ -n "$dataset" ]; then
+            echo "SANITY_DATASET=$dataset" >> "$GITHUB_ENV"
+            echo "PUBLIC_SANITY_DATASET=$dataset" >> "$GITHUB_ENV"
+            echo "SANITY_STUDIO_DATASET=$dataset" >> "$GITHUB_ENV"
+          fi
+          if [ -n "$INPUT_HOST" ]; then
+            echo "SANITY_STUDIO_HOSTNAME=$INPUT_HOST" >> "$GITHUB_ENV"
+          fi
       - name: Confirm site and Studio use the same exact release
         id: version
         env:
@@ -136,21 +158,41 @@ jobs:
           SITE_URL: ${{ inputs.site-url }}
           SMOKE_PATH: ${{ inputs.smoke-path }}
           VERCEL_PROJECT: ${{ inputs.vercel-project }}
+          INPUT_PROJECT: ${{ inputs.sanity-project }}
+          INPUT_DATASET: ${{ inputs.sanity-dataset }}
+          INPUT_HOST: ${{ inputs.studio-host }}
           MASSIC_VERSION: ${{ needs.verify.outputs.version }}
         run: |
-          if [ -z "$SITE_URL" ] || [ -z "$SMOKE_PATH" ] || [ -z "$VERCEL_PROJECT" ] || [ -z "$SANITY_STUDIO_HOSTNAME" ] || [ -z "$SANITY_STUDIO_PROJECT_ID" ] || [ -z "$SANITY_STUDIO_DATASET" ]; then
-            echo "::error::Configure the Massic site, Vercel and Sanity targets before deploying Studio"
+          if [ -z "$SITE_URL" ]; then
+            echo "::error::Configure MASSIC_SITE_URL before deploying Studio"
             exit 1
           fi
           for attempt in {1..60}; do
             state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" --jq '.statuses[] | select(.context == "Vercel") | [.state,.target_url] | @tsv')
-            if [[ "$state" == "success"$'\t'https://vercel.com/*/"$VERCEL_PROJECT"/* ]]; then
+            vercel_ok=false
+            if [ -n "$VERCEL_PROJECT" ]; then
+              [[ "$state" == "success"$'\t'https://vercel.com/*/"$VERCEL_PROJECT"/* ]] && vercel_ok=true
+            else
+              [[ "$state" == "success"$'\t'* ]] && vercel_ok=true
+            fi
+            if [ "$vercel_ok" = "true" ]; then
               if { curl --fail --silent --location --max-time 10 "${SITE_URL%/}/api/massic-publishing" -o "$RUNNER_TEMP/massic-capability.json" ||
-                curl --fail --silent --location --max-time 10 "${SITE_URL%/}/api/massic-publishing/" -o "$RUNNER_TEMP/massic-capability.json"; } &&
-                jq -e --arg version "$MASSIC_VERSION" --arg project "$SANITY_PROJECT_ID" --arg dataset "$SANITY_DATASET" '.rendererVersion == $version and .projectId == $project and .dataset == $dataset' "$RUNNER_TEMP/massic-capability.json" &&
-                curl --fail --silent --show-error --location --max-time 10 -D "$RUNNER_TEMP/massic-headers" "${SITE_URL%/}${SMOKE_PATH}" -o "$RUNNER_TEMP/massic-page.html" &&
-                grep -Eiq '^x-massic-publishing:[[:space:]]*published' "$RUNNER_TEMP/massic-headers" &&
-                grep -Fq 'data-massic-section=' "$RUNNER_TEMP/massic-page.html"; then
+                   curl --fail --silent --location --max-time 10 "${SITE_URL%/}/api/massic-publishing/" -o "$RUNNER_TEMP/massic-capability.json"; } &&
+                 jq -e --arg version "$MASSIC_VERSION" --arg project "$INPUT_PROJECT" --arg dataset "$INPUT_DATASET" \
+                   '.rendererVersion == $version and ($project == "" or .projectId == $project) and ($dataset == "" or .dataset == $dataset)' \
+                   "$RUNNER_TEMP/massic-capability.json"; then
+                if [ -n "$SMOKE_PATH" ]; then
+                  curl --fail --silent --show-error --location --max-time 10 -D "$RUNNER_TEMP/massic-headers" "${SITE_URL%/}${SMOKE_PATH}" -o "$RUNNER_TEMP/massic-page.html" &&
+                  grep -Eiq '^x-massic-publishing:[[:space:]]*published' "$RUNNER_TEMP/massic-headers" &&
+                  grep -Fq 'data-massic-section=' "$RUNNER_TEMP/massic-page.html" || { sleep 15; continue; }
+                fi
+                live_project=$(jq -r '.projectId // ""' "$RUNNER_TEMP/massic-capability.json")
+                live_dataset=$(jq -r '.dataset // ""' "$RUNNER_TEMP/massic-capability.json")
+                project="${INPUT_PROJECT:-$live_project}"
+                dataset="${INPUT_DATASET:-$live_dataset}"
+                [ -n "$project" ] && echo "SANITY_STUDIO_PROJECT_ID=$project" >> "$GITHUB_ENV"
+                [ -n "$dataset" ] && echo "SANITY_STUDIO_DATASET=$dataset" >> "$GITHUB_ENV"
+                [ -n "$INPUT_HOST" ] && echo "SANITY_STUDIO_HOSTNAME=$INPUT_HOST" >> "$GITHUB_ENV"
                 exit 0
               fi
             elif [[ "$state" == "failure"$'\t'* || "$state" == "error"$'\t'* ]]; then
@@ -159,7 +201,7 @@ jobs:
             fi
             sleep 15
           done
-          echo "::error::Vercel did not serve the expected commit, renderer, dataset and smoke page"
+          echo "::error::Vercel did not serve the expected commit and renderer version"
           exit 1
       - run: npm ci
       - run: npm ci --prefix "$STUDIO_DIR"

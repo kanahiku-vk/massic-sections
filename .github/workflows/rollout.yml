@@ -85,12 +85,12 @@ jobs:
         env:
           VERSION: ${{ steps.plan.outputs.version }}
         run: |
-          for attempt in {1..30}; do
+          for attempt in {1..60}; do
             if [ "$(npm view "@massic/sections@${VERSION}" version 2>/dev/null || true)" = "$VERSION" ]; then
               echo "@massic/sections@${VERSION} is live on npm"
               exit 0
             fi
-            sleep 5
+            sleep 10
           done
           echo "::error::@massic/sections@${VERSION} did not appear on npm in time"
           exit 1
