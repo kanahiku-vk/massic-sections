@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.2](https://github.com/kanahiku-vk/massic-sections/compare/v0.9.1...v0.9.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **sections:** allow optional image_ref on split, hero.split, and process.illustrated ([#33](https://github.com/kanahiku-vk/massic-sections/issues/33)) ([4494bc1](https://github.com/kanahiku-vk/massic-sections/commit/4494bc1a2921e1761d8029a11663dccece55891d))
+
 ## [0.9.1](https://github.com/kanahiku-vk/massic-sections/compare/v0.9.0...v0.9.1) (2026-12-15)
 
 
