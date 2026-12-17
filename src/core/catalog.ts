@@ -140,7 +140,11 @@ export const catalog = {
     hours: prose,
     map_ref: link,
   }),
-  'conversion.cta_band': section('Call to action band', ['contact', 'cta'], { ...copy, cta_ref: req(link) }),
+  'conversion.cta_band': section('Call to action band', ['contact', 'cta'], {
+    ...copy,
+    cta_ref: req(link),
+    secondary_cta: link,
+  }),
   'conversion.lead_form': section('Lead form', ['contact', 'form'], { ...copy, submit_label: string }),
   'hero.full_media': section('Full media hero', ['hero', 'overlay'], {
     ...heroCopy,

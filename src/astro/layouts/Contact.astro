@@ -58,7 +58,7 @@ const fallback = section.cta_ref ?? options?.formFallback;
         </div>
       )
     }
-    {mode === 'cta' && <Actions links={[section.cta_ref]} band {options} />}
+    {mode === 'cta' && <Actions links={[section.cta_ref, section.secondary_cta]} band {options} />}
     {
       mode === 'booking' && (
         <div class="ms-stack">
