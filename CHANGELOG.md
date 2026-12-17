@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.4](https://github.com/kanahiku-vk/massic-sections/compare/v0.9.3...v0.9.4) (2026-12-17)
+
+
+### Bug Fixes
+
+* render Infer icons and secondary CTA bands ([#39](https://github.com/kanahiku-vk/massic-sections/issues/39)) ([79f2012](https://github.com/kanahiku-vk/massic-sections/commit/79f2012990f6a855a28ea15f27f6445363741870))
+
 ## [0.9.3](https://github.com/kanahiku-vk/massic-sections/compare/v0.9.2...v0.9.3) (2026-12-15)
 
 
