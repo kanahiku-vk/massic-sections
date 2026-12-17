@@ -1,0 +1,18 @@
+---
+import { icons } from '@iconify-json/lucide';
+import { getIconData } from '@iconify/utils/lib/icon-set/get-icon';
+import { iconToSVG } from '@iconify/utils/lib/svg/build';
+
+interface Props {
+  value: string;
+}
+
+const name = Astro.props.value
+  .trim()
+  .toLowerCase()
+  .replace(/^lucide[:-]/, '');
+const icon = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name) ? getIconData(icons, name) : null;
+const svg = icon && iconToSVG(icon, { width: '1em', height: '1em' });
+---
+
+{svg && <svg {...svg.attributes} class="ms-icon" aria-hidden="true" set:html={svg.body} />}

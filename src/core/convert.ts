@@ -69,7 +69,8 @@ function convertMedia(value: unknown, kind: 'image' | 'video', path: string, con
   const url = webUrl(typeof value === 'string' ? value : input.url, context.origin);
   const pattern = kind === 'image' ? imageRef : videoRef;
   const reference = url && Object.hasOwn(context.assets, url) ? context.assets[url] : undefined;
-  if (input.placeholder === true || !url) {
+  // Infer can retain the placeholder flag after saving a usable media URL.
+  if (!url) {
     const need = text(input.need) || text(input.alt);
     context.warnings.push(`${path}: Massic has no ${kind} yet${need ? ` (${need})` : ''}. Add one in Studio.`);
     return;
