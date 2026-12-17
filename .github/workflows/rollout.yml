@@ -201,18 +201,27 @@ jobs:
           appendFileSync(out, `production=${JSON.stringify(production)}\n`);
           appendFileSync(out, `has-production=${production.length > 0}\n`);
           JS
-      - name: Wait for npm registry propagation
+      - name: Wait for the npm package archive
+        timeout-minutes: 15
         env:
           VERSION: ${{ steps.plan.outputs.version }}
         run: |
+          package="@massic/sections@${VERSION}"
+          scratch=$(mktemp -d)
+          trap 'rm -rf -- "$scratch"' EXIT
+
+          # npm can list a version before its tarball is available to a clean install.
           for attempt in {1..60}; do
-            if [ "$(npm view "@massic/sections@${VERSION}" version 2>/dev/null || true)" = "$VERSION" ]; then
-              echo "@massic/sections@${VERSION} is live on npm"
+            if npm pack "$package" --registry=https://registry.npmjs.org --ignore-scripts \
+              --cache "$scratch/cache" --prefer-online --fetch-retries=0 --fetch-timeout=10000 \
+              --pack-destination "$scratch" >"$scratch/pack.log" 2>&1; then
+              echo "$package package archive downloaded successfully"
               exit 0
             fi
             sleep 10
           done
-          echo "::error::@massic/sections@${VERSION} did not appear on npm in time"
+          cat "$scratch/pack.log"
+          echo "::error::$package package archive could not be downloaded after 60 attempts. Rerun the rollout once npm is serving it."
           exit 1
 
   canary:
