@@ -8,8 +8,14 @@ export const records = (value: unknown): Data[] => (Array.isArray(value) ? value
 
 export function safeHref(value: unknown, base?: string): string | undefined {
   const href = text(value);
+  // Display-formatted phone numbers are common in generated CTAs. Never strip spaces from other URLs.
+  if (/^tel: *\+?[0-9(). -]+$/i.test(href)) {
+    const number = href.slice(4).replace(/[(). -]/g, '');
+    return /\d/.test(number) ? `tel:${number}` : undefined;
+  }
   if (
     !href ||
+    /^tel:$/i.test(href) ||
     href.startsWith('//') ||
     [...href].some(
       (character) => character.charCodeAt(0) <= 32 || character.charCodeAt(0) === 127 || character === '\\'
