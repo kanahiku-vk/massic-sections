@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.6](https://github.com/kanahiku-vk/massic-sections/compare/v0.9.5...v0.9.6) (2026-12-18)
+
+
+### Bug Fixes
+
+* prevent scrolling cards from collapsing and overflowing the panel ([#44](https://github.com/kanahiku-vk/massic-sections/issues/44)) ([41fa6d8](https://github.com/kanahiku-vk/massic-sections/commit/41fa6d8f5120666d722b9b74a65bca0a90f6a91c))
+
 ## [0.9.5](https://github.com/kanahiku-vk/massic-sections/compare/v0.9.4...v0.9.5) (2026-12-18)
 
 
