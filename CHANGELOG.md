@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.5](https://github.com/kanahiku-vk/massic-sections/compare/v0.9.4...v0.9.5) (2026-12-18)
+
+
+### Bug Fixes
+
+* normalize formatted telephone links and blank optional CTAs ([#42](https://github.com/kanahiku-vk/massic-sections/issues/42)) ([6cd47f5](https://github.com/kanahiku-vk/massic-sections/commit/6cd47f50ee027550fffb577381f321830f9ae470))
+
 ## [0.9.4](https://github.com/kanahiku-vk/massic-sections/compare/v0.9.3...v0.9.4) (2026-12-17)
 
 
