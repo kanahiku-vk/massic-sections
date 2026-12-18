@@ -925,6 +925,10 @@
   .ms-overlay :is(.ms-title, .ms-muted) {
     color: inherit;
   }
+  /* Let the panel's grid item shrink so the track scrolls inside the panel. */
+  .ms-scroll-wrap {
+    min-width: 0;
+  }
   .ms-scroll {
     display: grid;
     grid-auto-columns: min(var(--_ms-carousel-width), 82%);

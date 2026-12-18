@@ -12,7 +12,7 @@ const categories = [...new Set(items.map((item) => text(item.category)).filter(B
 ---
 
 <Panel {section} {headingId} description>
-  <div data-ms-filter={mode === 'filter' ? '' : undefined}>
+  <div class:list={[mode === 'scroll' && 'ms-scroll-wrap']} data-ms-filter={mode === 'filter' ? '' : undefined}>
     {
       mode === 'filter' && categories.length > 0 && (
         <div class="ms-actions" data-ms-filters hidden>
@@ -30,7 +30,7 @@ const categories = [...new Set(items.map((item) => text(item.category)).filter(B
     <div
       class:list={[
         mode === 'scroll' ? 'ms-scroll' : 'ms-grid',
-        mode === 'rows' ? 'ms-cols-1' : layoutColumns(section),
+        mode !== 'scroll' && (mode === 'rows' ? 'ms-cols-1' : layoutColumns(section)),
         mode === 'bento' && 'ms-bento',
       ]}
     >
