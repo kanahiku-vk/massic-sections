@@ -56,9 +56,13 @@ type Context = {
   pendingMedia: Map<string, PendingMedia['kind']>;
 };
 
-function convertLink(value: unknown, context: Context, fallbackLabel: string) {
+function convertLink(value: unknown, context: Context, fallbackLabel: string, required = false) {
   const input = object(value);
-  const rawUrl = typeof value === 'string' ? value : (input.url ?? input.final_url ?? input.href);
+  const blank = (part: unknown) => part == null || (typeof part === 'string' && !part.trim());
+  if (!required && input === value && Object.values(input).every(blank)) return;
+  // Skip empty aliases, but never fall back past a supplied, invalid destination.
+  const rawUrl =
+    typeof value === 'string' ? value : [input.url, input.final_url, input.href].find((part) => !blank(part));
   const href = safeHref(rawUrl, context.origin);
   if (!href) throw new Error('Expected a safe URL');
   return { href, label: text(input.text ?? input.label) || fallbackLabel || undefined };
@@ -120,7 +124,7 @@ function convertField(value: unknown, field: Field, path: string, input: Data, c
         throw new Error(`Expected one of ${field.values.join(', ')}`);
       return value;
     case 'link':
-      return convertLink(value, context, text(input.title ?? input.label ?? input.name));
+      return convertLink(value, context, text(input.title ?? input.label ?? input.name), field.required);
     case 'items':
       if (!Array.isArray(value) || (field.required && value.length === 0)) throw new Error('Expected a nonempty list');
       return value.map((item, index) => {
