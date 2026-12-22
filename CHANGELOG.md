@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/kanahiku-vk/massic-sections/compare/v0.9.6...v0.10.0) (2026-12-22)
+
+
+### Features
+
+* support v3 sections in Astro and Sanity ([#46](https://github.com/kanahiku-vk/massic-sections/issues/46)) ([77c8c2f](https://github.com/kanahiku-vk/massic-sections/commit/77c8c2f5a9b19a4594270888b6b94dc71413691f))
+
 ## [0.9.6](https://github.com/kanahiku-vk/massic-sections/compare/v0.9.5...v0.9.6) (2026-12-18)
 
 
