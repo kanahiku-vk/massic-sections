@@ -192,10 +192,6 @@ render: {
   widgetResolvers: {
     booking_tool: () => ({ label: 'Book an appointment', href: 'https://booking.example.com/visit' }),
     service_area_map: () => ({ label: 'View coverage', href: '/service-area/' }),
-    location_map: () => {
-      const key = env.PUBLIC_GOOGLE_MAPS_EMBED_KEY;
-      return key ? { googleMapsEmbedKey: key } : undefined;
-    },
   },
   embedProviders: {
     'booking.example.com': (url) =>
@@ -213,14 +209,15 @@ integration's `form` component or `formFallback`. Other layouts retain their cop
 For `location_map`, pass `widgets: { [instanceId]: { location_map: { name, address, googlePlaceId } } }` to
 conversion after public approval. Deploy the matching Studio schema before publishing. Only `address` is required.
 Never include private or hidden locations, credentials, or GBP resource IDs. Only supply a verified Google Place ID.
-Astro uses the published `mapLocation` snapshot for directions and the pin, preferring the Place ID over the approved
-address. Generated copy alone cannot enable a pin. A `service_area_map` never uses this adapter.
+Astro embeds the approved address from `mapLocation` automatically. No API key or location resolver is needed.
+Generated copy alone cannot enable a pin. A `service_area_map` never uses this adapter.
+The keyless `maps.google.com/maps?output=embed` format is not a documented Embed API contract and may show
+the building rather than the business. Get directions uses the verified Place ID when available.
 
-Directions work without a key. To enable the lazy, space-reserved iframe, restrict the **public** browser key to
-Maps Embed API and the site's HTTP referrers. Allow `https://www.google.com` in CSP `frame-src` and keep the
-iframe's `strict-origin-when-cross-origin` referrer policy for key checks. The key is visible in the iframe URL.
-If consent is required, return `undefined` until consent is established; on static pages without a consent gate,
-leave embedding off. Lazy loading is not consent. No client geocoding or Massic request is needed.
+Allow `https://maps.google.com` and `https://www.google.com` in CSP `frame-src`. Remove old key-based
+`location_map` resolvers when upgrading: their keys are ignored, but returning `undefined` still hides the iframe.
+If consent is required, configure `widgetResolvers.location_map` to return `true` only after consent. Use
+`location_map: () => false` for directions only on static sites without a consent gate. Lazy loading is not consent.
 
 ## Theming
 
