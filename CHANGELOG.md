@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/kanahiku-vk/massic-sections/compare/v0.10.0...v0.10.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* render approved location maps without an API key ([#48](https://github.com/kanahiku-vk/massic-sections/issues/48)) ([df9dd6c](https://github.com/kanahiku-vk/massic-sections/commit/df9dd6c802502602c64571c4388ba401c28840e2))
+
 ## [0.10.0](https://github.com/kanahiku-vk/massic-sections/compare/v0.9.6...v0.10.0) (2026-12-22)
 
 
