@@ -6,20 +6,27 @@
     A site value always beats a preset, whatever the stylesheet order.
   - Token names match `brand-v3.ts` (`msVariables`), so any project using the v3 brand structure themes every
     section automatically.
-  - Breakpoints match Tailwind: 40rem (sm), 48rem (md), 64rem (lg).
+  - Site spacing follows the viewport. Columns follow the space available inside the frame.
 */
 @layer theme, base, components, utilities;
 
 @layer components {
   .ms-block {
     /* 1. Colour scales (brand-v3.ts) */
-    --_ms-primary-100: var(--ms-primary-100, var(--ms-preset-primary-100, #e6eef7));
-    --_ms-primary-200: var(--ms-primary-200, var(--ms-preset-primary-200, #b8cfe8));
-    --_ms-primary-300: var(--ms-primary-300, var(--ms-preset-primary-300, #76a2d0));
+    /* AstroWind supplies only the accent. Derive missing steps with the v3 tint/shade ratios. */
+    --_ms-tint-100: color-mix(in srgb, var(--_ms-primary-400) 15%, white);
+    --_ms-tint-200: color-mix(in srgb, var(--_ms-primary-400) 40%, white);
+    --_ms-tint-300: color-mix(in srgb, var(--_ms-primary-400) 70%, white);
+    --_ms-shade-500: color-mix(in srgb, var(--_ms-primary-400) 85%, black);
+    --_ms-shade-600: color-mix(in srgb, var(--_ms-primary-400) 70%, black);
+    --_ms-shade-700: color-mix(in srgb, var(--_ms-primary-400) 55%, black);
+    --_ms-primary-100: var(--ms-primary-100, var(--ms-preset-primary-100, var(--_ms-tint-100)));
+    --_ms-primary-200: var(--ms-primary-200, var(--ms-preset-primary-200, var(--_ms-tint-200)));
+    --_ms-primary-300: var(--ms-primary-300, var(--ms-preset-primary-300, var(--_ms-tint-300)));
     --_ms-primary-400: var(--ms-primary-400, var(--ms-preset-primary-400, #1d5b96));
-    --_ms-primary-500: var(--ms-primary-500, var(--ms-preset-primary-500, #184d80));
-    --_ms-primary-600: var(--ms-primary-600, var(--ms-preset-primary-600, #143f69));
-    --_ms-primary-700: var(--ms-primary-700, var(--ms-preset-primary-700, #0f3252));
+    --_ms-primary-500: var(--ms-primary-500, var(--ms-preset-primary-500, var(--_ms-shade-500)));
+    --_ms-primary-600: var(--ms-primary-600, var(--ms-preset-primary-600, var(--_ms-shade-600)));
+    --_ms-primary-700: var(--ms-primary-700, var(--ms-preset-primary-700, var(--_ms-shade-700)));
 
     --_ms-secondary-100: var(--ms-secondary-100, var(--ms-preset-secondary-100, #f5f5f5));
     --_ms-secondary-200: var(--ms-secondary-200, var(--ms-preset-secondary-200, #e5e5e5));
@@ -60,8 +67,10 @@
     --_ms-focus: var(--ms-focus, var(--ms-preset-focus, var(--_ms-primary-300)));
     --_ms-shadow: var(--ms-shadow, var(--ms-preset-shadow, none));
     --_ms-shadow-hover: var(--ms-shadow-hover, var(--ms-preset-shadow-hover, var(--_ms-shadow)));
-    --_ms-overlay: var(--ms-overlay, var(--ms-preset-overlay, rgb(0 0 0 / 72%)));
+    --_ms-overlay: var(--ms-overlay, var(--ms-preset-overlay, color-mix(in srgb, var(--_ms-dark) 88%, transparent)));
     --_ms-overlay-text: var(--ms-overlay-text, var(--ms-preset-overlay-text, white));
+    --_ms-accent: var(--_ms-primary-400);
+    --_ms-focus-width: max(2px, calc(2 * var(--_ms-border-width)));
 
     /* 3. Actions */
     --_ms-action: var(--ms-action, var(--ms-preset-action, var(--_ms-primary-400)));
@@ -71,9 +80,10 @@
     --_ms-action-text-hover: var(--ms-action-text-hover, var(--ms-preset-action-text-hover, var(--_ms-action-text)));
     --_ms-action-border: var(--ms-action-border, var(--ms-preset-action-border, transparent));
     --_ms-action-secondary: var(--ms-action-secondary, var(--ms-preset-action-secondary, transparent));
+    --_ms-outline-ink: var(--_ms-action);
     --_ms-action-secondary-text: var(
       --ms-action-secondary-text,
-      var(--ms-preset-action-secondary-text, var(--_ms-action))
+      var(--ms-preset-action-secondary-text, var(--_ms-outline-ink))
     );
     --_ms-action-secondary-hover: var(
       --ms-action-secondary-hover,
@@ -101,7 +111,7 @@
     --_ms-button-leading: var(--ms-button-leading, var(--ms-preset-button-leading, 1));
     --_ms-button-padding: var(--ms-button-padding, var(--ms-preset-button-padding, 12px 24px));
     --_ms-button-radius: var(--ms-button-radius, var(--ms-preset-button-radius, var(--_ms-radius)));
-    --_ms-button-min-height: var(--ms-button-min-height, var(--ms-preset-button-min-height, auto));
+    --_ms-button-min-height: var(--ms-button-min-height, var(--ms-preset-button-min-height, 2.75rem));
 
     /* 4. Fonts & fluid type scale (brand-v3.ts) */
     --_ms-body-font: var(--ms-body-font, var(--ms-preset-body-font, system-ui, sans-serif));
@@ -121,9 +131,13 @@
     --_ms-item-title-size: var(--ms-item-title-size, var(--ms-preset-item-title-size, var(--_ms-h4)));
     --_ms-item-title-weight: var(--ms-item-title-weight, var(--ms-preset-item-title-weight, 600));
     --_ms-item-title-tracking: var(--ms-item-title-tracking, var(--ms-preset-item-title-tracking, -0.01em));
+    --_ms-item-leading: 1.2;
+    --_ms-small-leading: 1.5;
+    --_ms-small-tracking: 0.01em;
 
     /* Body */
-    --_ms-body-size: var(--ms-body-size, var(--ms-preset-body-size, 16px));
+    --_ms-base-size: var(--ms-body-size, var(--ms-preset-body-size, 16px));
+    --_ms-body-size: var(--_ms-base-size);
     --_ms-body-leading: var(--ms-body-leading, var(--ms-preset-body-leading, 1.6));
     --_ms-lead-size: var(--ms-lead-size, var(--ms-preset-lead-size, clamp(18px, 17.17px + 0.22vw, 20px)));
     --_ms-small-size: var(--ms-small-size, var(--ms-preset-small-size, 14px));
@@ -134,8 +148,12 @@
     --_ms-radius: var(--ms-radius, var(--ms-preset-radius, 12px));
     --_ms-border-width: var(--ms-border-width, var(--ms-preset-border-width, 1px));
     --_ms-width: var(--ms-width, var(--ms-preset-width, 1280px));
-    --_ms-side-space: var(--ms-side-space, var(--ms-preset-side-space, 32px));
-    --_ms-section-space: var(--ms-section-space, var(--ms-preset-section-space, clamp(56px, 39.42px + 4.42vw, 96px)));
+    /* Older AstroWind sites supply separate mobile and desktop values. Never shadow v3. */
+    --_ms-legacy-gutter: var(--ms-gutter-mobile);
+    --_ms-legacy-space: var(--ms-space-mobile);
+    --_ms-side-space: var(--ms-side-space, var(--_ms-legacy-gutter, var(--ms-preset-side-space, 32px)));
+    --_ms-default-space: var(--ms-preset-section-space, clamp(56px, 39.42px + 4.42vw, 96px));
+    --_ms-section-space: var(--ms-section-space, var(--_ms-legacy-space, var(--_ms-default-space)));
     --_ms-compact-space: var(--ms-compact-space, var(--ms-preset-compact-space, clamp(32px, 25.37px + 1.77vw, 48px)));
     --_ms-section-gap: var(--ms-section-gap, var(--ms-preset-section-gap, clamp(24px, 20.69px + 0.88vw, 32px)));
     --_ms-heading-gap: var(--ms-heading-gap, var(--ms-preset-heading-gap, 12px));
@@ -143,8 +161,14 @@
     --_ms-card-gap: var(--ms-card-gap, var(--ms-preset-card-gap, 24px));
     --_ms-actions-space: var(--ms-actions-space, var(--ms-preset-actions-space, 8px));
     --_ms-reading-width: var(--ms-reading-width, var(--ms-preset-reading-width, 720px));
-    --_ms-card-padding: var(--ms-card-padding, var(--ms-preset-card-padding, 24px));
-    --_ms-band-padding: var(--ms-band-padding, var(--ms-preset-band-padding, 40px));
+    --_ms-card-padding: var(
+      --ms-card-padding,
+      var(--ms-preset-card-padding, min(var(--_ms-card-gap), max(var(--_ms-gap), 3cqi)))
+    );
+    --_ms-band-padding: var(
+      --ms-band-padding,
+      var(--ms-preset-band-padding, calc(var(--_ms-card-padding) + var(--_ms-gap)))
+    );
 
     /* Call-to-action band (`render.band`). Defaults keep the page's own colours. */
     --_ms-cta-surface: var(--ms-cta-surface, var(--ms-preset-cta-surface, var(--_ms-subtle)));
@@ -202,11 +226,14 @@
     --_ms-reveal-stagger: var(--ms-reveal-stagger, var(--ms-preset-reveal-stagger, 100ms));
 
     /* Resolved active layout values */
-    --_ms-gutter: min(16px, var(--_ms-side-space));
+    --_ms-phone-gutter: min(24px, var(--_ms-side-space));
+    --_ms-gutter: var(--_ms-phone-gutter);
     --_ms-space: var(--_ms-section-space);
     --_ms-panel-gap: var(--_ms-section-gap);
 
+    container-type: inline-size;
     min-width: 0;
+    overflow-wrap: anywhere;
     padding-block: var(--_ms-space);
     background: var(--_ms-surface);
     color: var(--_ms-text);
@@ -219,7 +246,7 @@
   /* Reset with zero specificity so every rule below wins. */
   :where(.ms-block) :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd, ul, ol) {
     margin: 0;
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
   }
 
   .ms-block ::placeholder {
@@ -228,25 +255,34 @@
 
   /* Surfaces: base, subtle, dark (brand-v3.ts) */
   .ms-block[data-surface='subtle'] {
+    /* A link passing on white can miss 4.5:1 on the alternate tint. */
+    --_ms-link: var(--_ms-link-hover);
+    --_ms-outline-ink: var(--_ms-action-hover);
     background: var(--_ms-subtle);
   }
-  .ms-block[data-surface='dark'] {
-    --_ms-heading: #ffffff;
-    --_ms-text: #ffffff;
+  .ms-block[data-surface='dark'],
+  .ms-overlay:has(.ms-hero-media img.ms-media) .ms-hero-copy {
+    --_ms-heading: var(--_ms-overlay-text);
+    --_ms-text: var(--_ms-overlay-text);
     --_ms-text-muted: var(--_ms-grey-300);
+    --_ms-subtle: color-mix(in srgb, var(--_ms-text) 8%, transparent);
+    --_ms-accent: var(--_ms-primary-200);
     --_ms-border: var(--_ms-grey-600);
     --_ms-card: transparent;
     --_ms-shadow: none;
     --_ms-shadow-hover: none;
     --_ms-link: var(--_ms-primary-200);
     --_ms-link-hover: var(--_ms-primary-100);
-    --_ms-action-secondary-text: #ffffff;
-    --_ms-action-secondary-text-hover: #ffffff;
-    --_ms-action-secondary-border: #ffffff;
-    --_ms-action-secondary-hover: rgb(255 255 255 / 12%);
-    --_ms-action-secondary-pressed: rgb(255 255 255 / 22%);
-    background: var(--_ms-dark);
+    --_ms-action-secondary: transparent;
+    --_ms-action-secondary-text: var(--_ms-text);
+    --_ms-action-secondary-text-hover: var(--_ms-text);
+    --_ms-action-secondary-border: var(--_ms-text);
+    --_ms-action-secondary-hover: color-mix(in srgb, var(--_ms-text) 12%, transparent);
+    --_ms-action-secondary-pressed: color-mix(in srgb, var(--_ms-text) 22%, transparent);
     color: var(--_ms-text);
+  }
+  .ms-block[data-surface='dark'] {
+    background: var(--_ms-dark);
   }
 
   /* Two sections on the same surface share one gap instead of stacking two paddings. */
@@ -283,7 +319,7 @@
   */
   .ms-block.ms-article-block,
   .ms-block.ms-blog-hero {
-    --_ms-body-size: var(--ms-article-body-size, var(--ms-body-size, var(--ms-preset-body-size, 16px)));
+    --_ms-body-size: var(--ms-article-body-size, var(--_ms-base-size));
     --_ms-body-leading: var(--ms-article-leading, 1.7);
     --_ms-measure: var(--ms-article-measure, 65ch);
     --_ms-lead-size: calc(var(--_ms-body-size) * 1.2);
@@ -319,8 +355,8 @@
     list-style: none;
     color: var(--_ms-text-muted);
     font-size: var(--_ms-small-size);
-    line-height: 1.5;
-    letter-spacing: 0.01em;
+    line-height: var(--_ms-small-leading);
+    letter-spacing: var(--_ms-small-tracking);
   }
   .ms-blog-meta li + li::before {
     content: '·';
@@ -384,11 +420,6 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
-  @container (max-width: 40rem) {
-    .ms-blog-body :is(.ms-cols-3, .ms-cols-4):not(.ms-scroll) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
 
   /* Width system: frame = site container, inner = section width. */
   .ms-frame {
@@ -403,6 +434,7 @@
     padding-inline: 0;
   }
   .ms-inner {
+    container-type: inline-size;
     min-width: 0;
   }
   .ms-block[data-ms-width='reading'] > .ms-frame > .ms-inner {
@@ -467,15 +499,16 @@
     background: var(--_ms-secondary-100);
     color: var(--_ms-secondary-700);
     font-size: var(--_ms-small-size);
-    font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: 0.08em;
+    font-weight: var(--_ms-item-title-weight);
+    line-height: var(--_ms-item-leading);
+    letter-spacing: calc(var(--_ms-small-tracking) * 10);
     text-transform: uppercase;
   }
 
   /* Stacks and grids */
   .ms-stack {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: var(--_ms-gap);
     min-width: 0;
@@ -531,36 +564,34 @@
   .ms-subtitle,
   .ms-prose h3 {
     font-size: var(--_ms-h3);
-    line-height: 1.2;
-    letter-spacing: -0.01em;
+    line-height: var(--_ms-item-leading);
+    letter-spacing: var(--_ms-item-title-tracking);
     scroll-margin-top: var(--_ms-anchor-offset);
   }
   .ms-item-title,
   .ms-prose h4 {
     font-size: var(--_ms-h4);
-    font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: -0.01em;
+    font-weight: var(--_ms-item-title-weight);
+    line-height: var(--_ms-item-leading);
+    letter-spacing: var(--_ms-item-title-tracking);
   }
   .ms-item-title {
     font-size: var(--_ms-item-title-size);
     font-family: var(--_ms-item-title-font);
+  }
+  .ms-prose :is(h5, h6),
+  :is(h5, h6).ms-subtitle {
     font-weight: var(--_ms-item-title-weight);
-    letter-spacing: var(--_ms-item-title-tracking);
+    line-height: 1.3;
+    letter-spacing: 0;
   }
   .ms-prose h5,
   h5.ms-subtitle {
     font-size: var(--_ms-h5);
-    font-weight: 600;
-    line-height: 1.3;
-    letter-spacing: 0;
   }
   .ms-prose h6,
   h6.ms-subtitle {
     font-size: var(--_ms-h6);
-    font-weight: 600;
-    line-height: 1.3;
-    letter-spacing: 0;
   }
   .ms-lede,
   .ms-featured-quote {
@@ -568,8 +599,8 @@
   }
   .ms-small {
     font-size: var(--_ms-small-size);
-    line-height: 1.5;
-    letter-spacing: 0.01em;
+    line-height: var(--_ms-small-leading);
+    letter-spacing: var(--_ms-small-tracking);
   }
 
   .ms-prose > * + * {
@@ -595,7 +626,7 @@
     list-style: decimal;
   }
   .ms-prose blockquote {
-    border-inline-start: 0.2em solid var(--_ms-link);
+    border-inline-start: calc(3 * var(--_ms-border-width)) solid var(--_ms-link);
     padding-inline-start: var(--_ms-gap);
   }
   .ms-prose a,
@@ -608,6 +639,7 @@
   .ms-prose a:hover,
   .ms-link:hover {
     color: var(--_ms-link-hover);
+    text-decoration-thickness: 0.12em;
   }
   .ms-prose code {
     border-radius: var(--_ms-radius);
@@ -631,6 +663,8 @@
   }
   .ms-action {
     flex: none;
+    min-width: 0;
+    white-space: normal;
     justify-self: start;
     width: auto;
     max-width: 100%;
@@ -639,6 +673,8 @@
   .ms-button-secondary,
   .ms-chip {
     box-sizing: border-box;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -743,10 +779,11 @@
     background-color: var(--_ms-action-secondary-pressed) !important;
   }
 
-  /* Focus ring: Primary 300, 2px solid, 2px offset, no delay (brand-v3.ts) */
+  /* Keep the brand ring, with a contrasting inner edge on light and dark surfaces. */
   .ms-block :focus-visible {
-    outline: 2px solid var(--_ms-focus);
-    outline-offset: 2px;
+    outline: var(--_ms-focus-width) solid var(--_ms-focus);
+    outline-offset: var(--_ms-focus-width);
+    box-shadow: 0 0 0 var(--_ms-focus-width) var(--_ms-text);
   }
   .ms-block [hidden] {
     display: none !important;
@@ -792,7 +829,7 @@
     border-color: var(--_ms-tertiary-300);
   }
   .ms-note {
-    border-inline-start: 0.25em solid var(--_ms-link);
+    border-inline-start: calc(4 * var(--_ms-border-width)) solid var(--_ms-link);
   }
   .ms-band {
     padding: var(--_ms-band-padding);
@@ -805,6 +842,9 @@
     --_ms-heading: var(--_ms-cta-heading);
     --_ms-text: var(--_ms-cta-text);
     --_ms-text-muted: var(--_ms-cta-muted);
+    --_ms-accent: var(--_ms-cta-heading);
+    --_ms-link: var(--_ms-cta-text);
+    --_ms-link-hover: var(--_ms-cta-heading);
     --_ms-action: var(--_ms-cta-action);
     --_ms-action-text: var(--_ms-cta-action-text);
     --_ms-action-hover: var(--_ms-cta-action-hover);
@@ -827,9 +867,13 @@
     box-shadow: none;
   }
   .ms-icon {
-    color: var(--_ms-primary-400);
+    color: var(--_ms-link);
     font-size: var(--_ms-h3);
     transition: color var(--_ms-duration-fast) var(--_ms-ease);
+  }
+  :is(.ms-action, .ms-button, .ms-button-secondary, .ms-chip, .ms-link) .ms-icon {
+    color: inherit;
+    font-size: 1em;
   }
 
   /* Media & clipped zoom frame */
@@ -873,7 +917,7 @@
     justify-items: center;
     gap: calc(var(--_ms-gap) / 2);
     padding: var(--_ms-card-padding);
-    background: var(--_ms-surface);
+    background: var(--_ms-card);
     border: var(--_ms-border-width) solid var(--_ms-border);
     border-radius: var(--_ms-radius);
     text-align: center;
@@ -884,7 +928,7 @@
   }
   :is(.ms-scroll, .ms-grid) > figure img.ms-media[data-ms-media='graphic'] {
     aspect-ratio: auto;
-    height: 5rem;
+    height: calc(var(--_ms-gap) * 5);
     padding: 0;
     background: transparent;
     object-fit: scale-down;
@@ -902,28 +946,36 @@
   .ms-hero-copy {
     min-width: 0;
   }
-  .ms-overlay {
+  .ms-overlay:has(.ms-hero-media img.ms-media) {
     display: grid;
     align-items: end;
     overflow: hidden;
     border-radius: var(--_ms-radius);
   }
-  .ms-overlay > * {
+  .ms-overlay:has(.ms-hero-media img.ms-media) > * {
     grid-area: 1 / 1;
   }
-  .ms-overlay .ms-media {
+  .ms-overlay .ms-hero-media {
+    align-self: stretch;
+  }
+  .ms-overlay img.ms-media {
+    height: 100%;
     max-height: none;
     min-height: var(--_ms-hero-media-height);
     object-fit: cover;
   }
-  .ms-overlay .ms-hero-copy {
+  .ms-overlay:has(.ms-hero-media img.ms-media) .ms-hero-copy {
     z-index: 1;
     padding: var(--_ms-band-padding);
     background: var(--_ms-overlay);
     color: var(--_ms-overlay-text);
   }
-  .ms-overlay :is(.ms-title, .ms-muted) {
-    color: inherit;
+  .ms-hero-media:not(:has(.ms-media)) {
+    display: none;
+  }
+  .ms-split > :only-child,
+  .ms-split:has(> .ms-hero-media:not(:has(.ms-media))) > .ms-hero-copy {
+    grid-column: 1 / -1;
   }
   /* Let the panel's grid item shrink so the track scrolls inside the panel. */
   .ms-scroll-wrap {
@@ -935,7 +987,7 @@
     grid-auto-flow: column;
     gap: var(--_ms-card-gap);
     overflow-x: auto;
-    padding-block-end: 0.5rem;
+    padding-block-end: calc(var(--_ms-gap) / 2);
     scroll-snap-type: x mandatory;
   }
   .ms-scroll > * {
@@ -971,7 +1023,7 @@
     content: '✓';
     position: absolute;
     inset-inline-start: 0;
-    color: var(--_ms-primary-400);
+    color: var(--_ms-accent);
   }
   .ms-checklist-minus li::before {
     content: '−';
@@ -986,8 +1038,8 @@
     padding-inline: 0.25em;
   }
   .ms-numbered > li::marker {
-    color: var(--_ms-primary-400);
-    font-weight: 600;
+    color: var(--_ms-accent);
+    font-weight: var(--_ms-item-title-weight);
   }
   /* Vertical timeline: a rail with one dot per step. The dot replaces the native
      number, so the step label (`when`) is the only index shown. */
@@ -1016,12 +1068,12 @@
     width: 0.75em;
     height: 0.75em;
     border-radius: 50%;
-    background: var(--_ms-primary-400);
+    background: var(--_ms-accent);
   }
   .ms-timeline > li > .ms-muted:first-child {
     font-size: var(--_ms-small-size);
-    font-weight: 600;
-    letter-spacing: 0.02em;
+    font-weight: var(--_ms-item-title-weight);
+    letter-spacing: var(--_ms-small-tracking);
   }
 
   .ms-detail-list {
@@ -1082,7 +1134,7 @@
   }
   .ms-meter {
     width: 100%;
-    accent-color: var(--_ms-primary-400);
+    accent-color: var(--_ms-accent);
   }
   .ms-disclosures details {
     padding-block: var(--_ms-gap);
@@ -1093,7 +1145,7 @@
   }
   .ms-disclosures summary {
     color: var(--_ms-heading);
-    font-weight: 600;
+    font-weight: var(--_ms-item-title-weight);
     cursor: pointer;
   }
   .ms-disclosures .ms-prose {
@@ -1116,8 +1168,8 @@
 
   /* Hover motion: pointer devices only (brand-v3.ts) */
   @media (hover: hover) {
-    .ms-button:hover,
-    .ms-button-secondary:hover {
+    .ms-button:hover:not(:active),
+    .ms-button-secondary:hover:not(:active) {
       transform: translateY(var(--_ms-lift-button));
     }
     .ms-card:hover {
@@ -1136,12 +1188,13 @@
 
   /* Reduced motion: turn off lift, zoom and reveal; keep colour and border fades (brand-v3.ts) */
   @media (prefers-reduced-motion: reduce) {
-    .ms-button:hover,
-    .ms-button-secondary:hover,
-    .ms-card:hover,
-    .ms-card:hover .ms-media-frame > img.ms-media,
-    figure:hover .ms-media-frame > img.ms-media {
-      transform: none;
+    .ms-block {
+      --_ms-lift-button: 0px;
+      --_ms-lift-card: 0px;
+      --_ms-zoom-image: 1;
+    }
+    .ms-block :is(.ms-scroll, .ms-table-scroll) {
+      scroll-behavior: auto;
     }
     .ms-block[data-ms-reveal='pending'],
     .ms-block[data-ms-reveal='visible'] {
@@ -1151,10 +1204,21 @@
     }
   }
 
-  @media (min-width: 40rem) {
+  @media (min-width: 48rem) {
     .ms-block {
-      --_ms-gutter: min(24px, var(--_ms-side-space));
+      --_ms-legacy-gutter: var(--ms-gutter-desktop);
+      --_ms-legacy-space: var(--ms-space-desktop);
+      --_ms-gutter: var(--_ms-side-space);
     }
+  }
+
+  /* A sidebar on a wide screen still needs a phone-sized gutter and compact cards. */
+  @container (max-width: 40rem) {
+    .ms-block:not(.ms-article-block) > .ms-frame {
+      padding-inline: min(var(--_ms-phone-gutter), 8cqi);
+    }
+  }
+  @container (min-width: 36rem) {
     .ms-cols-2,
     .ms-cols-3,
     .ms-cols-4,
@@ -1183,29 +1247,17 @@
     .ms-grid > * {
       container-type: inline-size;
     }
-    .ms-grid :is(.ms-title, .ms-prose h2) {
-      font-size: clamp(var(--_ms-h4), 10cqi, var(--_ms-h2));
-    }
-    .ms-grid :is(.ms-subtitle, .ms-prose h3) {
-      font-size: clamp(var(--_ms-h4), 9cqi, var(--_ms-h3));
-    }
     .ms-plan-row {
       grid-template-columns: minmax(0, 1fr) auto;
     }
   }
 
-  @media (min-width: 48rem) {
+  @container (min-width: 42rem) {
     .ms-detail-list {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .ms-detail-list > li:only-child {
       grid-column: 1 / -1;
-    }
-    .ms-block {
-      --_ms-gutter: var(--_ms-side-space);
-    }
-    .ms-block.ms-article-block {
-      --_ms-panel-gap: var(--_ms-article-gap);
     }
     .ms-split {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1214,30 +1266,36 @@
     .ms-split > * {
       container-type: inline-size;
     }
-    .ms-split :is(.ms-title, .ms-prose h2) {
-      font-size: clamp(var(--_ms-h4), 10cqi, var(--_ms-h2));
-    }
-    .ms-split h1.ms-title {
-      font-size: clamp(var(--_ms-h4), 12cqi, var(--_ms-h1));
-    }
-    .ms-split :is(.ms-subtitle, .ms-prose h3) {
-      font-size: clamp(var(--_ms-h4), 9cqi, var(--_ms-h3));
-    }
     .ms-order-last {
       order: 2;
     }
   }
 
+  :is(.ms-grid, .ms-split) :is(.ms-title, .ms-prose h2) {
+    font-size: clamp(var(--_ms-h4), 10cqi, var(--_ms-h2));
+  }
+  .ms-split h1.ms-title {
+    font-size: clamp(var(--_ms-h4), 12cqi, var(--_ms-h1));
+  }
+  :is(.ms-grid, .ms-split) :is(.ms-subtitle, .ms-prose h3) {
+    font-size: clamp(var(--_ms-h4), 9cqi, var(--_ms-h3));
+  }
+
+  /* The host blog sidebar switches with the viewport, not the article column. */
   @media (min-width: 64rem) {
     .ms-blog-layout {
       display: grid;
       grid-template-columns: 16.25rem minmax(0, 1fr);
       align-items: start;
-      gap: clamp(3.5rem, 5vw, 6rem);
+      gap: clamp(calc(var(--_ms-card-gap) * 2), 5vw, calc(var(--_ms-card-gap) * 4));
     }
+  }
+  @container (min-width: 52rem) {
     .ms-cols-3 {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+  }
+  @container (min-width: 56rem) {
     .ms-cols-4 {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }

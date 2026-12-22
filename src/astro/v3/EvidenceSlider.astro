@@ -1,0 +1,118 @@
+---
+type Props = { count: number; thumbnails?: boolean; label: string } | { layout: string };
+const { count, thumbnails, label } = 'count' in Astro.props ? Astro.props : { count: 0, thumbnails: false, label: '' };
+---
+
+{
+  'layout' in Astro.props ? (
+    <div class={Astro.props.layout}>
+      <slot />
+    </div>
+  ) : (
+    count > 0 && (
+      <ms-evidence-slider class="ms-stack" role="group" aria-label={label} aria-roledescription="carousel">
+        <div class:list={['track', { thumbnails }]} aria-live="polite">
+          <slot />
+        </div>
+        {count > 1 && (
+          <div hidden class="controls ev-row">
+            <button class="ms-chip" type="button" aria-label="Previous slide" data-move="-1">
+              ←
+            </button>
+            {Array.from({ length: count }, (_, i) => (
+              <button
+                class="ms-chip dot"
+                type="button"
+                aria-label={`Show slide ${i + 1}`}
+                data-slide={i}
+                aria-current={i === 0 ? 'true' : 'false'}
+              />
+            ))}
+            <button class="ms-chip" type="button" aria-label="Next slide" data-move="1">
+              →
+            </button>
+          </div>
+        )}
+      </ms-evidence-slider>
+    )
+  )
+}
+<script>
+  class EvidenceSlider extends HTMLElement {
+    connectedCallback() {
+      const track = this.querySelector<HTMLElement>('.track');
+      if (!track || track.children.length < 2) return;
+      const slides = Array.from(track.children).filter((el): el is HTMLElement => el instanceof HTMLElement);
+      const dots = this.querySelectorAll<HTMLButtonElement>('[data-slide]');
+      let index = 0;
+      const show = (next: number) => {
+        index = (next + slides.length) % slides.length;
+        slides.forEach((slide, i) => {
+          const position = (i - index + slides.length) % slides.length;
+          slide.dataset.position = String(position);
+          slide.style.order = String(position);
+          dots[i]?.setAttribute('aria-current', String(position === 0));
+        });
+      };
+      this.querySelectorAll('button').forEach((button) => {
+        button.onclick = () =>
+          show(button.dataset.move ? index + Number(button.dataset.move) : Number(button.dataset.slide));
+      });
+      this.onkeydown = (event) => {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          show(index + (event.key === 'ArrowLeft' ? -1 : 1));
+        }
+      };
+      show(0);
+      this.querySelector<HTMLElement>('.controls')?.removeAttribute('hidden');
+    }
+  }
+  if (!customElements.get('ms-evidence-slider')) customElements.define('ms-evidence-slider', EvidenceSlider);
+</script>
+<style>
+  @layer components {
+    .track {
+      display: grid;
+      gap: var(--_ms-gap);
+      grid-auto-columns: minmax(0, 1fr);
+    }
+    .track:has(> :global([data-position])) {
+      grid-auto-flow: column;
+    }
+    .track > :global([data-position]:not([data-position='0'])) {
+      display: none;
+    }
+    .controls {
+      justify-content: center;
+      gap: var(--_ms-actions-space);
+    }
+    .controls button {
+      padding: var(--_ms-heading-gap);
+    }
+    .dot {
+      border: 0;
+    }
+    .dot::before {
+      content: '';
+      width: var(--_ms-actions-space);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--_ms-border);
+    }
+    .dot[aria-current='true']::before,
+    .dot:hover::before {
+      background: currentColor;
+    }
+    @container (min-width:32rem) {
+      .track.thumbnails > :global([data-position='1']) {
+        display: grid;
+      }
+    }
+    @container (min-width:52rem) {
+      .track.thumbnails > :global([data-position='2']) {
+        display: grid;
+      }
+    }
+  }
+</style>

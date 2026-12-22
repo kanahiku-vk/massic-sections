@@ -1,0 +1,32 @@
+---
+import { text, type Data, type SectionProps } from '../types.ts';
+import Title from '../primitives/Title.astro';
+import Inline from '../primitives/Inline.astro';
+import RichText from '../primitives/RichText.astro';
+type Props = Pick<SectionProps, 'headingId' | 'headingLevel'> & { fields: Data };
+const { fields, headingLevel, headingId } = Astro.props;
+const eyebrow = text(fields.eyebrow);
+const heading = text(fields.heading);
+const body = fields.body ?? fields.description;
+const copy = text(body);
+---
+
+{
+  (eyebrow || heading || copy || (Array.isArray(body) && body.length)) && (
+    <div class="ms-stack ms-copy">
+      {eyebrow && (
+        <p class="ms-eyebrow ms-muted">
+          <Inline value={eyebrow} />
+        </p>
+      )}
+      <Title text={heading} id={headingId} level={headingLevel} />
+      {copy ? (
+        <p class="ms-description">
+          <Inline value={copy} />
+        </p>
+      ) : (
+        <RichText value={body} />
+      )}
+    </div>
+  )
+}

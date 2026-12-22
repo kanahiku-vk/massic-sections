@@ -1,0 +1,181 @@
+---
+import { inlineText, object, records, text, type SectionProps } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Copy from './Copy.astro';
+import Collection from './Collection.astro';
+import { href } from './Collection.ts';
+
+type Props = SectionProps & { id: string };
+const layouts: Record<string, string> = {
+  'careers.accordion': 'narrow',
+  'careers.career_department_accordion_wide_column': 'wide',
+  'careers.job_cards': 'split',
+  'careers.career_2_column_job_card_grid': 'grid',
+  'careers.career_heading_left_stacked_job_cards': 'stack',
+};
+const { section, id, options, headingId, headingLevel } = Astro.props;
+const fields = object(section.fields);
+const mode = layouts[id];
+const accordion = mode === 'narrow' || mode === 'wide';
+const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
+const groups = records(fields.groups)
+  .map((group) => ({
+    title: text(group.title),
+    description: text(group.description),
+    jobs: records(group.jobs)
+      .map((job) => ({
+        title: text(job.title),
+        description: text(job.description),
+        meta: [text(job.location), text(job.contract_type)].filter(Boolean),
+        apply: href(job.apply_link_ref),
+      }))
+      .filter((job) => job.title || job.description || job.apply || job.meta.length),
+  }))
+  .filter((group) => group.jobs.length || group.description || group.title);
+---
+
+<Collection>
+  <div class:list={['ms-stack ms-panel', mode, mode === 'stack' && 'mc-pair']}>
+    <div class:list={['ms-stack intro', (accordion || mode === 'grid') && 'mc-center']}>
+      <Copy {fields} {headingLevel} {headingId} />
+    </div>
+    {
+      groups.length > 0 && (
+        <div class:list={[accordion ? 'departments' : 'ms-stack ms-panel']}>
+          {groups.map(({ title, description, jobs }, index) => {
+            const disclosure = accordion && title && (jobs.length || description);
+            const Group = disclosure ? 'details' : 'div';
+            const JobTitle = title ? (Heading === 'h2' ? 'h3' : 'h4') : Heading;
+            return (
+              <Group
+                open={disclosure && index === 0 ? true : undefined}
+                class:list={[!disclosure && (mode === 'split' ? 'mc-pair' : 'ms-stack')]}
+              >
+                {disclosure && (
+                  <summary>
+                    <Heading class="ms-item-title">
+                      <Inline value={title} links={false} />
+                    </Heading>
+                  </summary>
+                )}
+                {((title && !disclosure) || description) && (
+                  <div class="ms-stack">
+                    {title && !disclosure && (
+                      <Heading class="ms-item-title">
+                        <Inline value={title} />
+                      </Heading>
+                    )}
+                    {description && (
+                      <p class="ms-muted">
+                        <Inline value={description} />
+                      </p>
+                    )}
+                  </div>
+                )}
+                {jobs.length > 0 && (
+                  <div class:list={[mode === 'grid' ? 'mc-grid' : !accordion && 'ms-stack']}>
+                    {jobs.map((job) => (
+                      <article class={accordion ? 'row' : 'ms-card'}>
+                        {(job.title || job.description || job.meta.length > 0 || (!accordion && title)) && (
+                          <div class="ms-stack info">
+                            {(job.title || (!accordion && title)) && (
+                              <div class="ms-actions">
+                                {job.title && (
+                                  <JobTitle class="ms-item-title">
+                                    <Inline value={job.title} />
+                                  </JobTitle>
+                                )}
+                                {!accordion && title && (
+                                  <span class="ms-badge">
+                                    <Inline value={title} />
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                            {job.description && (
+                              <p class="ms-muted">
+                                <Inline value={job.description} />
+                              </p>
+                            )}
+                            {job.meta.length > 0 && (
+                              <p class="ms-small">
+                                <Inline value={job.meta.join(' · ')} />
+                              </p>
+                            )}
+                          </div>
+                        )}
+                        {job.apply && (
+                          <div class="ms-actions">
+                            <a
+                              class:list={['ms-action', options?.classes?.buttonSecondary || 'ms-button-secondary']}
+                              data-ms-action="secondary"
+                              href={job.apply}
+                              aria-label={job.title ? `Apply for ${inlineText(job.title)}` : undefined}
+                            >
+                              Apply
+                            </a>
+                          </div>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </Group>
+            );
+          })}
+        </div>
+      )
+    }
+  </div>
+</Collection>
+<style>
+  @layer components {
+    .narrow {
+      max-width: var(--_ms-measure);
+      margin-inline: auto;
+    }
+    .stack {
+      --mc-columns: minmax(0, 2fr) minmax(0, 3fr);
+      align-items: start;
+    }
+    .stack:has(.intro:empty) > :last-child {
+      grid-column: 1/-1;
+    }
+    .split {
+      --mc-columns: minmax(0, 1fr) minmax(0, 2fr);
+    }
+    .row,
+    details {
+      border-block-start: var(--_ms-border-width) solid var(--_ms-border);
+    }
+    .departments {
+      border-block-end: var(--_ms-border-width) solid var(--_ms-border);
+    }
+    summary {
+      cursor: pointer;
+      padding-block: var(--_ms-gap);
+    }
+    summary > .ms-item-title {
+      display: inline;
+    }
+    .row {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      gap: var(--_ms-gap);
+      padding-block: var(--_ms-gap);
+    }
+    .info {
+      gap: var(--_ms-actions-space);
+    }
+    .info .ms-actions {
+      margin: 0;
+    }
+    @container (min-width:36rem) {
+      .row {
+        flex-direction: row;
+        justify-content: space-between;
+      }
+    }
+  }
+</style>

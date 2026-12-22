@@ -1,0 +1,45 @@
+---
+import { records, text, type Data, type RenderOptions } from '../types.ts';
+import Link from '../primitives/Link.astro';
+interface Props {
+  fields: Data;
+  options?: RenderOptions;
+  center?: boolean;
+}
+const { fields, options, center } = Astro.props;
+const crumbs = records(fields.breadcrumb).filter((item) => text(item.label));
+---
+
+{
+  crumbs.length > 0 && (
+    <nav aria-label="Breadcrumb">
+      <ol class:list={['ms-small ms-muted', { center }]}>
+        {crumbs.map((crumb, index) => (
+          <li>
+            {index > 0 && <span aria-hidden="true">/</span>}
+            <Link value={crumb.link_ref} label={text(crumb.label)} {options} />
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
+<style>
+  @layer components {
+    ol,
+    li {
+      display: flex;
+      align-items: center;
+      gap: var(--_ms-actions-space);
+      min-width: 0;
+    }
+    ol {
+      list-style: none;
+      padding: 0;
+      flex-wrap: wrap;
+    }
+    .center {
+      justify-content: center;
+    }
+  }
+</style>

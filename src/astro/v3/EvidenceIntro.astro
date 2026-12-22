@@ -1,0 +1,20 @@
+---
+import type { Data, RenderOptions } from '../types.ts';
+import Copy from './Copy.astro';
+import Actions from './Actions.astro';
+interface Props {
+  fields: Data;
+  headingId?: string;
+  headingLevel?: 1 | 2;
+  options?: RenderOptions;
+}
+const { fields, options, ...heading } = Astro.props;
+---
+
+<div class="ev-grid ev-split ev-empty">
+  <Copy fields={{ heading: fields.heading, eyebrow: fields.eyebrow }} {...heading} />
+  <div class="ms-stack ev-empty">
+    <Copy fields={{ body: fields.body, description: fields.description }} />
+    <Actions {fields} {options} />
+  </div>
+</div>

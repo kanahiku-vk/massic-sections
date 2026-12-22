@@ -1,0 +1,119 @@
+---
+import { strings } from './Engage.ts';
+import Inline from '../primitives/Inline.astro';
+interface Props {
+  value: unknown;
+  sidebar?: boolean;
+  events?: boolean;
+  featured?: boolean;
+}
+const { value, sidebar, events, featured } = Astro.props;
+const filters = [...new Set(strings(value))];
+const all = events ? /^all(?: events| webinars)?$/i : /^all(?: posts)?$/i;
+if (!events && filters.length && !filters.some((label) => all.test(label))) filters.unshift('All');
+---
+
+<ms-engage-filters class:list={['ms-stack', { sidebar, featured }]} data-events={events || undefined}>
+  {
+    filters.length > 0 && (
+      <div class="eg-wrap controls" role="group" aria-label={events ? 'Filter events' : 'Filter by category'} hidden>
+        {filters.map((label) => (
+          <button
+            type="button"
+            class="ms-chip"
+            data-category={all.test(label) ? '' : label.toLowerCase()}
+            aria-pressed={all.test(label)}
+          >
+            <Inline value={label} links={false} />
+          </button>
+        ))}
+      </div>
+    )
+  }
+  <slot />
+  {
+    filters.length > 0 && (
+      <p role="status" hidden>
+        {events ? 'No matching events.' : 'No posts in this category.'}
+      </p>
+    )
+  }
+</ms-engage-filters>
+<script>
+  if (!customElements.get('ms-engage-filters'))
+    customElements.define(
+      'ms-engage-filters',
+      class extends HTMLElement {
+        connectedCallback() {
+          const controls = this.querySelector<HTMLElement>('.controls');
+          const status = this.querySelector<HTMLElement>('[role=status]');
+          const items = [...this.querySelectorAll<HTMLElement>('[data-eg-category]')];
+          if (!controls || !items.length || !status) return;
+          const buttons = controls.querySelectorAll<HTMLButtonElement>('button');
+          controls.hidden = false;
+          buttons.forEach(
+            (button) =>
+              (button.onclick = () => {
+                const clear = this.hasAttribute('data-events') && button.getAttribute('aria-pressed') === 'true';
+                const category = clear ? '' : button.dataset.category;
+                buttons.forEach((item) =>
+                  item.setAttribute('aria-pressed', String(item.dataset.category === category))
+                );
+                items.forEach((item) => (item.hidden = !!category && item.dataset.egCategory !== category));
+                this.toggleAttribute('data-filtered', !!category);
+                status.hidden = items.some((item) => !item.hidden);
+              })
+          );
+        }
+      }
+    );
+</script>
+<style>
+  @layer components {
+    ms-engage-filters {
+      container-type: inline-size;
+    }
+    ms-engage-filters:not([data-events]) .controls {
+      justify-content: center;
+    }
+    ms-engage-filters.featured:not([data-filtered]) :global([data-eg-category]:first-child) {
+      grid-column: 1/-1;
+    }
+    ms-engage-filters.featured:not([data-filtered]) :global(.eg-grid) {
+      display: contents;
+    }
+    ms-engage-filters.featured:not([data-filtered]) :global([data-eg-category]:first-child) {
+      order: -2;
+    }
+    .featured .controls {
+      order: -1;
+      grid-column: 1/-1;
+    }
+    @container (min-width:32rem) {
+      .featured:not([data-filtered]) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @container (min-width:48rem) {
+      .featured:not([data-filtered]) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .sidebar:has(.controls:not([hidden])) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+        align-items: start;
+      }
+      .sidebar .controls {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .sidebar:has(.controls:not([hidden])) :global(.eg-grid) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @container (min-width:60rem) {
+      .sidebar:has(.controls:not([hidden])) :global(.eg-grid) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+  }
+</style>

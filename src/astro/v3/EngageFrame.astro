@@ -1,0 +1,134 @@
+<div class="engage"><slot /></div>
+<style>
+  @layer components {
+    .engage {
+      container-type: inline-size;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .engage :global(.eg-wrap) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--_ms-gap);
+    }
+    .engage :global(.eg-between) {
+      justify-content: space-between;
+    }
+    .engage :global(.eg-center) {
+      text-align: center;
+      justify-items: center;
+    }
+    .engage :global(.eg-center :is(.ms-actions, .eg-wrap)) {
+      justify-content: center;
+    }
+    .engage :global(.eg-center :is(.ms-title, .ms-prose, .ms-panel-head)) {
+      margin-inline: auto;
+    }
+    .engage :global(.eg-reading) {
+      max-width: var(--_ms-reading-width);
+      margin-inline: auto;
+    }
+    .engage :global(:is(.eg-grid, .eg-split, .eg-aside)) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--_ms-card-gap);
+      min-width: 0;
+    }
+    .engage :global(:is(.eg-grid, .eg-split, .eg-aside) > *) {
+      min-width: 0;
+    }
+    .engage :global(:is(.eg-grid, .eg-split, .eg-aside) > :only-child) {
+      grid-column: 1/-1;
+    }
+    .engage :global(.eg-split) {
+      align-items: center;
+    }
+    .engage :global(.eg-aside) {
+      align-items: start;
+    }
+    .engage :global(.eg-label) {
+      font-size: var(--_ms-small-size);
+      font-weight: var(--_ms-item-title-weight);
+      letter-spacing: var(--_ms-button-tracking);
+      text-transform: uppercase;
+    }
+    .engage :global(.eg-dark),
+    .engage :global(.eg-overlay:has(> img.ms-media)) {
+      --_ms-text: var(--_ms-overlay-text);
+      --_ms-heading: var(--_ms-text);
+      --_ms-text-muted: var(--_ms-text);
+      --_ms-link: var(--_ms-text);
+      --_ms-link-hover: var(--_ms-text);
+      --_ms-action-secondary-text: var(--_ms-text);
+      --_ms-action-secondary-text-hover: var(--_ms-text);
+      --_ms-action-secondary-border: var(--_ms-text);
+      --_ms-border: color-mix(in srgb, var(--_ms-text) 40%, transparent);
+      color: var(--_ms-text);
+      background: var(--_ms-dark);
+      border-radius: var(--_ms-radius);
+      border: none;
+    }
+    .engage :global(:is(.eg-dark, .eg-overlay:has(> img.ms-media)) .ms-icon) {
+      color: inherit;
+    }
+    .engage :global(.eg-overlay:has(> img.ms-media)) {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      align-items: center;
+      min-height: var(--_ms-hero-media-height);
+      padding: var(--_ms-card-padding);
+    }
+    .engage :global(.eg-overlay > img.ms-media),
+    .engage :global(.eg-overlay:has(> img.ms-media)::before) {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      max-height: none;
+      object-fit: cover;
+      z-index: -2;
+      border-radius: inherit;
+    }
+    .engage :global(.eg-overlay:has(> img.ms-media)::before) {
+      content: '';
+      background: var(--_ms-overlay);
+      z-index: -1;
+    }
+    .engage :global(.eg-photo img.ms-media:not([data-ms-media='graphic'])) {
+      aspect-ratio: var(--_ms-media-ratio);
+      object-fit: cover;
+    }
+    .engage :global(.eg-empty:not(:has(> *))) {
+      display: none;
+    }
+    .engage :global(.eg-split > .eg-empty:not(:has(> *)) + *),
+    .engage :global(.eg-split:has(> .eg-empty:last-child):not(:has(> .eg-empty:last-child > *)) > :first-child) {
+      grid-column: 1/-1;
+    }
+    @container (min-width:32rem) {
+      .engage :global(.eg-grid) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @container (min-width:40rem) {
+      .engage :global(.eg-split) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .engage :global(.eg-aside) {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      }
+    }
+    @container (min-width:48rem) {
+      .engage :global(.eg-grid.eg-three) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    @container (min-width:56rem) {
+      .engage :global(.eg-grid.eg-four) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+  }
+</style>

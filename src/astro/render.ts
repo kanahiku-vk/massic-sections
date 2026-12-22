@@ -1,5 +1,25 @@
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
-import { catalog, sectionIdForType, type LayoutName } from '../core/catalog.ts';
+import { catalog, sectionIdForType, v3Section, type LayoutName, type SectionId } from '../core/catalog.ts';
+import HeroV3 from './v3/Hero.astro';
+import Header from './v3/Header.astro';
+import Text from './v3/Text.astro';
+import SplitV3 from './v3/Split.astro';
+import Grid from './v3/Grid.astro';
+import Bento from './v3/Bento.astro';
+import ListV3 from './v3/List.astro';
+import People from './v3/People.astro';
+import Process from './v3/Process.astro';
+import Data from './v3/Data.astro';
+import Proof from './v3/Proof.astro';
+import Testimonial from './v3/Testimonial.astro';
+import Media from './v3/Media.astro';
+import PricingV3 from './v3/Pricing.astro';
+import Interaction from './v3/Interaction.astro';
+import Navigation from './v3/Navigation.astro';
+import Location from './v3/Location.astro';
+import Conversion from './v3/Conversion.astro';
+import Careers from './v3/Careers.astro';
+import Event from './v3/Event.astro';
 import { sectionHeadings } from '../core/headings.ts';
 import { object } from '../core/links.ts';
 import type { RenderOptions, Section, SectionAlign, SectionBand, SectionWidth } from './types.ts';
@@ -16,6 +36,30 @@ import Prose from './layouts/Prose.astro';
 import Split from './layouts/Split.astro';
 import Table from './layouts/Table.astro';
 import Testimonials from './layouts/Testimonials.astro';
+
+type Family = SectionId extends `${infer Name}.${string}` ? Name : never;
+const families = {
+  hero: HeroV3,
+  header: Header,
+  text: Text,
+  split: SplitV3,
+  grid: Grid,
+  bento: Bento,
+  list: ListV3,
+  people: People,
+  process: Process,
+  data: Data,
+  proof: Proof,
+  testimonial: Testimonial,
+  media: Media,
+  pricing: PricingV3,
+  interaction: Interaction,
+  navigation: Navigation,
+  location: Location,
+  conversion: Conversion,
+  careers: Careers,
+  event: Event,
+} satisfies Record<Family, AstroComponentFactory>;
 
 export const layouts = {
   hero: Hero,
@@ -46,12 +90,14 @@ const widths = new Set<string>(['content', 'reading', 'full']);
 const aligns = new Set<string>(['start', 'center']);
 
 /** The layout component and mode for a Sanity section type, from the catalog's `render` entry. */
-export function resolveSectionRenderer(type: string) {
+export function resolveSectionRenderer(type: string, section?: Section) {
   const id = sectionIdForType(type);
   if (!id) return;
   const [layout, mode] = catalog[id].render;
   // Each layout's own Props check its modes; the catalog's `Render` type keeps layout and mode paired.
-  return { Layout: layouts[layout] as AstroComponentFactory, layout, mode };
+  const current = section && v3Section(section);
+  const Layout = current ? families[id.split('.')[0] as Family] : layouts[layout];
+  return { Layout: Layout as AstroComponentFactory, layout, mode, id, current };
 }
 
 /**

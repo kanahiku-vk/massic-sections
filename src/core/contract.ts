@@ -8,7 +8,7 @@ export type MassicFieldValue =
 export type MassicAssemblySection = {
   instance_id: string;
   registry_id: string;
-  entry_version?: string;
+  entry_version?: string | number;
   config?: Record<string, string | number | boolean> | null;
   fields: Record<string, MassicFieldValue>;
 };
@@ -32,6 +32,7 @@ export type MassicArtifact = {
 
 export type ArtifactSummary = {
   pageId: string;
+  registryVersion?: string;
   pageType?: string;
   siteUrl: string;
   finalUrl?: string;
@@ -71,7 +72,10 @@ export function readArtifact(source: unknown): ArtifactSummary {
   if (artifact.request_status !== 'success' || artifact.schema_version !== 2) {
     throw new Error('Expected a completed Massic Web V2 artifact (schema_version 2, request_status success)');
   }
-  if (assembly.schema_version !== 2 || assembly.registry_version !== registryVersion) {
+  if (
+    assembly.schema_version !== 2 ||
+    (assembly.registry_version !== undefined && assembly.registry_version !== registryVersion)
+  ) {
     throw new Error(`Expected an assembly for registry version ${registryVersion}`);
   }
   const inputs = object(artifact.inputs);
@@ -84,6 +88,7 @@ export function readArtifact(source: unknown): ArtifactSummary {
   const meta = object(assembly.meta);
   return {
     pageId,
+    ...(assembly.registry_version === registryVersion && { registryVersion }),
     pageType: text(page.page_type) || undefined,
     siteUrl,
     finalUrl: text(page.final_url) || undefined,

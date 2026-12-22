@@ -1,0 +1,309 @@
+---
+import { object, records, text, type SectionProps } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Link from '../primitives/Link.astro';
+import Media from '../primitives/Media.astro';
+import Copy from './Copy.astro';
+import Actions from './Actions.astro';
+import Icon from './Icon.astro';
+import Frame from './EvidenceFrame.astro';
+import SplitIntro from './EvidenceIntro.astro';
+import Stars from './EvidenceStars.astro';
+import { asset, display, lines, rating } from './Evidence.ts';
+type Props = SectionProps & { id: string };
+const { id, section, options, headingId, headingLevel } = Astro.props;
+const fields = object(section.fields);
+const modes = {
+  'proof.before_after': 'pairs',
+  'proof.credential_grid': 'credentials',
+  'proof.kpi_strip': 'kpi',
+  'proof.stats_split_heading_3_stats_row': 'row',
+  'proof.stats_text_left_2x2_stats': 'metrics',
+  'proof.logo_wall': 'wall',
+  'proof.logo_6_logo_cards_with_text': 'logos',
+  'proof.logo_single_row_logo_strip': 'strip',
+  'proof.logo_text_left_logo_grid_right': 'logo-grid',
+  'proof.rating_cards': 'ratings',
+  'proof.stats_dark_rating_strip_4_items': 'dark',
+  'proof.results_highlight': 'result',
+  'proof.stat_cards': 'cards',
+  'proof.features_split_heading_2_stats': 'ruled',
+  'proof.stats_2x2_large_stat_tiles_buttons': 'tiles',
+  'proof.stats_text_left_2_stacked_stats': 'stacked',
+  'proof.stats_text_left_2_stat_cards': 'tinted',
+  'proof.trust_bar': 'trust',
+} as const;
+const mode = modes[id as keyof typeof modes];
+const side = ['metrics', 'logo-grid', 'cards', 'stacked', 'tinted'].includes(mode);
+const split = ['credentials', 'row', 'ruled'].includes(mode);
+const logos = ['wall', 'logos', 'strip', 'logo-grid'].includes(mode);
+const ratings = ['ratings', 'dark'].includes(mode);
+const card = ['logos', 'ratings', 'cards', 'tinted'].includes(mode);
+const center = (!side && logos) || ['ratings', 'kpi', 'tiles', 'result'].includes(mode);
+const trust = lines(fields.items);
+const items = (mode === 'pairs' && !Array.isArray(fields.items) ? [fields] : records(fields.items)).filter((item) => {
+  if (mode === 'pairs') return display(item.before) || display(item.after) || text(item.caption);
+  if (ratings)
+    return text(item.platform) || rating(item.rating) || display(item.review_count) || text(item.description);
+  return (
+    display(item.value) ||
+    text(item.title) ||
+    text(item.name) ||
+    text(item.label) ||
+    text(item.description) ||
+    asset(item.logo_ref, options)
+  );
+});
+const columns = ['kpi', 'row', 'ratings', 'dark'].includes(mode)
+  ? items.length === 4
+    ? 4
+    : items.length === 3
+      ? 3
+      : 2
+  : ['credentials', 'logos', 'logo-grid'].includes(mode)
+    ? 3
+    : 2;
+const Title = headingLevel === 1 ? 'h1' : 'h2';
+---
+
+<Frame {center} narrow={mode === 'result'}>
+  {
+    mode === 'trust' ? (
+      trust.length > 0 && (
+        <ul class="ev-dark trust ms-checklist ms-small">
+          {trust.map((value) => (
+            <li>
+              <Inline {value} />
+            </li>
+          ))}
+        </ul>
+      )
+    ) : mode === 'result' ? (
+      <div class="ms-stack tint result ev-empty">
+        {text(fields.eyebrow) && (
+          <p class="ms-muted ms-small">
+            <Inline value={fields.eyebrow} />
+          </p>
+        )}
+        {display(fields.value) && (
+          <p class="ms-stat">
+            <Inline value={display(fields.value)} />
+          </p>
+        )}
+        {text(fields.title) && (
+          <Title class="ms-subtitle" id={headingId}>
+            <Inline value={fields.title} />
+          </Title>
+        )}
+        {text(fields.description) && (
+          <p class="ms-muted">
+            <Inline value={fields.description} />
+          </p>
+        )}
+      </div>
+    ) : (
+      <div class:list={[side ? 'ev-grid ev-split' : 'ms-stack ms-panel', mode]}>
+        {split ? (
+          <SplitIntro {fields} {options} {headingId} {headingLevel} />
+        ) : (
+          <div class="ms-stack ev-empty">
+            <Copy {fields} {headingId} {headingLevel} />
+            {side && <Actions {fields} {options} />}
+          </div>
+        )}
+        {mode === 'pairs'
+          ? items.map((item) => (
+              <figure class="ms-stack">
+                {(display(item.before) || display(item.after)) && (
+                  <div class="pair">
+                    {['before', 'after'].map(
+                      (key) =>
+                        display(item[key]) && (
+                          <div class="tint">
+                            <p class="ms-small ms-muted">{key === 'before' ? 'Before' : 'After'}</p>
+                            <p class="ms-stat">
+                              <Inline value={display(item[key])} />
+                            </p>
+                          </div>
+                        )
+                    )}
+                  </div>
+                )}
+                {text(item.caption) && (
+                  <figcaption class="ms-muted ms-small">
+                    <Inline value={item.caption} />
+                  </figcaption>
+                )}
+              </figure>
+            ))
+          : items.length > 0 && (
+              <div
+                class:list={[
+                  'items',
+                  mode === 'wall'
+                    ? 'ev-row'
+                    : mode === 'strip'
+                      ? 'track'
+                      : mode === 'stacked'
+                        ? 'ms-stack'
+                        : `ev-grid ev-${columns}`,
+                  mode === 'dark' && 'ev-dark',
+                  (ratings || logos) && 'center',
+                ]}
+                tabindex={mode === 'strip' ? 0 : undefined}
+                role={mode === 'strip' ? 'group' : undefined}
+                aria-label={mode === 'strip' ? 'Logos' : undefined}
+              >
+                {items.map((item) => {
+                  const count = display(item.review_count);
+                  const score = rating(item.rating);
+                  return (
+                    <div
+                      class:list={[
+                        'entry',
+                        card ? 'ms-card' : 'ms-stack',
+                        (mode === 'tiles' || mode === 'tinted') && 'tint',
+                      ]}
+                    >
+                      {ratings ? (
+                        <Fragment>
+                          {text(item.platform) && <Link value={item.link_ref} label={text(item.platform)} {options} />}
+                          {score && <p class="ms-stat">{score}</p>}
+                          <Stars value={score} />
+                          {count && (
+                            <p class="ms-small">
+                              {count} {count === '1' ? 'review' : 'reviews'}
+                            </p>
+                          )}
+                        </Fragment>
+                      ) : (
+                        <Fragment>
+                          {item.logo_ref && (
+                            <div class="ev-logo">
+                              <Media value={item.logo_ref} resolveAsset={options?.resolveAsset} />
+                            </div>
+                          )}
+                          <Icon value={item.icon} />
+                          {display(item.value) && (
+                            <p class="ms-stat">
+                              <Inline value={display(item.value)} />
+                            </p>
+                          )}
+                          {text(item.label) && (
+                            <p class:list={['ms-muted', mode === 'credentials' && 'ms-small']}>
+                              <Inline value={item.label} />
+                            </p>
+                          )}
+                          {text(item.title) && (
+                            <h3 class="ms-item-title">
+                              <Inline value={item.title} />
+                            </h3>
+                          )}
+                          {text(item.name) && (
+                            <strong>
+                              <Inline value={item.name} />
+                            </strong>
+                          )}
+                        </Fragment>
+                      )}
+                      {text(item.description) && (
+                        <p class:list={['ms-muted', (ratings || logos) && 'ms-small']}>
+                          <Inline value={item.description} />
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+        {!side && !split && <Actions {fields} {options} />}
+      </div>
+    )
+  }
+</Frame>
+<style>
+  @layer components {
+    .cards {
+      --ev-columns: 2fr 3fr;
+    }
+    .tinted {
+      --ev-columns: 1fr 2fr;
+    }
+    .tinted .entry {
+      justify-content: center;
+    }
+    .items.center .entry {
+      text-align: center;
+      align-items: center;
+      justify-items: center;
+    }
+    .entry {
+      gap: var(--_ms-actions-space);
+      min-width: 0;
+    }
+    .entry.ms-stack {
+      align-content: start;
+    }
+    .wall .items,
+    .trust {
+      justify-content: center;
+    }
+    .wall .entry {
+      flex: 0 1 calc(var(--_ms-body-size) * 9);
+    }
+    .track {
+      display: flex;
+      align-items: center;
+      gap: var(--_ms-card-gap);
+      overflow-x: auto;
+    }
+    .track .entry {
+      flex: 1 0 calc(var(--_ms-body-size) * 7);
+    }
+    .tint {
+      background: var(--_ms-subtle);
+      border-radius: var(--_ms-radius);
+      padding: var(--_ms-card-padding);
+    }
+    .result .ms-stat,
+    .tiles .ms-stat {
+      font-size: var(--_ms-h1);
+    }
+    .pair {
+      display: flex;
+      gap: var(--_ms-gap);
+    }
+    .pair > div {
+      flex: 1;
+      min-width: 0;
+      padding-inline: var(--_ms-heading-gap);
+    }
+    figure {
+      text-align: center;
+    }
+    figcaption {
+      margin-inline: auto;
+    }
+    .ruled .entry,
+    .stacked .entry + .entry {
+      border-top: var(--_ms-border-width) solid var(--_ms-border);
+      padding-top: var(--_ms-gap);
+    }
+    .trust {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .trust li::before {
+      color: currentColor;
+    }
+    @container (min-width:44rem) {
+      .trust {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-evenly;
+      }
+      .tinted .entry {
+        min-height: calc(var(--_ms-embed-height) * 0.8);
+      }
+    }
+  }
+</style>

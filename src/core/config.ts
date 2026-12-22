@@ -1,4 +1,6 @@
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
+import type { MapLocation } from './convert.ts';
+import type { Data } from './links.ts';
 
 export type DocumentNames = {
   /** Page document type, its full-path field and its section array. */
@@ -14,6 +16,22 @@ export type DocumentNames = {
 };
 
 export type EmbedProviders = Readonly<Record<string, (url: URL) => string | undefined>>;
+
+export const formWidgets = [
+  'contact_form',
+  'quote_form',
+  'booking_form',
+  'newsletter_form',
+  'event_registration_form',
+] as const;
+type WidgetLink = { href: string; label: string };
+type WidgetResolver = (fields: Readonly<Data>) => WidgetLink | undefined;
+export type WidgetResolvers = Partial<
+  Record<(typeof formWidgets)[number] | 'booking_tool' | 'service_area_map', WidgetResolver>
+> & {
+  /** Only called for reviewed public snapshots. Return nothing to keep directions only. */
+  location_map?: (location: Readonly<MapLocation>) => { googleMapsEmbedKey: string } | undefined;
+};
 
 export type SectionWidth = 'content' | 'reading' | 'full';
 export type SectionAlign = 'start' | 'center';
@@ -57,7 +75,9 @@ export type MassicConfig = {
     widths?: Readonly<Record<string, SectionWidth>>;
     /** Prefer the integration's `form` option: it keeps `.astro` imports out of the CLI's config load. */
     formComponent?: AstroComponentFactory;
-    formFallback?: { label: string; href: string };
+    formFallback?: WidgetLink;
+    /** Site-owned v3 destinations. Embeds other than Google Maps also require an approved provider. */
+    widgetResolvers?: WidgetResolvers;
     /** Hostname → resolver returning an approved embed URL. Only list providers allowed by the site's CSP. */
     embedProviders?: EmbedProviders;
   };

@@ -1,5 +1,15 @@
 // Runtime-neutral exports. The converter (`./convert.ts`) needs Node and is imported directly by the CLI.
-export { catalog, isMassicSection, registryVersion, sectionIdForType, sectionIds, sectionType } from './catalog.ts';
+export {
+  catalog,
+  isMassicSection,
+  registryVersion,
+  sectionIdForType,
+  sectionIds,
+  sectionType,
+  v3Catalog,
+  v3Section,
+} from './catalog.ts';
+export type { MapLocation } from './convert.ts';
 export type { LayoutName, SectionId } from './catalog.ts';
 export { defineMassicConfig, defaultDocuments } from './config.ts';
 export type {

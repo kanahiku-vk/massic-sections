@@ -1,0 +1,301 @@
+---
+import { object, records, text, type SectionProps } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Media from '../primitives/Media.astro';
+import Actions from './Actions.astro';
+import Copy from './Copy.astro';
+import Icon from './Icon.astro';
+import Collection from './Collection.astro';
+import Item from './CollectionItem.astro';
+import { picture } from './Collection.ts';
+
+type Props = SectionProps & { id: string };
+const layouts: Record<string, string> = {
+  'process.horizontal': 'horizontal',
+  'process.illustrated': 'illustrated',
+  'process.steps': 'steps',
+  'process.timeline_heading_and_image_left_steps_right': 'left',
+  'process.vertical_timeline': 'vertical',
+  'process.features_text_left_icon_timeline_right': 'icons',
+  'process.timeline_centered_alternating_timeline': 'alternating',
+  'process.timeline_heading_above_vertical_timeline': 'above',
+};
+const { section, id, options, headingLevel, headingId } = Astro.props;
+const fields = object(section.fields);
+const mode = layouts[id];
+const horizontal = mode === 'horizontal';
+const illustrated = mode === 'illustrated';
+const numbered = mode === 'steps' || mode === 'left';
+const vertical = mode === 'vertical' || mode === 'icons';
+const center = horizontal || mode === 'alternating';
+const intro = { fields, headingLevel, headingId };
+const heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
+const image = numbered && picture(fields.image_ref, options);
+const items = records(fields.items)
+  .map((item) => ({
+    item,
+    media: illustrated && picture(item.image_ref, options),
+  }))
+  .filter(
+    ({ item, media }) =>
+      media ||
+      text(item.description) ||
+      (horizontal ? text(item.label) : text(item.title) || (!numbered && !illustrated && text(item.label)))
+  );
+---
+
+<Collection>
+  <div class:list={['ms-stack ms-panel', (vertical || numbered) && 'mc-pair', mode]}>
+    {
+      mode !== 'steps' && (
+        <div class:list={['ms-stack intro', center && 'mc-center']}>
+          <Copy {...intro} />
+          {mode === 'left' && image && (
+            <div class="mc-media">
+              <Media {...image} />
+            </div>
+          )}
+          {(horizontal || vertical) && <Actions {fields} {options} />}
+        </div>
+      )
+    }
+    <div class="ms-stack content">
+      {mode === 'steps' && <Copy {...intro} />}
+      {
+        items.length > 0 && (
+          <ol
+            class:list={[illustrated && 'mc-grid', !illustrated && !horizontal && !numbered && 'timeline']}
+            role="list"
+            data-columns={illustrated ? (items.length === 3 ? 3 : 4) : undefined}
+            tabindex={horizontal ? 0 : undefined}
+            aria-label={horizontal ? 'Process timeline' : undefined}
+          >
+            {items.map(({ item, media }, index) => {
+              const number = String(index + 1).padStart(2, '0');
+              if (horizontal)
+                return (
+                  <li>
+                    <div class="ms-stack milestone">
+                      <Item {item} {heading} label />
+                    </div>
+                    <div class="marker" aria-hidden="true">
+                      <span />
+                    </div>
+                  </li>
+                );
+              if (illustrated || numbered)
+                return (
+                  <li class:list={[illustrated ? 'ms-stack mc-media' : 'step']}>
+                    {media && <Media {...media} />}
+                    <span class="index" aria-hidden="true">
+                      {number}
+                    </span>
+                    <div class="ms-stack">
+                      <Item {item} {heading} />
+                    </div>
+                  </li>
+                );
+              return (
+                <li>
+                  <div class="marker" aria-hidden="true">
+                    {mode === 'icons' && text(item.icon) ? (
+                      <span class="icon">
+                        <Icon value={item.icon} />
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+                  </div>
+                  <div class="ms-stack milestone">
+                    {(text(item.label) || (mode !== 'icons' && text(item.icon))) && (
+                      <strong>
+                        {mode !== 'icons' && <Icon value={item.icon} />}
+                        <Inline value={item.label} />
+                      </strong>
+                    )}
+                    <Item {item} {heading} />
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )
+      }
+      {
+        numbered && text(fields.note) && (
+          <p class="ms-muted ms-small">
+            <Inline value={fields.note} />
+          </p>
+        )
+      }
+      {numbered && <Actions {fields} {options} />}
+    </div>
+    {
+      mode === 'steps' && image && (
+        <div class="mc-media">
+          <Media {...image} />
+        </div>
+      )
+    }
+    {
+      (mode === 'above' || mode === 'alternating') && (
+        <div class:list={['ms-stack', center && 'mc-center']}>
+          <Actions {fields} {options} />
+        </div>
+      )
+    }
+  </div>
+</Collection>
+<style>
+  @layer components {
+    .mc-pair {
+      align-items: start;
+    }
+    .mc-pair:has(> :empty) > :not(:empty) {
+      grid-column: 1/-1;
+    }
+    .above {
+      margin-inline: auto;
+      max-width: var(--_ms-reading-width);
+    }
+    .steps,
+    .left {
+      --mc-ratio: var(--_ms-split-media-ratio);
+    }
+    ol {
+      --marker-size: calc(2.5 * var(--_ms-body-size));
+      --dot: var(--_ms-heading-gap);
+      list-style: none;
+      padding: 0;
+      min-width: 0;
+    }
+    .step {
+      display: flex;
+      gap: var(--_ms-gap);
+      padding-block: var(--_ms-gap);
+    }
+    .step + .step {
+      border-block-start: var(--_ms-border-width) solid var(--_ms-border);
+    }
+    .index {
+      font-variant-numeric: tabular-nums;
+      font-size: var(--_ms-h4);
+      font-weight: var(--_ms-item-title-weight);
+      line-height: var(--_ms-heading-leading);
+    }
+    .step .index {
+      color: var(--_ms-text-muted);
+    }
+    li > .ms-stack {
+      gap: var(--_ms-actions-space);
+    }
+    .marker {
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+    .marker span {
+      position: relative;
+      width: var(--dot);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--_ms-text);
+    }
+    .marker .icon {
+      display: grid;
+      place-items: center;
+      width: var(--marker-size);
+      background: var(--_ms-surface);
+      border: var(--_ms-border-width) solid var(--_ms-border);
+    }
+    .icon:empty {
+      width: var(--dot);
+      background: var(--_ms-text);
+    }
+    .horizontal ol {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(calc(9 * var(--_ms-body-size)), 1fr);
+      grid-template-rows: auto var(--_ms-gap) auto;
+      overflow-x: auto;
+      text-align: center;
+    }
+    .horizontal li {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+    }
+    .horizontal .milestone {
+      grid-row: 1;
+      align-self: end;
+      padding: var(--_ms-gap);
+    }
+    .horizontal li:nth-child(even) .milestone {
+      grid-row: 3;
+      align-self: start;
+    }
+    .horizontal .marker {
+      grid-row: 2;
+    }
+    .horizontal .marker::before {
+      position: absolute;
+      content: '';
+      inset-inline: 0;
+      height: var(--_ms-border-width);
+      background: var(--_ms-border);
+    }
+    .timeline li {
+      position: relative;
+      display: grid;
+      grid-template-columns: var(--marker-size) minmax(0, 1fr);
+      column-gap: var(--_ms-gap);
+    }
+    .timeline li:not(:last-child) {
+      padding-bottom: var(--_ms-section-gap);
+    }
+    .timeline li:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      inset-inline-start: calc(var(--marker-size) / 2);
+      inset-block-start: calc(var(--marker-size) / 2);
+      height: 100%;
+      width: var(--_ms-border-width);
+      background: var(--_ms-border);
+    }
+    .timeline .marker {
+      height: var(--marker-size);
+      grid-row: 1;
+    }
+    .timeline .milestone {
+      padding-top: var(--_ms-actions-space);
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .milestone strong {
+      display: flex;
+      align-items: center;
+      gap: var(--_ms-actions-space);
+    }
+    @container (min-width:42rem) {
+      .alternating .timeline li {
+        grid-template-columns: minmax(0, 1fr) var(--marker-size) minmax(0, 1fr);
+      }
+      .alternating .timeline li:not(:last-child)::before {
+        inset-inline-start: 50%;
+      }
+      .alternating .marker {
+        grid-column: 2;
+      }
+      .alternating li:nth-child(odd) .milestone {
+        grid-column: 1;
+        text-align: end;
+      }
+      .alternating li:nth-child(odd) strong {
+        justify-content: end;
+      }
+      .alternating li:nth-child(even) .milestone {
+        grid-column: 3;
+      }
+    }
+  }
+</style>

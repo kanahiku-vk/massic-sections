@@ -1,6 +1,17 @@
-import { catalog, isHeader, sectionIds, sectionType, type Field, type Fields } from '../core/catalog.ts';
+import {
+  catalog,
+  legacyEntry,
+  isHeader,
+  sectionIds,
+  sectionType,
+  storageName,
+  v3Catalog,
+  type SectionId,
+  type Field,
+  type Fields,
+} from '../core/catalog.ts';
 import { defaultDocuments } from '../core/config.ts';
-import { safeHref } from '../core/links.ts';
+import { object, safeHref } from '../core/links.ts';
 import type { ValidationContext } from 'sanity';
 import { createMassicSitePagePathValidator, type MassicSitePagePathOptions } from './sitePagePath.ts';
 
@@ -69,20 +80,68 @@ function namedFields(fields: Fields): FieldDefinition[] {
 }
 
 function studioField(name: string, field: Field): FieldDefinition {
-  const base = { name, title: label(name) };
+  const base = { name, title: label(name), ...(field.readOnly && { readOnly: true }) };
+  const required = (r: Rule) => (field.required ? r.required() : r);
   switch (field.kind) {
     case 'string':
       return defineField({ ...base, type: 'string', validation: (r) => (field.required ? r.required() : r) });
     case 'text':
       return defineField({ ...base, type: 'text', rows: 3, validation: (r) => (field.required ? r.required() : r) });
     case 'boolean':
-      return defineField({ ...base, type: 'boolean' });
+      return defineField({ ...base, type: 'boolean', validation: required });
     case 'number':
       return defineField({ ...base, type: 'number', validation: (r) => (field.required ? r.required() : r) });
     case 'choice':
       return typeof field.values[0] === 'number'
-        ? defineField({ ...base, type: 'number', options: { list: field.values.map(Number) } })
-        : defineField({ ...base, type: 'string', options: { list: field.values.map(String) } });
+        ? defineField({ ...base, type: 'number', options: { list: field.values.map(Number) }, validation: required })
+        : defineField({ ...base, type: 'string', options: { list: field.values.map(String) }, validation: required });
+    case 'group':
+      return defineField({
+        ...base,
+        type: 'object',
+        fields: namedFields(field.fields),
+        validation: (r) => (field.required ? r.required() : r),
+      });
+    case 'button':
+    case 'pageLink': {
+      const button = field.kind === 'button';
+      return defineField({
+        ...base,
+        type: 'object',
+        validation: (r) => (field.required ? r.required() : r),
+        fields: [
+          defineField({
+            name: button ? 'text' : 'page_id',
+            type: 'string',
+            validation: (r) => (button ? r.required() : r),
+          }),
+          defineField({
+            name: button ? 'url' : 'final_url',
+            type: 'string',
+            title: 'URL',
+            validation: (r) => r.required().custom((value) => (safeHref(value) ? true : 'Enter a valid link')),
+          }),
+        ],
+      });
+    }
+    case 'list': {
+      const { name: memberName, type, fields, options } = studioField(field.of, { kind: field.of });
+      const member =
+        type === 'object'
+          ? { name: memberName, type, fields }
+          : type === 'image'
+            ? { type, fields, options }
+            : { type };
+      return defineField({
+        ...base,
+        type: 'array',
+        of: [defineArrayMember(member)],
+        validation: (r) => {
+          const rule = (field.required ? r.required() : r).min(field.min).max(field.max);
+          return field.of === 'image' ? rule.warning() : rule;
+        },
+      });
+    }
     case 'link':
       return defineField({
         ...base,
@@ -133,7 +192,10 @@ function studioField(name: string, field: Field): FieldDefinition {
             fields: namedFields(field.fields),
           }),
         ],
-        validation: (r) => (field.required ? r.required().min(1) : r),
+        validation: (r) => {
+          const rule = field.required ? r.required().min(field.min ?? 1) : r;
+          return field.max === undefined ? rule : rule.max(field.max);
+        },
       });
   }
 }
@@ -174,16 +236,87 @@ const displayField = defineField({
   ],
 });
 
+const isCurrent = ({ parent }: { parent?: unknown }) => object(parent).massicV3 === true;
+
+function versionedField(name: string, field: Field, oldRequired: boolean, currentRequired: boolean): FieldDefinition {
+  if (oldRequired === currentRequired) return studioField(name, { ...field, required: currentRequired });
+  const definition = studioField(name, { ...field, required: false });
+  return {
+    ...definition,
+    validation: (r) => {
+      const base = definition.validation?.(r) ?? r;
+      const rule = base.custom((value, context) => {
+        if (!(isCurrent(context) ? currentRequired : oldRequired)) return true;
+        if (field.kind === 'image' || field.kind === 'video') return hasAsset(value);
+        if (Array.isArray(value))
+          return value.length >= (field.kind === 'items' ? (field.min ?? 1) : 1) || 'Add the required items';
+        return (value != null && (typeof value !== 'string' || !!value.trim())) || 'Required';
+      });
+      return field.kind === 'image' || field.kind === 'video' ? rule.warning() : rule;
+    },
+  };
+}
+
+function sectionFields(id: SectionId): FieldDefinition[] {
+  const legacy = legacyEntry(id);
+  const current = v3Catalog[id].fields;
+  const fields: FieldDefinition[] = [
+    defineField({ name: 'massicV3', type: 'boolean', hidden: true, readOnly: true, initialValue: true }),
+  ];
+  // Old documents have no marker. Keep both versions editable without requiring hidden fields.
+  for (const [name, field] of Object.entries(legacy?.fields ?? {})) {
+    if (current[name] && storageName(id, name) === name) continue;
+    fields.push({ ...versionedField(name, field, !!field.required, false), hidden: isCurrent });
+  }
+  for (const [name, field] of Object.entries(current)) {
+    const stored = storageName(id, name);
+    const shared = stored === name && legacy?.fields[name];
+    const definition = legacy
+      ? versionedField(name, field, !!(shared && shared.required), !!field.required)
+      : studioField(name, field);
+    fields.push({
+      ...definition,
+      name: stored,
+      ...(legacy && !shared && { hidden: (context: { parent?: unknown }) => !isCurrent(context) }),
+    });
+  }
+  const map = current.map_ref;
+  if (map?.kind === 'choice' && map.values.includes('location_map')) {
+    fields.push(
+      defineField({
+        name: 'mapLocation',
+        title: 'Public map location',
+        type: 'object',
+        readOnly: true,
+        fields: namedFields({
+          name: { kind: 'string' },
+          address: { kind: 'text', required: true },
+          googlePlaceId: { kind: 'string' },
+        }),
+      })
+    );
+  }
+  return fields;
+}
+
 export const massicSectionTypes = sectionIds.map((id) => {
-  const { title, fields, config } = catalog[id];
+  const { title, config } = catalog[id];
   return defineType({
     name: sectionType(id),
     title,
     type: 'object',
     fields: [
-      ...namedFields(fields),
+      ...sectionFields(id),
       ...(Object.keys(config).length
-        ? [defineField({ name: 'config', title: 'Layout', type: 'object', fields: namedFields(config) })]
+        ? [
+            defineField({
+              name: 'config',
+              title: 'Layout',
+              type: 'object',
+              fields: namedFields(config),
+              hidden: isCurrent,
+            }),
+          ]
         : []),
       displayField,
     ],

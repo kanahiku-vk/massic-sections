@@ -1,15 +1,43 @@
-import { catalog, isHeader, isSectionId, registryVersion, sectionType, type Field, type Fields } from './catalog.ts';
+import {
+  catalog,
+  hasV3Fields,
+  legacyEntry,
+  isHeader,
+  isSectionId,
+  registryVersion,
+  sectionType,
+  storageName,
+  v3Catalog,
+  type Field,
+  type Fields,
+  type SectionId,
+} from './catalog.ts';
 import { defaultDocuments, type DocumentNames } from './config.ts';
 import { readArtifact } from './contract.ts';
 import { contentHash, key } from './keys.ts';
-import { blogSlug, imageRef, object, safeHref, text, videoRef, webUrl, type Data, type Section } from './links.ts';
+import {
+  blogSlug,
+  imageRef,
+  object,
+  records,
+  safeHref,
+  text,
+  videoRef,
+  webUrl,
+  type Data,
+  type Section,
+} from './links.ts';
 import { markdownBlocks } from './markdown.ts';
 import { normalizePublishingPath } from './publishing.ts';
 
 export type DraftTarget = { page: string } | { blog: string; date?: string };
 
+export type MapLocation = { name?: string; address: string; googlePlaceId?: string };
+
 export type ConvertOptions = {
   target: DraftTarget;
+  /** Reviewed public snapshots only, keyed by Infer instance_id. */
+  widgets?: Readonly<Record<string, { location_map?: MapLocation }>>;
   /** Source media URL → uploaded Sanity asset ID (`image-…` / `file-…`). */
   assets?: Readonly<Record<string, string>>;
   documents?: Partial<DocumentNames>;
@@ -50,6 +78,8 @@ export class MassicConversionError extends Error {
 
 type Context = {
   origin: string;
+  widgets: NonNullable<ConvertOptions['widgets']>;
+  legacy: boolean;
   assets: Readonly<Record<string, string>>;
   problems: string[];
   warnings: string[];
@@ -125,8 +155,42 @@ function convertField(value: unknown, field: Field, path: string, input: Data, c
       return value;
     case 'link':
       return convertLink(value, context, text(input.title ?? input.label ?? input.name), field.required);
+    case 'pageLink':
+    case 'button': {
+      const link = object(value);
+      const button = field.kind === 'button';
+      const url = safeHref(button ? link.url : link.final_url, context.origin);
+      if (!url) throw new Error('Expected a safe URL');
+      if (button) {
+        if (!text(link.text)) throw new Error('Expected button text');
+        return { text: text(link.text), url };
+      }
+      if (link.page_id != null && typeof link.page_id !== 'string') throw new Error('Expected a page ID');
+      return { page_id: text(link.page_id), final_url: url };
+    }
+    case 'group':
+      return convertFields(value, field.fields, path, context);
+    case 'list':
     case 'items':
-      if (!Array.isArray(value) || (field.required && value.length === 0)) throw new Error('Expected a nonempty list');
+      if (
+        !Array.isArray(value) ||
+        value.length < (field.min ?? (field.required ? 1 : 0)) ||
+        (field.max !== undefined && value.length > field.max)
+      ) {
+        throw new Error(
+          field.max === undefined ? 'Expected a nonempty list' : `Expected ${field.min} to ${field.max} items`
+        );
+      }
+      if (field.kind === 'list') {
+        return value.flatMap((item, index): unknown[] => {
+          const id = `${path}.${index}`;
+          const converted = convertField(item, { kind: field.of, required: true }, id, input, context);
+          if (converted === undefined) return [];
+          if (field.of === 'button') return [{ ...object(converted), _type: 'button', _key: key(id) }];
+          if (field.of === 'image') return [{ ...object(converted), _key: key(id) }];
+          return [converted];
+        });
+      }
       return value.map((item, index) => {
         const id = `${path}.${index}`;
         return { ...convertFields(item, field.fields, id, context), _type: 'item', _key: key(id) };
@@ -167,6 +231,69 @@ function tableProblem(section: Section) {
   return row < 0 ? undefined : `row ${row + 1} must have ${columns.length} cells`;
 }
 
+function v3TableProblem(section: Data) {
+  const columns = section.columns ?? section.plans ?? section.labels;
+  if (!Array.isArray(columns)) return;
+  const rows = Array.isArray(section.groups)
+    ? records(section.groups).flatMap((group) => records(group.rows))
+    : records(section.rows ?? section.series);
+  const row = rows.findIndex(({ values }) => !Array.isArray(values) || values.length !== columns.length);
+  if (row >= 0) return `row ${row + 1} must have ${columns.length} values`;
+}
+
+function mapSnapshot(value: unknown): MapLocation {
+  const source = object(value);
+  const address = text(source.address);
+  const name = text(source.name);
+  const googlePlaceId = text(source.googlePlaceId);
+  if (
+    !address ||
+    (source.name != null && typeof source.name !== 'string') ||
+    (source.googlePlaceId != null && !/^[A-Za-z0-9_-]+$/.test(googlePlaceId))
+  )
+    throw new Error('Expected a public map address and valid optional name and Place ID');
+  return { address, ...(name && { name }), ...(googlePlaceId && { googlePlaceId }) };
+}
+
+function legacyShape(fields: Data, old: Fields, current: Fields): boolean {
+  return Object.entries(fields).some(([name, value]) => {
+    if (value == null || !Object.hasOwn(old, name)) return false;
+    const before = old[name],
+      after = current[name];
+    if (!after) return true;
+    if (before.kind === 'link' && after.kind === 'choice')
+      return typeof value !== 'string' || !after.values.includes(value);
+    if (before.kind === 'text' && after.kind === 'items') return typeof value === 'string';
+    if (before.kind === 'items' && after.kind === 'list')
+      return records(value).some((item) => Object.hasOwn(item, 'text'));
+    if (before.kind === 'items' && after.kind === 'items')
+      return records(value).some((item) => legacyShape(item, before.fields, after.fields));
+    return false;
+  });
+}
+
+function usesLegacyFields(id: SectionId, input: Data) {
+  const old = legacyEntry(id);
+  return (
+    !!old &&
+    (Object.keys(object(input.config)).some((name) => Object.hasOwn(old.config, name)) ||
+      legacyShape(object(input.fields), old.fields, v3Catalog[id].fields))
+  );
+}
+
+// An unversioned page made entirely of old layouts can include ambiguous sections, e.g. heading-only heroes.
+function legacyAssembly(sections: unknown[]) {
+  let legacy = false;
+  for (const value of sections) {
+    const input = object(value),
+      id = text(input.registry_id);
+    if (!isSectionId(id)) continue;
+    if (hasV3Fields(id, object(input.fields))) return false;
+    legacy ||= usesLegacyFields(id, input);
+  }
+  return legacy;
+}
+
 function convertSections(raw: unknown[], editorial: boolean, documents: DocumentNames, context: Context) {
   const seen = new Set<string>();
   const trace: TraceEntry[] = [];
@@ -180,19 +307,38 @@ function convertSections(raw: unknown[], editorial: boolean, documents: Document
     const problems = context.problems.length;
     if (!instance || seen.has(instance)) context.problems.push(`${label}: missing or duplicate instance_id`);
     seen.add(instance);
-    if (!isSectionId(kind) || input.entry_version !== registryVersion) {
-      context.problems.push(`${label}: unsupported registry_id or entry_version ${String(input.entry_version)}`);
+    if (!isSectionId(kind)) {
+      context.problems.push(`${label}: unsupported registry_id`);
       continue;
     }
-    const entry = catalog[kind];
+    const current = hasV3Fields(kind, object(input.fields)) || (!context.legacy && !usesLegacyFields(kind, input));
+    const entry = current ? v3Catalog[kind] : catalog[kind];
+    const fields = convertFields(input.fields, entry.fields, `${label} fields`, context);
     const section: Section = {
-      ...convertFields(input.fields, entry.fields, `${label} fields`, context),
+      ...(current
+        ? {
+            massicV3: true,
+            ...Object.fromEntries(Object.entries(fields).map(([name, value]) => [storageName(kind, name), value])),
+          }
+        : fields),
       _type: sectionType(kind),
       _key: key(instance),
     };
     const config = convertFields(input.config ?? {}, entry.config, `${label} config`, context);
     if (Object.keys(config).length) section.config = config;
-    const table = tableProblem(section);
+    const snapshot = Object.hasOwn(context.widgets, instance) ? context.widgets[instance]?.location_map : undefined;
+    if (snapshot !== undefined) {
+      if (!current || fields.map_ref !== 'location_map') context.problems.push(`${label}: no location_map widget`);
+      else
+        try {
+          const location = mapSnapshot(snapshot);
+          section.mapLocation = location;
+          if (Object.hasOwn(entry.fields, 'address')) section.address = location.address;
+        } catch (error) {
+          context.problems.push(`${label}: ${(error as Error).message}`);
+        }
+    }
+    const table = current ? v3TableProblem(fields) : tableProblem(section);
     if (table) context.problems.push(`${label}: ${table}`);
     if (context.problems.length > problems) continue;
     const lead = index === 0 && isHeader(kind);
@@ -201,6 +347,8 @@ function convertSections(raw: unknown[], editorial: boolean, documents: Document
     if (lead) hero = section;
     else body.push(section);
   }
+  for (const instance of Object.keys(context.widgets))
+    if (!seen.has(instance)) context.problems.push(`Unknown widget instance ${instance}`);
   return { hero, body, trace };
 }
 
@@ -216,6 +364,8 @@ export function prepareMassicDraft(source: unknown, options: ConvertOptions): Co
   const documents = { ...defaultDocuments, ...options.documents };
   const context: Context = {
     origin: artifact.siteUrl,
+    legacy: artifact.registryVersion === registryVersion || legacyAssembly(artifact.sections),
+    widgets: options.widgets ?? {},
     assets: options.assets ?? {},
     problems: [],
     warnings: [],
@@ -229,7 +379,7 @@ export function prepareMassicDraft(source: unknown, options: ConvertOptions): Co
   if ('blog' in options.target) {
     const slug = options.target.blog.replace(/^\/blog\//, '').replace(/\/$/, '');
     const date = options.target.date ?? text(hero?.date);
-    const excerpt = artifact.seoDescription ?? (text(hero?.summary ?? hero?.description) || undefined);
+    const excerpt = artifact.seoDescription ?? (text(hero?.summary ?? hero?.description ?? hero?.body) || undefined);
     if (!blogSlug(slug)) context.problems.push(`"${slug}" is not a valid blog slug`);
     if (!date || !Number.isFinite(Date.parse(date))) context.problems.push('A blog post needs a publication date');
     if (!excerpt) context.problems.push('A blog post needs a meta description or hero summary for its excerpt');
@@ -240,7 +390,7 @@ export function prepareMassicDraft(source: unknown, options: ConvertOptions): Co
       ...options.defaults?.blog,
       [documents.blogSlug]: { _type: 'slug', current: slug },
       excerpt: excerpt?.slice(0, 280),
-      author: text(hero?.author) || undefined,
+      author: text(hero?.author_name ?? hero?.author) || undefined,
       publishDate: date && Number.isFinite(Date.parse(date)) ? new Date(date).toISOString() : undefined,
       [documents.blogBody]: body,
     };

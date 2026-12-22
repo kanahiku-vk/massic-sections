@@ -1,0 +1,78 @@
+---
+import { text } from '../types.ts';
+interface Props {
+  value: unknown;
+}
+const source = text(Astro.props.value);
+const start = Date.parse(source);
+const valid = Number.isFinite(start);
+const label = valid
+  ? new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(start) + ' UTC'
+  : source;
+---
+
+{
+  source &&
+    (valid ? (
+      <ms-event-clock data-start={start}>
+        <time datetime={new Date(start).toISOString()}>{label}</time>
+        <div hidden role="timer" aria-label="Time until event" class="eg-wrap">
+          {['Days', 'Hours', 'Minutes', 'Seconds'].map((unit) => (
+            <div class="ms-small">
+              <strong class="ms-subtitle" />
+              {unit}
+            </div>
+          ))}
+        </div>
+      </ms-event-clock>
+    ) : (
+      <p>{source}</p>
+    ))
+}
+<script>
+  if (!customElements.get('ms-event-clock'))
+    customElements.define(
+      'ms-event-clock',
+      class extends HTMLElement {
+        private timer?: number;
+        connectedCallback() {
+          const start = Number(this.dataset.start);
+          const countdown = this.querySelector<HTMLElement>('[role=timer]');
+          const units = this.querySelectorAll('strong');
+          if (!countdown || units.length !== 4) return;
+          const tick = () => {
+            const seconds = Math.ceil((start - Date.now()) / 1000);
+            countdown.hidden = !(seconds > 0);
+            if (countdown.hidden) return;
+            const values = [
+              Math.floor(seconds / 86400),
+              Math.floor(seconds / 3600) % 24,
+              Math.floor(seconds / 60) % 60,
+              seconds % 60,
+            ];
+            units.forEach((unit, i) => (unit.textContent = String(values[i])));
+            this.timer = window.setTimeout(tick, 1000);
+          };
+          tick();
+        }
+        disconnectedCallback() {
+          window.clearTimeout(this.timer);
+        }
+      }
+    );
+</script>
+<style>
+  @layer components {
+    strong {
+      display: block;
+      font-variant-numeric: tabular-nums;
+    }
+    [role='timer'] {
+      text-align: center;
+      margin-block-start: var(--_ms-heading-gap);
+    }
+    time {
+      font-size: var(--_ms-small-size);
+    }
+  }
+</style>

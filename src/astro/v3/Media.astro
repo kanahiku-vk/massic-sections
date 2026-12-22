@@ -1,0 +1,200 @@
+---
+import { object, records, text, safeHref, type SectionProps } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Link from '../primitives/Link.astro';
+import Picture from '../primitives/Media.astro';
+import Copy from './Copy.astro';
+import Frame from './EvidenceFrame.astro';
+import SplitIntro from './EvidenceIntro.astro';
+import Slider from './EvidenceSlider.astro';
+import { asset, visiblePhoto } from './Evidence.ts';
+type Props = SectionProps & { id: string };
+const { id, section, options, headingId, headingLevel } = Astro.props;
+const fields = object(section.fields);
+const social = id === 'media.social_feed';
+const profile = safeHref(object(fields.profile_ref).href);
+const dark = id === 'media.features_dark_media_2_captions';
+const player = dark || id === 'media.video';
+const poster = player ? asset(fields.poster_ref, options) : undefined;
+const video = player ? asset(fields.video_ref, options) : undefined;
+const portfolio = id === 'media.portfolio_4_image_pair_project_cards';
+const paired = portfolio || id === 'media.before_after';
+const thumbnails = id === 'media.carousel';
+const slider = thumbnails || id === 'media.gallery_text_left_large_image_slider';
+const portrait = thumbnails || id === 'media.gallery_3_images_in_a_row';
+const gallery = id === 'media.gallery' || id === 'media.gallery_6_images_3_columns' || portrait;
+const items = records(fields.items);
+const photos = (gallery || slider ? items : []).filter((item) => visiblePhoto(item, options));
+const pairs = (paired ? (Array.isArray(fields.items) ? items : [fields]) : [])
+  .map((item) => ({
+    caption: text(item.caption),
+    sides: ['before', 'after']
+      .map((side) => ({ side, value: item[`${side}_image_ref`] ?? item[`${side}_ref`] }))
+      .filter(({ value }) => asset(value, options)),
+  }))
+  .filter((pair) => pair.sides.length || pair.caption);
+const points = records(fields.points).filter((point) => text(point.title) || text(point.description));
+---
+
+<Frame {dark} center={portfolio || (!slider && gallery)}>
+  {
+    social ? (
+      (profile || text(fields.button_label)) && (
+        <div class="ev-row profile">
+          {profile && <Link value={fields.profile_ref} label={profile} {options} />}
+          {text(fields.button_label) && (
+            <Link value={fields.profile_ref} label={text(fields.button_label)} variant="primary" {options} />
+          )}
+        </div>
+      )
+    ) : (
+      <div class:list={[slider ? 'ev-grid ev-split' : 'ms-stack ms-panel', { thumbnails, portrait }]}>
+        {player || (paired && !portfolio) ? (
+          <SplitIntro {fields} {options} {headingId} {headingLevel} />
+        ) : (
+          <Copy {fields} {headingId} {headingLevel} />
+        )}
+        {player && (video || poster) && (
+          <div class:list={['player', { dark }]}>
+            {video ? (
+              <video
+                class="ms-media"
+                controls
+                preload="none"
+                playsinline
+                src={video}
+                poster={poster}
+                aria-label={text(object(fields.video_ref).alt) || text(fields.heading) || 'Video'}
+              />
+            ) : (
+              <Picture value={fields.poster_ref} resolveAsset={options?.resolveAsset} />
+            )}
+          </div>
+        )}
+        {pairs.length > 0 && (
+          <div class={portfolio ? 'ev-grid' : 'ms-stack'}>
+            {pairs.map((pair) => (
+              <figure class:list={[portfolio ? 'ms-card' : 'ms-stack', { portfolio }]}>
+                {pair.sides.length > 0 && (
+                  <div class="pair">
+                    {pair.sides.map(({ side, value }) => (
+                      <div>
+                        <Picture {value} resolveAsset={options?.resolveAsset} framed />
+                        {!portfolio && <span class="ms-small">{side === 'before' ? 'Before' : 'After'}</span>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {pair.caption && (
+                  <figcaption class={portfolio ? 'ms-item-title' : 'ms-muted'}>
+                    <Inline value={pair.caption} />
+                  </figcaption>
+                )}
+              </figure>
+            ))}
+          </div>
+        )}
+        {paired && points.length > 0 && (
+          <div class="ev-grid ev-3">
+            {points.map((point) => (
+              <div class="ms-stack">
+                {text(point.title) && (
+                  <h3 class="ms-item-title">
+                    <Inline value={point.title} />
+                  </h3>
+                )}
+                {text(point.description) && (
+                  <p class="ms-muted">
+                    <Inline value={point.description} />
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        {photos.length > 0 && (
+          <Slider
+            {...(slider
+              ? { count: photos.length, thumbnails, label: 'Gallery' }
+              : { layout: `ev-grid ${id === 'media.gallery' ? 'ev-4' : 'ev-3'}` })}
+          >
+            {photos.map((item) => (
+              <figure class="ms-stack photo">
+                <Picture value={item.image_ref} resolveAsset={options?.resolveAsset} framed />
+                {(text(item.label) || text(item.caption)) && (
+                  <figcaption class="ms-small ms-muted">
+                    <Inline value={text(item.label) || item.caption} />
+                  </figcaption>
+                )}
+              </figure>
+            ))}
+          </Slider>
+        )}
+      </div>
+    )
+  }
+</Frame>
+<style>
+  @layer components {
+    .profile {
+      justify-content: space-between;
+    }
+    .ev-split {
+      --ev-columns: 2fr 3fr;
+      --photo-ratio: var(--_ms-split-media-ratio);
+    }
+    .thumbnails {
+      --ev-columns: 1fr 2fr;
+    }
+    .portrait,
+    .portfolio {
+      --photo-ratio: var(--_ms-portrait-ratio);
+    }
+    .pair {
+      display: flex;
+      gap: var(--_ms-heading-gap);
+    }
+    .pair > div {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+    .pair span {
+      position: absolute;
+      inset-inline-start: var(--_ms-actions-space);
+      bottom: var(--_ms-actions-space);
+      background: var(--_ms-overlay);
+      color: var(--_ms-overlay-text);
+      padding: var(--_ms-actions-space);
+      border-radius: var(--_ms-radius);
+    }
+    .pair :global(img.ms-media),
+    .photo :global(img.ms-media) {
+      aspect-ratio: var(--photo-ratio, var(--_ms-media-ratio));
+      object-fit: cover;
+    }
+    .pair :global(img.ms-media[data-ms-media='graphic']),
+    .photo :global(img.ms-media[data-ms-media='graphic']) {
+      object-fit: scale-down;
+      background: var(--_ms-media-backdrop);
+    }
+    .player.dark {
+      order: -1;
+    }
+    .player :global(.ms-media) {
+      aspect-ratio: 16/9;
+      background: var(--_ms-media-backdrop);
+    }
+    .portfolio {
+      text-align: start;
+    }
+    .pair + figcaption {
+      text-align: center;
+      margin-inline: auto;
+    }
+    .portfolio figcaption {
+      margin: 0;
+      text-align: start;
+    }
+  }
+</style>

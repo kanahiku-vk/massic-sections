@@ -1,0 +1,104 @@
+---
+interface Props {
+  center?: boolean;
+  narrow?: boolean;
+  dark?: boolean;
+}
+const { center, narrow, dark } = Astro.props;
+---
+
+<div class:list={['evidence', { center, narrow, dark }]}>
+  <slot />
+</div>
+<style>
+  @layer components {
+    .evidence {
+      container-type: inline-size;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .narrow {
+      max-width: var(--_ms-reading-width);
+      margin-inline: auto;
+    }
+    .center {
+      text-align: center;
+    }
+    .center :global(.ms-panel-head) {
+      justify-items: center;
+    }
+    .center :global(.ms-actions) {
+      justify-content: center;
+    }
+    .evidence :global(.ev-grid) {
+      display: grid;
+      gap: var(--_ms-card-gap);
+      grid-template-columns: minmax(0, 1fr);
+      min-width: 0;
+    }
+    .evidence :global(.ev-grid > *) {
+      min-width: 0;
+    }
+    .evidence :global(.ev-grid > :only-child),
+    .evidence :global(.ev-split > .ev-empty:empty + *),
+    .evidence :global(.ev-split > :has(+ .ev-empty:empty)) {
+      grid-column: 1/-1;
+    }
+    .evidence :global(.ev-row) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--_ms-gap);
+      align-items: center;
+    }
+    .evidence :global(.ev-dark),
+    .dark {
+      --_ms-heading: var(--_ms-overlay-text);
+      --_ms-text: var(--_ms-overlay-text);
+      --_ms-text-muted: var(--_ms-grey-200);
+      --_ms-link: var(--_ms-overlay-text);
+      --_ms-link-hover: var(--_ms-primary-200);
+      --_ms-action-secondary-text: var(--_ms-overlay-text);
+      --_ms-action-secondary-text-hover: var(--_ms-overlay-text);
+      --_ms-action-secondary-border: var(--_ms-overlay-text);
+      background: var(--_ms-dark);
+      color: var(--_ms-text);
+      border-radius: var(--_ms-radius);
+      padding: var(--_ms-card-padding);
+    }
+    :global(.ms-block[data-surface='dark']) .evidence {
+      --_ms-subtle: color-mix(in srgb, var(--_ms-dark), var(--_ms-text) 10%);
+    }
+    .evidence :global(.ev-logo img.ms-media) {
+      padding: 0;
+      height: calc(var(--_ms-body-size) * 3);
+      width: min(100%, calc(var(--_ms-body-size) * 9));
+      object-fit: contain;
+      border-radius: 0;
+    }
+    .evidence :global(.ev-logo:empty),
+    .evidence :global(.ev-empty:empty),
+    .evidence:empty {
+      display: none;
+    }
+    @container (min-width: 32rem) {
+      .evidence :global(.ev-grid:not(.ev-split)) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @container (min-width: 44rem) {
+      .evidence :global(.ev-grid.ev-split) {
+        grid-template-columns: var(--ev-columns, repeat(2, minmax(0, 1fr)));
+        align-items: center;
+        gap: var(--_ms-section-gap);
+      }
+      .evidence :global(.ev-grid.ev-3) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    @container (min-width: 56rem) {
+      .evidence :global(.ev-grid.ev-4) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+  }
+</style>

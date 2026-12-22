@@ -6,7 +6,10 @@ export type Heading = { key: string; text: string };
 export type HeadingWithId = Heading & { id: string };
 
 export function sectionHeading(section: Section) {
-  return text(section.heading) || (section._type === 'massic_pricing_featured' ? text(section.name) : '');
+  return (
+    text(section.heading) ||
+    (section._type === 'massic_pricing_featured' ? text(section.plan_name ?? section.name) : '')
+  );
 }
 
 export const richHeadingKey = (sectionKey: string, field: string, blockKey: unknown) =>
@@ -78,7 +81,10 @@ export function sectionWordCount(value: unknown): number {
   if (!value || typeof value !== 'object') return 0;
   return Object.entries(value).reduce(
     (count, [name, item]) =>
-      /^(?:_|asset|config|href|style|marks)/.test(name) ? count : count + sectionWordCount(item),
+      /^(?:_|asset|config|href|style|marks)/.test(name) ||
+      /^(?:url|final_url|page_id|mapLocation|map_ref|form_ref|embed_ref|icon)$/.test(name)
+        ? count
+        : count + sectionWordCount(item),
     0
   );
 }

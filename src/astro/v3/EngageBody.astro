@@ -1,0 +1,31 @@
+---
+import { safeHref, text } from '../types.ts';
+import { markdownBlocks } from '../../core/markdown.ts';
+import Inline from '../primitives/Inline.astro';
+import RichText from '../primitives/RichText.astro';
+interface Props {
+  value: unknown;
+}
+const { value } = Astro.props;
+let blocks = value;
+if (text(value)) {
+  try {
+    blocks = markdownBlocks(text(value), 'engage', safeHref);
+  } catch {
+    // Preserve readable text even when a link or Markdown construct is unsupported.
+    blocks = undefined;
+  }
+}
+---
+
+{
+  Array.isArray(blocks) ? (
+    <RichText value={blocks} />
+  ) : (
+    text(value) && (
+      <p>
+        <Inline {value} />
+      </p>
+    )
+  )
+}

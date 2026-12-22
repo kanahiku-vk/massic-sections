@@ -1,0 +1,225 @@
+---
+import { object, records, safeHref, text, type SectionProps, type Data } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Frame from './EvidenceFrame.astro';
+import Table from './EvidenceTable.astro';
+import { display, lines } from './Evidence.ts';
+import Copy from './Copy.astro';
+import Actions from './Actions.astro';
+import Icon from './Icon.astro';
+type Props = SectionProps & { id: string };
+const { id, section, options, headingId, headingLevel } = Astro.props;
+const fields = object(section.fields);
+const featured = id === 'pricing.featured';
+const compact = id === 'pricing.4_plan_cards';
+const simple = id === 'pricing.simple_list';
+const comparison = id === 'pricing.comparison';
+const monthly = id === 'pricing.3_plans_monthly_yearly_toggle';
+const features = records(fields.features).filter((f) => text(f.title) || text(f.description));
+const items: Data[] = featured
+  ? [{ ...fields, name: text(fields.plan_name) || fields.name, description: fields.plan_description }]
+  : records(fields.items);
+const plans = items
+  .map((item) => ({ item, inclusions: lines(item.inclusions) }))
+  .filter(
+    ({ item, inclusions }) =>
+      text(item.name) ||
+      text(item.description) ||
+      display(item.price) ||
+      text(item.price_note) ||
+      inclusions.length ||
+      [...records(item.cta_refs), object(item.cta_ref)].some((link) => text(link.label) && safeHref(link.href))
+  );
+// The alternate billing line is supplied by the author; never infer a rate.
+const toggle = monthly && plans.length > 0 && plans.every(({ item }) => display(item.price) && text(item.price_note));
+const Title = featured && !text(fields.heading) ? (headingLevel === 1 ? 'h1' : 'h2') : 'h3';
+---
+
+<Frame narrow={simple} center={!featured && !compact && !simple}>
+  <div class={featured ? 'ev-grid ev-split' : 'ms-stack ms-panel'}>
+    <div class="ms-stack ev-empty">
+      <Copy {fields} {headingLevel} {headingId} />
+      {
+        featured &&
+          features.map((f) => (
+            <div class="feature">
+              <Icon value={f.icon} />
+              <div>
+                {text(f.title) && (
+                  <h3 class="ms-item-title">
+                    <Inline value={f.title} />
+                  </h3>
+                )}
+                {text(f.description) && (
+                  <p class="ms-muted">
+                    <Inline value={f.description} />
+                  </p>
+                )}
+              </div>
+            </div>
+          ))
+      }
+    </div>
+    {comparison && <Table {fields} {options} pricing />}
+    {
+      simple && plans.length > 0 && (
+        <div>
+          {plans.map(({ item }) => (
+            <div class="line">
+              <div>
+                {text(item.name) && (
+                  <h3 class="ms-item-title">
+                    <Inline value={item.name} />
+                  </h3>
+                )}
+                {text(item.description) && (
+                  <p class="ms-muted">
+                    <Inline value={item.description} />
+                  </p>
+                )}
+              </div>
+              {display(item.price) && (
+                <span class="ms-item-title">
+                  <Inline value={display(item.price)} />
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      )
+    }
+    {
+      toggle && (
+        <form class="billing" aria-label="Billing period">
+          {['Monthly', 'Yearly'].map((label, i) => (
+            <label class="ms-chip">
+              <input type="radio" name="period" value={label} checked={i === 0} />
+              {label}
+            </label>
+          ))}
+        </form>
+      )
+    }
+    {
+      (featured || compact || monthly || id === 'pricing.cards') && plans.length > 0 && (
+        <div class:list={['ev-grid', plans.length === 3 && 'ev-3', plans.length >= 4 && 'ev-4']}>
+          {plans.map(({ item, inclusions }) => (
+            <article class:list={['ms-card', item.featured === true && 'highlight']}>
+              {(text(item.icon) || text(item.name)) && (
+                <div class={compact ? 'ev-row' : 'ms-stack'}>
+                  <Icon value={item.icon} />
+                  {text(item.name) && (
+                    <Title class="ms-item-title" id={Title !== 'h3' ? headingId : undefined}>
+                      <Inline value={item.name} />
+                    </Title>
+                  )}
+                </div>
+              )}
+              {text(item.description) && (
+                <p class="ms-muted">
+                  <Inline value={item.description} />
+                </p>
+              )}
+              {(display(item.price) || text(item.price_note)) && (
+                <div class="price">
+                  {display(item.price) && (
+                    <p class="ms-stat">
+                      <Inline value={display(item.price)} />
+                    </p>
+                  )}
+                  {text(item.price_note) && (
+                    <p class="ms-muted ms-small">
+                      <Inline value={item.price_note} />
+                    </p>
+                  )}
+                </div>
+              )}
+              {compact && <Actions fields={item} {options} />}
+              {inclusions.length > 0 && (
+                <ul class:list={['ms-checklist', featured && 'inclusions']}>
+                  {inclusions.map((value) => (
+                    <li>
+                      <Inline {value} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!compact && <Actions fields={item} {options} />}
+            </article>
+          ))}
+        </div>
+      )
+    }
+  </div>
+</Frame>
+<style>
+  @layer components {
+    .ms-card {
+      text-align: start;
+    }
+    .ms-card :global(.ms-actions) {
+      justify-content: flex-start;
+    }
+    .highlight {
+      border-color: var(--_ms-heading);
+      background: var(--_ms-subtle);
+      outline: var(--_ms-border-width) solid var(--_ms-heading);
+    }
+    .line,
+    .feature {
+      display: flex;
+      gap: var(--_ms-gap);
+    }
+    .line {
+      justify-content: space-between;
+      align-items: baseline;
+      padding-block: var(--_ms-gap);
+    }
+    .line + .line {
+      border-block-start: var(--_ms-border-width) solid var(--_ms-border);
+    }
+    .line span {
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+    }
+    .billing {
+      justify-self: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--_ms-actions-space);
+    }
+    .billing input {
+      accent-color: var(--_ms-action);
+    }
+    .billing label:has(:checked) {
+      border-color: var(--_ms-heading);
+      background: var(--_ms-subtle);
+      box-shadow: var(--_ms-shadow);
+    }
+    .price {
+      display: flex;
+      flex-direction: column;
+      gap: var(--_ms-actions-space);
+    }
+    .billing:has([value='Yearly']:checked) ~ .ev-grid .price {
+      flex-direction: column-reverse;
+    }
+    .billing:has([value='Yearly']:checked) ~ .ev-grid .ms-stat {
+      font: inherit;
+      font-size: var(--_ms-small-size);
+      color: var(--_ms-text-muted);
+      letter-spacing: inherit;
+    }
+    .billing:has([value='Yearly']:checked) ~ .ev-grid .ms-small {
+      font: var(--_ms-heading-weight) var(--_ms-h2)/var(--_ms-heading-leading) var(--_ms-heading-font);
+      letter-spacing: var(--_ms-heading-tracking);
+      color: var(--_ms-heading);
+      font-variant-numeric: tabular-nums;
+    }
+    @container (min-width:48rem) {
+      .inclusions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  }
+</style>

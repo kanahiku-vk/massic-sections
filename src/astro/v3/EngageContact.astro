@@ -1,0 +1,42 @@
+---
+import type { Data, RenderOptions } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import { contactRows } from './Engage.ts';
+import Widget from './Widget.astro';
+interface Props {
+  fields: Data;
+  options?: RenderOptions;
+  detailsFirst?: boolean;
+}
+const { fields, options, detailsFirst } = Astro.props;
+const details = contactRows(fields, 'details');
+---
+
+{!detailsFirst && <Widget value={fields.map_ref} {fields} {options} />}
+{
+  details.length > 0 && (
+    <dl class="ms-stack">
+      {details.map((item) => (
+        <div>
+          {item.label && (
+            <dt>
+              <Inline value={item.label} links={!item.resolved} />
+            </dt>
+          )}
+          {item.value && <dd>{item.resolved ? item.value : <Inline value={item.value} />}</dd>}
+        </div>
+      ))}
+    </dl>
+  )
+}
+{detailsFirst && <Widget value={fields.map_ref} {fields} {options} />}
+<style>
+  @layer components {
+    dt {
+      font-weight: var(--_ms-item-title-weight);
+    }
+    dd {
+      color: var(--_ms-text-muted);
+    }
+  }
+</style>

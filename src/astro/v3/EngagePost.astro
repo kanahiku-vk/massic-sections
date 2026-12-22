@@ -1,0 +1,121 @@
+---
+import { text, type Data, type RenderOptions } from '../types.ts';
+import Media from '../primitives/Media.astro';
+import Inline from '../primitives/Inline.astro';
+import Link from '../primitives/Link.astro';
+import Icon from './Icon.astro';
+import { href } from './Engage.ts';
+interface Props {
+  item: Data;
+  options?: RenderOptions;
+  row?: boolean;
+  featured?: boolean;
+  bordered?: boolean;
+  more?: boolean;
+  related?: boolean;
+}
+const { item, options, row, featured, bordered, more, related } = Astro.props;
+const byline = [text(item.author_name), text(item.date)].filter(Boolean).join(' · ');
+---
+
+<article
+  class:list={['post', { row, featured }, bordered && 'ms-card', related && 'eg-overlay']}
+  data-eg-category={text(item.category).toLowerCase()}
+>
+  <Media value={item.image_ref} resolveAsset={options?.resolveAsset} framed={!related} />
+  <div class="copy">
+    <Icon value={item.icon} />
+    {
+      text(item.category) && (
+        <p class="eg-label">
+          <Inline value={item.category} />
+        </p>
+      )
+    }
+    {
+      text(item.title) && (
+        <h3 class="ms-item-title">
+          <Link value={item.link_ref} label={text(item.title)} {options} />
+        </h3>
+      )
+    }
+    {
+      text(item.description) && (
+        <p>
+          <Inline value={item.description} />
+        </p>
+      )
+    }
+    {
+      (byline || item.author_image_ref) && (
+        <div class="byline ms-small eg-empty">
+          <Media value={item.author_image_ref} resolveAsset={options?.resolveAsset} />
+          {byline && (
+            <span>
+              <Inline value={byline} />
+            </span>
+          )}
+        </div>
+      )
+    }
+    {
+      (more || related) && href(item.link_ref) && (
+        <Link value={item.link_ref} label={related ? 'Learn more' : 'Read more'} {options} />
+      )
+    }
+  </div>
+</article>
+<style>
+  @layer components {
+    .post,
+    .copy {
+      display: flex;
+      flex-direction: column;
+      gap: var(--_ms-gap);
+      min-width: 0;
+    }
+    .copy {
+      flex: 1;
+      align-items: flex-start;
+      gap: var(--_ms-heading-gap);
+    }
+    .byline {
+      display: flex;
+      align-items: center;
+      gap: var(--_ms-actions-space);
+      margin-block-start: auto;
+    }
+    .byline :global(.ms-media) {
+      width: calc(2 * var(--_ms-body-size));
+      aspect-ratio: 1;
+      object-fit: cover;
+      border-radius: 50%;
+      padding: 0;
+    }
+    .post > :global(.ms-media-frame img:not([data-ms-media='graphic'])) {
+      aspect-ratio: var(--_ms-media-ratio);
+      object-fit: cover;
+    }
+    .featured h3,
+    :global(ms-engage-filters.featured:not([data-filtered])) .post:first-child h3 {
+      font-size: var(--_ms-h3);
+    }
+    .post.eg-overlay {
+      align-items: stretch;
+      align-content: end;
+    }
+    @container (min-width:32rem) {
+      .row,
+      :global(ms-engage-filters.featured:not([data-filtered])) .post:first-child {
+        flex-direction: row;
+        align-items: flex-start;
+      }
+      .row > :global(.ms-media-frame) {
+        width: 33%;
+      }
+      :global(ms-engage-filters.featured:not([data-filtered])) .post:first-child > :global(.ms-media-frame) {
+        width: 50%;
+      }
+    }
+  }
+</style>

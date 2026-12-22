@@ -1,0 +1,26 @@
+---
+import type { Data, SectionProps } from '../types.ts';
+import Copy from './Copy.astro';
+import Actions from './Actions.astro';
+import RichText from '../primitives/RichText.astro';
+import { editorialBody } from './Editorial.ts';
+type Props = Omit<SectionProps, 'section'> & { fields: Data; split?: boolean };
+const { fields, options, headingId, headingLevel, split } = Astro.props;
+---
+
+{
+  split ? (
+    <div class="ed-pair ed-empty">
+      <Copy fields={{ eyebrow: fields.eyebrow, heading: fields.heading }} {headingId} {headingLevel} />
+      <div class="ms-stack ed-empty">
+        <RichText value={editorialBody(fields.body ?? fields.description, 'body')} />
+        <Actions {fields} {options} />
+      </div>
+    </div>
+  ) : (
+    <>
+      <Copy {fields} {headingId} {headingLevel} />
+      <Actions {fields} {options} />
+    </>
+  )
+}

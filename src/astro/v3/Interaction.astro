@@ -1,0 +1,276 @@
+---
+import { inlineText, object, records, text, type SectionProps } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Media from '../primitives/Media.astro';
+import Frame from './EngageFrame.astro';
+import Body from './EngageBody.astro';
+import { hasText } from './Engage.ts';
+import Copy from './Copy.astro';
+import Actions from './Actions.astro';
+import Icon from './Icon.astro';
+type Props = SectionProps & { id: string };
+const { id, section, options, headingLevel, headingId } = Astro.props;
+const fields = object(section.fields);
+const modes = {
+  'interaction.accordion': 'center',
+  'interaction.faq_heading_left_accordion_right': 'split',
+  'interaction.faq_left_heading_accordion_below': 'left',
+  'interaction.expandable': 'expand',
+  'interaction.tabs': 'tabs',
+  'interaction.timeline_date_tabs_content_and_image': 'timeline',
+} as const;
+const mode = modes[id as keyof typeof modes];
+const timeline = mode === 'timeline';
+const topics = mode === 'tabs' || timeline;
+const titleKey = mode === 'expand' || topics ? 'title' : 'question';
+const bodyKey = topics ? 'description' : mode === 'expand' ? 'body' : 'answer';
+const items = records(fields.items).filter(
+  (item) => text(item[titleKey]) || hasText(item[bodyKey]) || (topics && item.image_ref)
+);
+const centered = mode === 'center' || timeline;
+---
+
+<Frame>
+  <div class:list={['ms-stack ms-panel', mode, mode === 'center' && 'eg-reading']}>
+    <div class:list={['eg-empty', centered && 'eg-center']}>
+      <Copy {fields} {headingLevel} {headingId} />
+    </div>
+    {
+      topics && items.length > 0 && (
+        <ms-engage-topics class="ms-stack" data-timeline={timeline || undefined}>
+          <div
+            role="tablist"
+            aria-label={inlineText(text(fields.heading)) || 'Topics'}
+            aria-orientation={timeline ? 'horizontal' : 'vertical'}
+            hidden
+          >
+            {items.map((item, i) => (
+              <button type="button" role="tab" aria-selected={i === 0}>
+                <Icon value={item.icon} />
+                <span>
+                  <strong>
+                    <Inline value={item.title} links={false} />
+                  </strong>
+                  {!timeline && text(item.description) && (
+                    <span>
+                      <Inline value={item.description} links={false} />
+                    </span>
+                  )}
+                </span>
+              </button>
+            ))}
+          </div>
+          {items.map((item) => (
+            <div class="topic eg-split">
+              <div class="ms-stack eg-empty">
+                {text(item.title) && (
+                  <h3 class="ms-item-title">
+                    <Icon value={item.icon} />
+                    <Inline value={item.title} />
+                  </h3>
+                )}
+                <Body value={item.description} />
+              </div>
+              <Media value={item.image_ref} resolveAsset={options?.resolveAsset} framed />
+            </div>
+          ))}
+        </ms-engage-topics>
+      )
+    }
+    {
+      !topics && items.length > 0 && (
+        <div class:list={['rows', mode === 'expand' && 'eg-grid']}>
+          {items.map((item) =>
+            text(item[titleKey]) && hasText(item[bodyKey]) ? (
+              <details>
+                <summary>
+                  <Inline value={item[titleKey]} links={false} />
+                </summary>
+                <Body value={item[bodyKey]} />
+              </details>
+            ) : text(item[titleKey]) ? (
+              <h3 class="ms-item-title">
+                <Inline value={item[titleKey]} />
+              </h3>
+            ) : (
+              <Body value={item[bodyKey]} />
+            )
+          )}
+        </div>
+      )
+    }
+    <div class:list={['footer ms-stack eg-empty', mode === 'center' && 'eg-center']}>
+      {
+        text(fields.footer_heading) && (
+          <h3 class="ms-item-title">
+            <Inline value={fields.footer_heading} />
+          </h3>
+        )
+      }
+      <Body value={fields.footer_body} />
+      <Actions {fields} {options} />
+    </div>
+  </div>
+</Frame>
+<script>
+  if (!customElements.get('ms-engage-topics'))
+    customElements.define(
+      'ms-engage-topics',
+      class extends HTMLElement {
+        connectedCallback() {
+          const list = this.querySelector<HTMLElement>('[role=tablist]');
+          const tabs = [...this.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+          const panels = [...this.querySelectorAll<HTMLElement>('.topic')];
+          const vertical = !this.hasAttribute('data-timeline');
+          if (
+            !list ||
+            tabs.length < 2 ||
+            tabs.some((tab) => !tab.textContent?.trim()) ||
+            panels.length !== tabs.length ||
+            panels.some((panel, index) =>
+              vertical
+                ? !panel.querySelector('.ms-media') ||
+                  panel.querySelector('.ms-prose a, .ms-prose ul, .ms-prose ol') ||
+                  (panel.querySelector('.ms-prose') && !tabs[index].querySelector('span > span'))
+                : !panel.querySelector('.ms-media,.ms-prose,p')
+            )
+          )
+            return;
+          const base = `ms-topic-${crypto.getRandomValues(new Uint32Array(2)).join('-')}`;
+          function select(active: number) {
+            tabs.forEach((tab, i) => {
+              tab.setAttribute('aria-selected', String(active === i));
+              tab.tabIndex = active === i ? 0 : -1;
+              panels[i].hidden = i !== active;
+            });
+          }
+          tabs.forEach((tab, i) => {
+            const panel = panels[i];
+            tab.id = `${base}-tab-${i}`;
+            panel.id = `${base}-panel-${i}`;
+            panel.setAttribute('role', 'tabpanel');
+            panel.setAttribute('aria-labelledby', tab.id);
+            panel.tabIndex = 0;
+            tab.setAttribute('aria-controls', panel.id);
+            tab.onclick = () => select(i);
+            tab.onkeydown = (event) => {
+              const next =
+                event.key === 'Home'
+                  ? 0
+                  : event.key === 'End'
+                    ? tabs.length - 1
+                    : event.key === (vertical ? 'ArrowDown' : 'ArrowRight')
+                      ? (i + 1) % tabs.length
+                      : event.key === (vertical ? 'ArrowUp' : 'ArrowLeft')
+                        ? (i + tabs.length - 1) % tabs.length
+                        : -1;
+              if (next < 0) return;
+              event.preventDefault();
+              select(next);
+              tabs[next].focus();
+            };
+          });
+          select(0);
+          list.hidden = false;
+        }
+      }
+    );
+</script>
+<style>
+  @layer components {
+    .rows {
+      align-items: start;
+      row-gap: 0;
+    }
+    details {
+      border-block-end: var(--_ms-border-width) solid var(--_ms-border);
+      padding-block: var(--_ms-gap);
+    }
+    summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--_ms-gap);
+      cursor: pointer;
+      font-weight: var(--_ms-item-title-weight);
+      color: var(--_ms-heading);
+    }
+    summary::-webkit-details-marker {
+      display: none;
+    }
+    summary::after {
+      content: '+';
+      font-size: var(--_ms-item-title-size);
+    }
+    details[open] summary::after {
+      transform: rotate(45deg);
+    }
+    details[open] summary {
+      margin-bottom: var(--_ms-heading-gap);
+    }
+    [role='tablist'] {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--_ms-actions-space);
+    }
+    [aria-orientation='vertical'] {
+      flex-direction: column;
+    }
+    [role='tab'] {
+      display: flex;
+      gap: var(--_ms-heading-gap);
+      align-items: start;
+      padding: var(--_ms-gap);
+      border: none;
+      cursor: pointer;
+      text-align: start;
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      min-width: 0;
+      border-radius: var(--_ms-radius);
+    }
+    [role='tab'] span {
+      display: block;
+    }
+    [role='tab']:hover,
+    [role='tab'][aria-selected='true'] {
+      background: var(--_ms-action-secondary-hover);
+    }
+    [role='tab'][aria-selected='true'] {
+      box-shadow: inset 0 calc(-2 * var(--_ms-border-width)) var(--_ms-action);
+    }
+    .tabs [role='tab'][aria-selected='true'] {
+      box-shadow: inset calc(2 * var(--_ms-border-width)) 0 var(--_ms-action);
+    }
+    [role='tabpanel'] h3,
+    .tabs [role='tabpanel'] > .ms-stack {
+      display: none;
+    }
+    .tabs [role='tabpanel'] {
+      display: block;
+    }
+    @container (min-width:40rem) {
+      .split:has(.rows):has(> .eg-empty > *) {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        grid-template-rows: auto 1fr;
+        align-items: start;
+      }
+      .split:has(> .eg-empty > *) .rows {
+        grid-area: 1/2/3/3;
+      }
+      .tabs:has([role='tabpanel']) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .tabs ms-engage-topics:has([role='tabpanel']) {
+        display: contents;
+      }
+      .tabs [role='tabpanel'] {
+        grid-area: 1/2/3/3;
+      }
+      .tabs .footer {
+        grid-column: 1;
+      }
+    }
+  }
+</style>
