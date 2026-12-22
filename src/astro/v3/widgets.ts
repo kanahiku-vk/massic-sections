@@ -10,19 +10,18 @@ function locationMap(fields: Data, options?: RenderOptions) {
   const id = text(snapshot.googlePlaceId);
   const googlePlaceId = /^[A-Za-z0-9_-]+$/.test(id) ? id : undefined;
   const location = { address, ...(name && { name }), ...(googlePlaceId && { googlePlaceId }) };
-  const key = text(options?.widgetResolvers?.location_map?.(location)?.googleMapsEmbedKey);
+  const gate = options?.widgetResolvers?.location_map;
+  const embed = gate ? gate(location) : true;
   const directions = new URL('https://www.google.com/maps/dir/');
   directions.searchParams.set('api', '1');
   directions.searchParams.set('destination', address);
   if (googlePlaceId) directions.searchParams.set('destination_place_id', googlePlaceId);
-  const map = new URL('https://www.google.com/maps/embed/v1/place');
-  if (key) {
-    map.searchParams.set('key', key);
-    map.searchParams.set('q', googlePlaceId ? `place_id:${googlePlaceId}` : address);
-  }
+  const map = new URL('https://maps.google.com/maps');
+  const q = googlePlaceId && name ? `${name}, ${address}` : address;
+  map.search = new URLSearchParams({ q, t: 'm', z: '15', output: 'embed', iwloc: 'near' }).toString();
   return {
     link: { href: directions.href, label: 'Get directions' },
-    embed: key ? map.href : undefined,
+    embed: embed ? map.href : undefined,
     title: `Location map: ${name || address}`,
     google: true,
   };

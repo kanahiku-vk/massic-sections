@@ -29,8 +29,9 @@ type WidgetResolver = (fields: Readonly<Data>) => WidgetLink | undefined;
 export type WidgetResolvers = Partial<
   Record<(typeof formWidgets)[number] | 'booking_tool' | 'service_area_map', WidgetResolver>
 > & {
-  /** Only called for reviewed public snapshots. Return nothing to keep directions only. */
-  location_map?: (location: Readonly<MapLocation>) => { googleMapsEmbedKey: string } | undefined;
+  /** Maps embed by default. A consent gate can return true to embed or false/undefined for directions only.
+   * Legacy resolver objects still enable embedding; their contents are ignored. */
+  location_map?: (location: Readonly<MapLocation>) => boolean | { googleMapsEmbedKey: string } | undefined;
 };
 
 export type SectionWidth = 'content' | 'reading' | 'full';
