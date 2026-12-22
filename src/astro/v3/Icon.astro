@@ -1,0 +1,10 @@
+---
+import SectionIcon from '../primitives/SectionIcon.astro';
+import { text } from '../types.ts';
+interface Props {
+  value: unknown;
+}
+const icon = text(Astro.props.value);
+---
+
+{icon && <SectionIcon value={icon} />}

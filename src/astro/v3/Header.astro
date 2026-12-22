@@ -1,0 +1,119 @@
+---
+import { object, text, type SectionProps } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Media from '../primitives/Media.astro';
+import EditorialFrame from './EditorialFrame.astro';
+import EditorialBreadcrumb from './EditorialBreadcrumb.astro';
+import EditorialHeading from './EditorialHeading.astro';
+import { editorialMedia } from './Editorial.ts';
+type Props = SectionProps & { id: string };
+const { section, id, options, headingLevel, headingId } = Astro.props;
+const fields = object(section.fields);
+type HeaderMode = {
+  center?: boolean;
+  split?: boolean;
+  dark?: boolean;
+  directory?: boolean;
+  image?: 'background' | 'before-author' | 'after-author';
+  large?: boolean;
+  author?: boolean;
+};
+const modes: Record<string, HeaderMode> = {
+  'header.compact': {},
+  'header.centered_text_and_buttons': { center: true },
+  'header.dark_breadcrumb_split_subheading': { split: true, dark: true },
+  'header.directory_breadcrumb_and_heading_bar': { directory: true },
+  'header.heading_left_text_right': { split: true },
+  'header.editorial': { author: true, image: 'after-author' },
+  'header.blog_post_header_centered_title_no_image': { author: true, center: true, image: 'after-author' },
+  'header.blog_post_header_centered_title_on_background_image': { author: true, center: true, image: 'background' },
+  'header.blog_post_header_title_wide_image_author_row': { author: true, image: 'before-author' },
+  'header.image': { image: 'background' },
+  'header.centered_text_on_background_image': { image: 'background', center: true },
+  'header.dark_large_heading_slider_dots': { image: 'background', dark: true, large: true },
+};
+const mode = modes[id];
+const photo = mode.author && editorialMedia(fields.author_image_ref, options);
+const details = [fields.date, fields.read_time].map(text).filter(Boolean);
+const priority = headingLevel === 1;
+const wide = { value: fields.image_ref, resolveAsset: options?.resolveAsset, priority };
+---
+
+<EditorialFrame
+  background={mode.image === 'background' ? fields.image_ref : undefined}
+  dark={mode.dark}
+  short
+  {priority}
+  {options}
+>
+  <div
+    class:list={[
+      'ms-stack ed-empty',
+      mode.center && 'ed-center',
+      !mode.directory && !mode.split && !mode.author && 'compact',
+      mode.directory && 'directory',
+      mode.large && 'large',
+    ]}
+  >
+    <EditorialBreadcrumb {fields} {options} center={mode.center} />
+    <div class:list={['ms-stack ed-empty', mode.directory && 'bar']}>
+      <EditorialHeading {fields} {options} {headingLevel} {headingId} split={mode.split} />
+    </div>
+    {mode.image === 'before-author' && <Media {...wide} />}
+    {
+      mode.author && (photo || text(fields.author_name) || details.length > 0) && (
+        <div class:list={['byline ms-small ed-avatar', mode.center && 'center']}>
+          {photo && <Media {...photo} />}
+          {(text(fields.author_name) || details.length > 0) && (
+            <div>
+              {text(fields.author_name) && (
+                <p>
+                  <Inline value={fields.author_name} />
+                </p>
+              )}
+              {details.length > 0 && (
+                <p class="ms-muted">
+                  <Inline value={details.join(' · ')} />
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )
+    }
+  </div>
+  {mode.image === 'after-author' && <Media {...wide} />}
+</EditorialFrame>
+<style>
+  @layer components {
+    .compact {
+      max-width: var(--_ms-measure);
+    }
+    .directory {
+      border-bottom: var(--_ms-border-width) solid var(--_ms-border);
+      padding-bottom: var(--_ms-gap);
+    }
+    .directory :global(.ms-title) {
+      font-size: var(--_ms-h3);
+    }
+    .large :global(.ms-title) {
+      font-size: var(--_ms-h1);
+    }
+    .bar,
+    .byline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--_ms-heading-gap);
+    }
+    .bar {
+      justify-content: space-between;
+    }
+    .byline {
+      text-align: start;
+    }
+    .center {
+      justify-content: center;
+    }
+  }
+</style>

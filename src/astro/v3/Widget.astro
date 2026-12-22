@@ -1,0 +1,34 @@
+---
+import type { Data, RenderOptions } from '../types.ts';
+import Actions from '../primitives/Actions.astro';
+import { resolveWidget } from './widgets.ts';
+
+interface Props {
+  value: unknown;
+  fields: Data;
+  options?: RenderOptions;
+}
+const { value, fields, options } = Astro.props;
+const widget = resolveWidget(value, fields, options);
+const Form = widget && 'Form' in widget && widget.Form;
+---
+
+{
+  Form ? (
+    <Form section={fields} />
+  ) : widget && 'embed' in widget && widget.embed ? (
+    <div class="ms-stack">
+      <iframe
+        class="ms-embed"
+        title={widget.title}
+        src={widget.embed}
+        loading="lazy"
+        sandbox={widget.google ? 'allow-scripts allow-same-origin' : 'allow-scripts allow-same-origin allow-forms'}
+        referrerpolicy={widget.google ? 'strict-origin-when-cross-origin' : 'no-referrer'}
+      />
+      <Actions links={[widget.link]} {options} />
+    </div>
+  ) : widget?.link ? (
+    <Actions links={[widget.link]} {options} />
+  ) : null
+}

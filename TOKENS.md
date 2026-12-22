@@ -155,6 +155,10 @@ shows what `astrowind` maps.
 | `--ms-width` | Container max width | 1280px | `--aw-layout-max-width` / 1440px |
 | `--ms-side-space` | Container horizontal padding (desktop) | 32px | `--aw-layout-padding-x` / 4rem |
 | `--ms-section-space` | Fluid section top/bottom padding (`clamp`) | 56px → 96px | `--aw-section-padding-*` |
+| `--ms-gutter-mobile` | Legacy narrow gutter alias | unset | — |
+| `--ms-gutter-desktop` | Legacy wide gutter alias | unset | — |
+| `--ms-space-mobile` | Legacy narrow section padding alias | unset | — |
+| `--ms-space-desktop` | Legacy wide section padding alias | unset | — |
 | `--ms-compact-space` | Compact and minimal hero padding | 32px → 48px | `--aw-compact-hero-padding-*` |
 | `--ms-section-gap` | Heading block → content | 24px → 32px | `--aw-section-gap-*` |
 | `--ms-heading-gap` | Title → intro | 12px | — |

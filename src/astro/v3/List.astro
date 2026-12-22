@@ -1,0 +1,192 @@
+---
+import { object, records, text, type SectionProps } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import RichText from '../primitives/RichText.astro';
+import Title from '../primitives/Title.astro';
+import Actions from './Actions.astro';
+import Copy from './Copy.astro';
+import Icon from './Icon.astro';
+import Collection from './Collection.astro';
+import Item from './CollectionItem.astro';
+import { prose, strings } from './Collection.ts';
+
+type Props = SectionProps & { id: string };
+const layouts: Record<string, string> = {
+  'list.checklist': 'check',
+  'list.detailed': 'detail',
+  'list.included_excluded': 'compare',
+  'list.numbered': 'numbered',
+  'list.features_feature_item_numbered_list': 'feature',
+  'list.portfolio_image_left_numbered_project_list': 'projects',
+};
+const { section, id, options, headingLevel, headingId } = Astro.props;
+const fields = object(section.fields);
+const mode = layouts[id];
+const heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
+const check = mode === 'check';
+const compare = mode === 'compare';
+const detail = mode === 'detail';
+const numbered = mode === 'numbered';
+const items = records(fields.items).filter((item) => text(item.title) || text(item.description));
+const groups = (check ? ['items'] : ['included', 'excluded'])
+  .map((key) => ({
+    key,
+    title: compare ? text(fields[`${key}_heading`]) : '',
+    values: strings(fields[key]),
+  }))
+  .filter((group) => group.title || group.values.length);
+const primary = groups.find((group) => group.title);
+---
+
+<Collection>
+  <div class:list={['ms-stack ms-panel', check && 'mc-dark', numbered && 'numbered']}>
+    {
+      !compare && (
+        <div class:list={['intro', detail && 'mc-pair', numbered && 'mc-center']}>
+          <Copy fields={detail ? { ...fields, body: undefined } : fields} {headingLevel} {headingId} />
+          {detail && <RichText value={prose(fields.body)} />}
+        </div>
+      )
+    }
+    {
+      check || compare ? (
+        <>
+          {groups.length > 0 && (
+            <div class:list={[compare && 'mc-grid', 'groups']}>
+              {groups.map((group) => (
+                <div class="ms-stack">
+                  <Title
+                    text={group.title}
+                    level={group === primary ? headingLevel : 2}
+                    id={group === primary ? headingId : undefined}
+                  />
+                  {group.values.length > 0 && (
+                    <ul class:list={['markers', check && 'mc-grid']} role="list">
+                      {group.values.map((value) => (
+                        <li>
+                          <span aria-hidden="true">{group.key === 'excluded' ? '×' : '✓'}</span>
+                          <span>
+                            <Inline {value} />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+          {check && text(fields.notice) && (
+            <p class="notice">
+              <Inline value={fields.notice} />
+            </p>
+          )}
+          {compare && text(fields.note) && (
+            <p class="ms-muted ms-small">
+              <Inline value={fields.note} />
+            </p>
+          )}
+          {check && <Actions {fields} {options} />}
+        </>
+      ) : detail ? (
+        items.length > 0 && (
+          <div class="mc-grid" data-columns="3">
+            {items.map((item) => (
+              <article class="ms-stack">
+                <Icon value={item.icon} />
+                <Item {item} {heading} />
+              </article>
+            ))}
+          </div>
+        )
+      ) : (
+        items.length > 0 && (
+          <ol
+            class:list={[mode === 'feature' && items.length > 1 && 'feature']}
+            role="list"
+            style={mode === 'feature' ? { '--mc-rows': Math.max(1, items.length - 1) } : undefined}
+          >
+            {items.map((item, index) => (
+              <li>
+                <span class="ms-muted index" aria-hidden="true">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <div class="ms-stack">
+                  <Item {item} {heading} />
+                </div>
+              </li>
+            ))}
+          </ol>
+        )
+      )
+    }
+  </div>
+</Collection>
+<style>
+  @layer components {
+    .intro:empty {
+      display: none;
+    }
+    .intro {
+      align-items: end;
+    }
+    .numbered,
+    .notice,
+    .feature > li:first-child {
+      border: var(--_ms-border-width) solid var(--_ms-border);
+      border-radius: var(--_ms-radius);
+      padding: var(--_ms-card-padding);
+    }
+    .numbered {
+      max-width: var(--_ms-reading-width);
+      margin-inline: auto;
+    }
+    .notice {
+      background: color-mix(in srgb, currentColor 10%, transparent);
+      padding: var(--_ms-gap);
+    }
+    .groups > :only-child {
+      grid-column: 1/-1;
+    }
+    ol,
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+    .markers {
+      row-gap: 0;
+    }
+    li {
+      display: flex;
+      gap: var(--_ms-gap);
+      min-width: 0;
+      padding-block: var(--_ms-gap);
+      border-bottom: var(--_ms-border-width) solid var(--_ms-border);
+    }
+    li > .ms-stack {
+      gap: var(--_ms-actions-space);
+    }
+    .index {
+      font-variant-numeric: tabular-nums;
+    }
+    .feature > li:first-child {
+      flex-direction: column;
+      justify-content: end;
+      background: color-mix(in srgb, var(--_ms-text) 6%, transparent);
+      --_ms-item-title-size: var(--_ms-h3);
+    }
+    @container (min-width:42rem) {
+      .feature {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: var(--_ms-card-gap);
+      }
+      .feature > li:first-child {
+        grid-row: 1 / span var(--mc-rows);
+      }
+      .feature > li:not(:first-child) {
+        grid-column: 2;
+      }
+    }
+  }
+</style>

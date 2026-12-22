@@ -1,0 +1,316 @@
+---
+import { object, records, text, safeHref, type SectionProps } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Link from '../primitives/Link.astro';
+import Media from '../primitives/Media.astro';
+import Copy from './Copy.astro';
+import Frame from './EvidenceFrame.astro';
+import Stars from './EvidenceStars.astro';
+import Slider from './EvidenceSlider.astro';
+import { asset, display, rating } from './Evidence.ts';
+type Props = SectionProps & { id: string };
+const { id, section, options, headingId, headingLevel } = Astro.props;
+const fields = object(section.fields);
+const modes = {
+  'testimonial.cards': 'cards',
+  'testimonial.3_centered_quotes_with_logos': 'centered',
+  'testimonial.3_quotes_logos_below': 'below',
+  'testimonial.4_short_quote_cards': 'short',
+  'testimonial.masonry_grid_6_cards': 'masonry',
+  'testimonial.rating_cards_3_quote_cards': 'ratings',
+  'testimonial.text_left_stacked_cards_right': 'stacked',
+  'testimonial.carousel': 'carousel',
+  'testimonial.text_left_card_slider_right': 'split',
+  'testimonial.case_study': 'study',
+  'testimonial.case_study_card_slider': 'study-card',
+  'testimonial.featured': 'featured',
+  'testimonial.dark_heading_left_quote_right': 'dark',
+  'testimonial.featured_quote_quote_list': 'list',
+} as const;
+const mode = modes[id as keyof typeof modes];
+const study = mode === 'study' || mode === 'study-card';
+const studyCard = mode === 'study-card';
+const single = ['featured', 'dark', 'list'].includes(mode);
+const center = ['centered', 'featured', 'carousel'].includes(mode);
+const card = ['cards', 'short', 'masonry', 'ratings', 'stacked', 'split'].includes(mode);
+const slider = mode === 'carousel' || mode === 'split';
+const side = mode === 'split' || mode === 'stacked';
+const stats = records(fields.stats).filter((s) => display(s.value) || text(s.label));
+const readMore = safeHref(object(fields.link_ref).href);
+const studyCopy = text(fields.quote) || text(fields.quote_name) || readMore || stats.length > 0;
+const reviews = (single ? [fields] : records(fields.items))
+  .map((item) => ({
+    item,
+    score: rating(item.rating),
+    logo: asset(item.logo_ref, options),
+    avatar: asset(item.image_ref, options),
+  }))
+  .filter(
+    ({ item, score, logo, avatar }) => text(item.quote) || text(item.name) || text(item.role) || score || logo || avatar
+  );
+const layout =
+  single || mode === 'stacked'
+    ? 'ms-stack'
+    : mode === 'masonry'
+      ? 'masonry'
+      : `ev-grid ev-${mode === 'short' ? 4 : mode === 'cards' ? 2 : 3}`;
+---
+
+<Frame
+  center={center || studyCard || ['short', 'masonry', 'ratings'].includes(mode)}
+  narrow={mode === 'featured' || mode === 'list'}
+>
+  {
+    study ? (
+      <div class="ms-stack ms-panel">
+        {studyCard && <Copy {fields} {headingId} {headingLevel} />}
+        {(!studyCard || studyCopy || asset(fields.image_ref, options)) && (
+          <article class:list={['study ev-grid ev-split', studyCard && 'ms-card']}>
+            {!studyCard && <Media value={fields.image_ref} resolveAsset={options?.resolveAsset} framed />}
+            {(!studyCard || studyCopy) && (
+              <div class="ms-stack ev-empty">
+                {!studyCard && <Copy {fields} {headingId} {headingLevel} />}
+                {text(fields.quote) && (
+                  <blockquote class="ms-item-title">
+                    <Inline value={fields.quote} />
+                  </blockquote>
+                )}
+                {text(fields.quote_name) && (
+                  <p class="ms-muted">
+                    <Inline value={fields.quote_name} />
+                  </p>
+                )}
+                {stats.length > 0 && (
+                  <div class="ev-row stats">
+                    {stats.map((stat) => (
+                      <div>
+                        {display(stat.value) && (
+                          <p class="ms-stat">
+                            <Inline value={display(stat.value)} />
+                          </p>
+                        )}
+                        {text(stat.label) && (
+                          <p class="ms-muted ms-small">
+                            <Inline value={stat.label} />
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {readMore && <Link value={fields.link_ref} label="Read more" {options} />}
+              </div>
+            )}
+            {studyCard && <Media value={fields.image_ref} resolveAsset={options?.resolveAsset} framed />}
+          </article>
+        )}
+      </div>
+    ) : (
+      <div class:list={[mode, side ? 'ev-grid ev-split' : 'ms-stack ms-panel']}>
+        {!single && <Copy {fields} {headingId} {headingLevel} />}
+        {reviews.length > 0 && (
+          <Slider {...(slider ? { count: reviews.length, label: 'Testimonials' } : { layout })}>
+            {reviews.map(({ item, score, logo, avatar }) => {
+              const author = avatar || text(item.name) || text(item.role);
+              const upperLogo = center || mode === 'list' || mode === 'dark';
+              return (
+                <figure
+                  class:list={[
+                    'review',
+                    card && 'ms-card',
+                    center && 'center',
+                    mode === 'dark' && 'ev-dark ev-grid ev-split',
+                  ]}
+                >
+                  {mode === 'ratings' && (score || logo) && (
+                    <div class="ev-row rating">
+                      {score && <span class="ms-item-title">{score}</span>}
+                      <Stars value={score} />
+                      {logo && (
+                        <div class="ev-logo">
+                          <Media value={item.logo_ref} resolveAsset={options?.resolveAsset} />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {mode !== 'ratings' && logo && upperLogo && (
+                    <div class="ev-logo">
+                      <Media value={item.logo_ref} resolveAsset={options?.resolveAsset} />
+                    </div>
+                  )}
+                  {mode !== 'ratings' && mode !== 'list' && mode !== 'dark' && <Stars value={score} />}
+                  {(text(item.quote) || (mode === 'dark' && score)) && (
+                    <div class="quote">
+                      {mode === 'dark' && <Stars value={score} />}
+                      {text(item.quote) && (
+                        <blockquote>
+                          <Inline value={item.quote} />
+                        </blockquote>
+                      )}
+                    </div>
+                  )}
+                  {(author || (!upperLogo && logo && mode !== 'ratings') || (mode === 'list' && score)) && (
+                    <figcaption class="ms-stack">
+                      {author && (
+                        <div class="ev-row author">
+                          {avatar && (
+                            <div class="avatar">
+                              <Media value={item.image_ref} resolveAsset={options?.resolveAsset} />
+                            </div>
+                          )}
+                          {(text(item.name) || text(item.role)) && (
+                            <div>
+                              {text(item.name) && (
+                                <strong>
+                                  <Inline value={item.name} />
+                                </strong>
+                              )}
+                              {text(item.role) && (
+                                <p class="ms-small ms-muted">
+                                  <Inline value={item.role} />
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {mode === 'list' && <Stars value={score} />}
+                      {!upperLogo && logo && mode !== 'ratings' && (
+                        <div class="ev-logo">
+                          <Media value={item.logo_ref} resolveAsset={options?.resolveAsset} />
+                        </div>
+                      )}
+                    </figcaption>
+                  )}
+                </figure>
+              );
+            })}
+          </Slider>
+        )}
+      </div>
+    )
+  }
+</Frame>
+<style>
+  @layer components {
+    .stacked {
+      --ev-columns: 2fr 3fr;
+    }
+    .study.ms-card {
+      --ev-columns: 3fr 2fr;
+      text-align: start;
+    }
+    .study :global(img.ms-media) {
+      aspect-ratio: var(--_ms-portrait-ratio);
+      object-fit: cover;
+    }
+    .study.ms-card :global(img.ms-media) {
+      aspect-ratio: var(--_ms-split-media-ratio);
+    }
+    .stats > div {
+      flex: 1 1 5em;
+    }
+    .review:not(.ev-dark) {
+      display: flex;
+      flex-direction: column;
+      gap: var(--_ms-gap);
+      align-items: flex-start;
+      min-width: 0;
+    }
+    .review.ms-card {
+      text-align: start;
+    }
+    .review.center,
+    .review.center .author {
+      align-items: center;
+      flex-direction: column;
+      text-align: center;
+    }
+    .review .quote {
+      flex: 1;
+    }
+    .review .avatar :global(img.ms-media) {
+      width: calc(var(--_ms-body-size) * 3);
+      height: auto;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      padding: 0;
+      object-fit: cover;
+    }
+    .cards blockquote,
+    .split blockquote,
+    .below blockquote,
+    .centered blockquote {
+      font-size: var(--_ms-lead-size);
+    }
+    .featured blockquote,
+    .carousel blockquote,
+    .list blockquote,
+    .dark blockquote {
+      font-size: var(--_ms-h3);
+      font-weight: var(--_ms-item-title-weight);
+      text-wrap: balance;
+    }
+    .carousel .review {
+      max-width: var(--_ms-reading-width);
+      margin-inline: auto;
+    }
+    .short .review,
+    .rating {
+      background: var(--_ms-subtle);
+      padding: var(--_ms-gap);
+    }
+    .short .review {
+      font-size: var(--_ms-small-size);
+    }
+    .rating,
+    .list figcaption {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .rating {
+      border-radius: var(--_ms-radius);
+    }
+    .list blockquote {
+      border-inline-start: calc(var(--_ms-border-width) * 4) solid var(--_ms-heading);
+      padding-inline-start: var(--_ms-gap);
+    }
+    .list figcaption {
+      border-block-start: var(--_ms-border-width) solid var(--_ms-border);
+      padding-top: var(--_ms-gap);
+    }
+    .masonry .review {
+      height: auto;
+      break-inside: avoid;
+      margin-block-end: var(--_ms-gap);
+    }
+    .dark figcaption {
+      order: -1;
+    }
+    .dark .ev-logo {
+      order: -2;
+    }
+    @container (min-width:32rem) {
+      .masonry > :global(.masonry) {
+        columns: 2;
+        column-gap: var(--_ms-gap);
+      }
+    }
+    @container (min-width:44rem) {
+      .masonry > :global(.masonry) {
+        columns: 3;
+      }
+      .dark .review:has(.quote) .quote:not(:only-child) {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+      }
+      .dark .review:not(:has(.quote)) {
+        grid-template-columns: 1fr;
+      }
+    }
+  }
+</style>

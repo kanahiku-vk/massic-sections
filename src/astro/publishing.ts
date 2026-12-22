@@ -188,7 +188,8 @@ async function siteCapability() {
     dataset,
     rendererVersion,
     registryVersion,
-    catalog: { registryVersion, sectionIds, hash: await catalogFingerprint() },
+    // Renderer support only: site resolvers and Studio deployment are independent.
+    catalog: { registryVersion, sectionIds, hash: await catalogFingerprint(), features: ['v3', 'mapLocation'] },
     workspace: publishing.workspace,
     profile: publishing.profile,
     delivery: 'server',

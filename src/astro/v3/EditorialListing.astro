@@ -1,0 +1,124 @@
+---
+import { object, text, type SectionProps } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Link from '../primitives/Link.astro';
+import EditorialBreadcrumb from './EditorialBreadcrumb.astro';
+import EditorialHeading from './EditorialHeading.astro';
+import EditorialGallery from './EditorialGallery.astro';
+import { contactRows } from './Engage.ts';
+import Icon from './Icon.astro';
+import Widget from './Widget.astro';
+type Props = SectionProps;
+const { section, options, headingLevel, headingId } = Astro.props;
+const fields = object(section.fields);
+const values = (value: unknown) => (Array.isArray(value) ? value.map(text).filter(Boolean) : []);
+const tags = values(fields.tags);
+const chips = values(fields.chips);
+const rows = contactRows(fields, 'info_rows');
+const Heading = headingLevel === 1 ? 'h2' : 'h3';
+---
+
+<EditorialBreadcrumb {fields} {options} />
+<EditorialGallery {fields} {options} priority={headingLevel === 1} mode="collage" />
+<div class="listing ed-empty">
+  <div class="ms-stack ed-empty">
+    {
+      tags.length > 0 && (
+        <ul>
+          {tags.map((tag) => (
+            <li>
+              <Inline value={tag} />
+            </li>
+          ))}
+        </ul>
+      )
+    }
+    <EditorialHeading {fields} {options} {headingId} {headingLevel} />
+    {
+      text(fields.chips_title) && (
+        <Heading class="ms-item-title">
+          <Inline value={fields.chips_title} />
+        </Heading>
+      )
+    }
+    {
+      chips.length > 0 && (
+        <ul class="chips">
+          {chips.map((chip) => (
+            <li>
+              <Inline value={chip} />
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+  {
+    (rows.length > 0 || text(fields.info_title) || fields.map_ref) && (
+      <aside class="ms-stack ed-empty">
+        {text(fields.info_title) && (
+          <Heading class="ms-item-title">
+            <Inline value={fields.info_title} />
+          </Heading>
+        )}
+        {rows.map((row) => (
+          <div class="row ms-small">
+            <Icon value={row.icon} />
+            <div>
+              {row.label && (
+                <p>
+                  <Inline value={row.label} links={!row.resolved} />
+                </p>
+              )}
+              {row.resolved ? row.value : <Link value={row.link} label={row.value} {options} />}
+            </div>
+          </div>
+        ))}
+        {fields.map_ref && <Widget value={fields.map_ref} {fields} {options} />}
+      </aside>
+    )
+  }
+</div>
+<style>
+  @layer components {
+    .listing {
+      display: grid;
+      gap: var(--_ms-section-gap);
+      align-items: start;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    @container (min-width:42rem) {
+      .listing:has(> aside:not(:empty)):has(> div:not(:empty)) {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      }
+    }
+    ul,
+    .row {
+      display: flex;
+      gap: var(--_ms-actions-space);
+      padding: 0;
+      list-style: none;
+    }
+    ul {
+      flex-wrap: wrap;
+    }
+    li {
+      padding: calc(var(--_ms-actions-space) / 2) var(--_ms-heading-gap);
+      background: var(--_ms-subtle);
+      border-radius: var(--_ms-radius);
+      font-size: var(--_ms-small-size);
+    }
+    .chips li,
+    aside {
+      border: var(--_ms-border-width) solid var(--_ms-border);
+      background: transparent;
+    }
+    aside {
+      border-radius: var(--_ms-radius);
+      padding: var(--_ms-gap);
+    }
+    .row p {
+      font-weight: var(--_ms-item-title-weight);
+    }
+  }
+</style>

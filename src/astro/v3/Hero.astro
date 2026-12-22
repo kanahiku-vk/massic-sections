@@ -1,0 +1,228 @@
+---
+import { object, records, text, type SectionProps } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Link from '../primitives/Link.astro';
+import EditorialFrame from './EditorialFrame.astro';
+import EditorialGallery from './EditorialGallery.astro';
+import EditorialHeading from './EditorialHeading.astro';
+import EditorialListing from './EditorialListing.astro';
+import Widget from './Widget.astro';
+import Icon from './Icon.astro';
+type Props = SectionProps & { id: string };
+const { id, section, options, headingLevel, headingId } = Astro.props;
+const fields = object(section.fields);
+type HeroMode = {
+  center?: boolean;
+  dark?: boolean;
+  background?: 'image_ref' | 'media_ref';
+  splitHeading?: boolean;
+  large?: boolean;
+  pair?: boolean;
+  first?: boolean;
+  gallery?: 'wide' | 'grid' | 'rows' | 'slider' | 'inset' | 'bleed';
+  detail?: 'features' | 'stats' | 'form' | 'search' | 'listing';
+};
+const modes: Record<string, HeroMode> = {
+  'hero.centered': { center: true, background: 'image_ref' },
+  'hero.features': { detail: 'features', dark: true, background: 'image_ref' },
+  'hero.form': { detail: 'form', pair: true, dark: true, background: 'image_ref' },
+  'hero.full_media': { background: 'media_ref' },
+  'hero.listing_detail': { detail: 'listing' },
+  'hero.media_showcase': { splitHeading: true, gallery: 'wide' },
+  'hero.centered_text_image_rows_below': { center: true, gallery: 'rows' },
+  'hero.image_top_split_text_below': { first: true, gallery: 'wide', splitHeading: true },
+  'hero.large_centered_heading_media_below': { large: true, center: true, gallery: 'wide' },
+  'hero.minimal': { dark: true },
+  'hero.search': { center: true, dark: true, detail: 'search' },
+  'hero.split': { pair: true, gallery: 'grid' },
+  'hero.full_bleed_image_left_text_right': { pair: true, first: true, gallery: 'bleed' },
+  'hero.inset_image_left_text_right': { pair: true, first: true, gallery: 'inset' },
+  'hero.text_left_image_grid_right': { pair: true, gallery: 'grid' },
+  'hero.text_left_image_slider_right': { pair: true, gallery: 'slider' },
+  'hero.text_left_inset_image_right': { pair: true, gallery: 'inset' },
+  'hero.stats': { center: true, dark: true, background: 'image_ref', detail: 'stats' },
+};
+const mode = modes[id];
+const priority = headingLevel === 1;
+const form = mode.detail === 'form';
+const search = mode.detail === 'search';
+const links = records(fields.quick_links).filter((link) => text(link.label));
+const trust = Array.isArray(fields.trust_items) ? fields.trust_items.map(text).filter(Boolean) : [];
+const reviews = records(fields.review).filter((item) => text(item.quote) || text(item.name));
+const stat = mode.detail === 'stats';
+const items = stat
+  ? records(fields.stats).filter((item) => text(item.value) || text(item.label))
+  : records(fields.features).filter((item) => text(item.text));
+---
+
+<EditorialFrame background={mode.background && fields[mode.background]} dark={mode.dark} {priority} {options}>
+  {
+    mode.detail === 'listing' ? (
+      <EditorialListing {section} {options} {headingLevel} {headingId} />
+    ) : (
+      <div class:list={['ed-empty', mode.pair ? 'ed-pair pair' : 'ms-stack ms-panel']}>
+        {mode.first && mode.gallery && <EditorialGallery mode={mode.gallery} {fields} {options} {priority} />}
+        {form && fields.form_ref && (
+          <div class="form ed-surface ed-empty">
+            <Widget value={fields.form_ref} {fields} {options} />
+          </div>
+        )}
+        <div
+          class:list={[
+            'ms-stack ed-empty',
+            mode.center && 'ed-center',
+            mode.large && 'large',
+            mode.background === 'media_ref' && 'narrow',
+          ]}
+        >
+          {search && links.length > 0 && (
+            <ul class="quick">
+              {links.map((link) => (
+                <li>
+                  <Icon value={link.icon} />
+                  <Link value={link.link_ref} label={text(link.label)} {options} />
+                </li>
+              ))}
+            </ul>
+          )}
+          <EditorialHeading
+            fields={form ? { ...fields, cta_ref: fields.phone_cta_ref } : fields}
+            {options}
+            {headingId}
+            {headingLevel}
+            split={mode.splitHeading}
+          />
+          {search && (text(fields.search_placeholder) || fields.show_location_filter === true) && (
+            <p class="search ed-surface">
+              <Icon value="search" />
+              <Inline value={fields.search_placeholder} />
+              {fields.show_location_filter === true && (
+                <span>
+                  <Icon value="map-pin" /> Location
+                </span>
+              )}
+            </p>
+          )}
+          {form &&
+            reviews.map((review) => {
+              const rating =
+                typeof review.rating === 'number' && review.rating > 0 && review.rating <= 5 ? review.rating : 0;
+              return (
+                <figure class="ms-stack">
+                  {rating > 0 && (
+                    <span role="img" aria-label={`${rating} out of 5`}>
+                      {'★'.repeat(Math.round(rating))}
+                    </span>
+                  )}
+                  {text(review.quote) && (
+                    <blockquote>
+                      <Inline value={review.quote} />
+                    </blockquote>
+                  )}
+                  {text(review.name) && (
+                    <figcaption class="ms-small">
+                      <Inline value={review.name} />
+                    </figcaption>
+                  )}
+                </figure>
+              );
+            })}
+          {form && trust.length > 0 && (
+            <ul class="ms-small">
+              {trust.map((item) => (
+                <li>
+                  <span aria-hidden="true">✓ </span>
+                  <Inline value={item} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        {!mode.first && mode.gallery && <EditorialGallery mode={mode.gallery} {fields} {options} {priority} />}
+        {(stat || mode.detail === 'features') && items.length > 0 && (
+          <ul class:list={['details', stat && 'stats']}>
+            {items.map((item) => (
+              <li>
+                {stat ? (
+                  <>
+                    {text(item.value) && (
+                      <p class="ms-subtitle">
+                        <Inline value={item.value} />
+                      </p>
+                    )}
+                    <Inline value={item.label} />
+                  </>
+                ) : (
+                  <>
+                    <Icon value={item.icon} />
+                    <Inline value={item.text} />
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    )
+  }
+</EditorialFrame>
+<style>
+  @layer components {
+    .pair {
+      align-items: center;
+    }
+    .narrow {
+      max-width: var(--_ms-measure);
+    }
+    @container (min-width:42rem) {
+      .large :global(.ms-title) {
+        font-size: calc(var(--_ms-h1) * 1.2);
+      }
+    }
+    ul,
+    .search,
+    .search span,
+    .details:not(.stats) li {
+      display: flex;
+      align-items: center;
+      gap: var(--_ms-heading-gap);
+    }
+    ul {
+      flex-wrap: wrap;
+      padding: 0;
+      list-style: none;
+      gap: var(--_ms-gap);
+    }
+    .quick,
+    .search {
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .quick li {
+      display: grid;
+      justify-items: center;
+      gap: var(--_ms-actions-space);
+    }
+    .details,
+    figure {
+      border-top: var(--_ms-border-width) solid color-mix(in srgb, currentColor 30%, transparent);
+      padding-top: var(--_ms-gap);
+    }
+    .details li {
+      flex: 1 1 calc(var(--_ms-carousel-width) / 2);
+      min-width: 0;
+    }
+    .stats {
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .form,
+    .search {
+      padding: var(--_ms-gap);
+      border-radius: var(--_ms-radius);
+    }
+    .search :global(.ms-icon) {
+      font-size: var(--_ms-body-size);
+    }
+  }
+</style>

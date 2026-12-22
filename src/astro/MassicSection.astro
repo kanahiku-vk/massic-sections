@@ -1,7 +1,8 @@
 ---
 import siteOptions from 'virtual:massic/options';
 import { resolveSectionRenderer, sectionDisplay, type SectionSurface } from './render.ts';
-import type { SectionProps } from './types.ts';
+import { records, text, type SectionProps } from './types.ts';
+import { visiblePhoto } from './v3/Evidence.ts';
 
 type Props = SectionProps & {
   article?: boolean;
@@ -11,14 +12,25 @@ type Props = SectionProps & {
 };
 const { section, article, surface, joined, options: supplied, ...props } = Astro.props;
 const options = supplied ?? siteOptions;
-const renderer = resolveSectionRenderer(section._type);
+const renderer = resolveSectionRenderer(section._type, section);
+let visible = true;
+// An image brief alone is not public content. Skip the outer band as well as its gallery.
+if (renderer?.current && /^media\.(gallery(?:_|$)|carousel$)/.test(renderer.id)) {
+  const fields = renderer.current;
+  const hasIntro = [fields.heading, fields.eyebrow, fields.body, fields.description].some((value) => text(value));
+  visible = hasIntro || records(fields.items).some((item) => visiblePhoto(item, options));
+}
+if (!renderer) console.warn('Skipping unsupported Massic section:', section._type);
+const layoutProps = renderer?.current
+  ? { id: renderer.id, section: { ...renderer.current, fields: renderer.current } }
+  : { section };
 const Layout = renderer?.Layout;
 const display = renderer && sectionDisplay(section, renderer.layout, renderer.mode, options);
 const banded = !article && props.headingLevel !== 1;
 ---
 
 {
-  Layout && display && (
+  visible && Layout && display && (
     <section
       class:list={['ms-block', article && 'ms-article-block', props.headingLevel === 1 && 'ms-lead']}
       data-massic-section={section._type}
@@ -32,11 +44,11 @@ const banded = !article && props.headingLevel !== 1;
       <div class:list={['ms-frame', options.classes?.container]}>
         <div class="ms-inner">
           {Astro.slots.has('default') ? (
-            <Layout {section} {...props} {options} mode={renderer.mode}>
+            <Layout {...layoutProps} {...props} {options} mode={renderer.mode}>
               <slot />
             </Layout>
           ) : (
-            <Layout {section} {...props} {options} mode={renderer.mode} />
+            <Layout {...layoutProps} {...props} {options} mode={renderer.mode} />
           )}
         </div>
       </div>

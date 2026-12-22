@@ -1,0 +1,239 @@
+---
+import { object, records, text, type Data, type SectionProps } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Link from '../primitives/Link.astro';
+import Media from '../primitives/Media.astro';
+import Frame from './EngageFrame.astro';
+import Countdown from './EngageCountdown.astro';
+import EventItem from './EngageEvent.astro';
+import Filters from './EngageFilters.astro';
+import Slider from './EvidenceSlider.astro';
+import { href, strings, hasCopy } from './Engage.ts';
+import Copy from './Copy.astro';
+import Widget from './Widget.astro';
+type Props = SectionProps & { id: string };
+const { id, section, options, headingLevel, headingId } = Astro.props;
+const fields = object(section.fields);
+const modes = {
+  'event.cards': 'cards',
+  'event.3_cards_with_date_badge_centered': 'centered',
+  'event.3_date_badge_cards_view_all': 'badges',
+  'event.event_card_slider': 'slider',
+  'event.text_left_4_dark_cards': 'dark',
+  'event.featured_list': 'featured',
+  'event.event_header_featured_event_side_list': 'side',
+  'event.event_header_featured_webinar_webinar_list': 'webinars',
+  'event.header': 'header',
+  'event.event_item_header_centered_countdown_and_signup': 'countdown',
+  'event.event_item_header_details_left_registration_form': 'registration',
+  'event.event_item_header_signup_left_countdown_right': 'signup',
+  'event.list': 'list',
+  'event.filter_tabs_bordered_date_rows': 'bordered',
+  'event.filter_tabs_webinar_list': 'webinar',
+  'event.schedule': 'schedule',
+} as const;
+const mode = modes[id as keyof typeof modes];
+const header = ['header', 'countdown', 'registration', 'signup'].includes(mode);
+const cards = ['cards', 'centered', 'badges', 'dark', 'slider'].includes(mode);
+const center = ['cards', 'centered', 'webinars', 'schedule'].includes(mode);
+const webinar = mode === 'webinars' || mode === 'webinar';
+const dark = mode === 'dark';
+const side = mode === 'side';
+const view = href(fields.view_all_ref);
+const top = dark || mode === 'badges';
+const valid = (item: Data) =>
+  [item.date, item.category, item.title, item.status, item.description, item.location].some((value) => text(value)) ||
+  href(item.link_ref);
+const items = records(fields.items).filter(valid);
+const featured = ['featured', 'side', 'webinars'].includes(mode) ? records(fields.featured).filter(valid) : [];
+const details = [text(fields.date), text(fields.spots_note)].filter(Boolean).join(' · ');
+const days = records(fields.days)
+  .map((day) => ({
+    title: text(day.title),
+    sessions: records(day.sessions).filter(
+      (session) =>
+        [session.time, session.title, session.speaker, session.location].some((value) => text(value)) ||
+        strings(session.tags).length ||
+        href(session.link_ref)
+    ),
+  }))
+  .filter((day) => day.sessions.length || day.title);
+---
+
+<Frame>
+  {
+    header ? (
+      <div class:list={[mode === 'countdown' ? 'ms-stack eg-center eg-reading' : 'eg-split']}>
+        <div class="ms-stack eg-empty">
+          {href(fields.back_link_ref) && <Link value={fields.back_link_ref} label="Back to events" {options} />}
+          <Copy {fields} {headingId} {headingLevel} />
+          {details && (
+            <p>
+              <Inline value={details} />
+            </p>
+          )}
+          {mode !== 'signup' && <Countdown value={fields.starts_at} />}
+          {mode !== 'registration' && <Widget value={fields.form_ref} {fields} {options} />}
+          {mode === 'registration' && <Media value={fields.image_ref} resolveAsset={options?.resolveAsset} framed />}
+        </div>
+        {mode === 'registration' ? (
+          <Widget value={fields.form_ref} {fields} {options} />
+        ) : (
+          <div class:list={['ms-stack eg-empty', mode === 'signup' && 'eg-center']}>
+            {mode === 'signup' && <Countdown value={fields.starts_at} />}
+            <Media value={fields.image_ref} resolveAsset={options?.resolveAsset} framed />
+          </div>
+        )}
+      </div>
+    ) : (
+      <div class:list={['ms-stack ms-panel events', { dark }]}>
+        {(hasCopy(fields) || (top && view)) && (
+          <div class:list={[center && 'eg-center', mode === 'badges' ? 'eg-wrap eg-between' : 'ms-stack']}>
+            <Copy {fields} {headingId} {headingLevel} />
+            {top && view && <Link value={fields.view_all_ref} label="View all" variant="secondary" {options} />}
+          </div>
+        )}
+        {mode === 'schedule' ? (
+          days.length > 0 && (
+            <div>
+              {days.map((day, i) => {
+                const Day = day.title && day.sessions.length ? 'details' : 'div';
+                return (
+                  <Day open={Day === 'details' && i === 0}>
+                    {day.title &&
+                      (Day === 'details' ? (
+                        <summary class="ms-item-title">
+                          <Inline value={day.title} links={false} />
+                        </summary>
+                      ) : (
+                        <h3 class="ms-item-title">
+                          <Inline value={day.title} />
+                        </h3>
+                      ))}
+                    {day.sessions.map((session) => (
+                      <article class="session">
+                        {text(session.time) && (
+                          <strong>
+                            <Inline value={session.time} />
+                          </strong>
+                        )}
+                        <div class="ms-stack">
+                          {text(session.title) && (
+                            <h3 class="ms-item-title">
+                              <Inline value={session.title} />
+                            </h3>
+                          )}
+                          {strings(session.tags).length > 0 && (
+                            <div class="eg-wrap">
+                              {strings(session.tags).map((tag) => (
+                                <span class="ms-badge">
+                                  <Inline value={tag} />
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          {(text(session.speaker) || text(session.location)) && (
+                            <p>
+                              <Inline
+                                value={[text(session.speaker), text(session.location)].filter(Boolean).join(' · ')}
+                              />
+                            </p>
+                          )}
+                        </div>
+                        {href(session.link_ref) && (
+                          <Link value={session.link_ref} label="View details" variant="secondary" {options} />
+                        )}
+                      </article>
+                    ))}
+                  </Day>
+                );
+              })}
+            </div>
+          )
+        ) : mode === 'slider' ? (
+          <Slider count={items.length} label="Events" thumbnails>
+            {items.map((item) => (
+              <EventItem {item} {options} />
+            ))}
+          </Slider>
+        ) : cards ? (
+          items.length > 0 && (
+            <div class:list={['eg-grid', !dark && 'eg-three', mode === 'centered' && 'centered']}>
+              {items.map((item) => (
+                <EventItem {item} {options} {dark} badge={mode === 'badges' || mode === 'centered'} />
+              ))}
+            </div>
+          )
+        ) : (
+          (featured.length > 0 || items.length > 0) && (
+            <div class:list={[side ? 'eg-grid' : 'ms-stack ms-panel']}>
+              {featured.map((item) => (
+                <EventItem {item} {options} {side} {webinar} featured />
+              ))}
+              {items.length > 0 && (
+                <Filters value={fields.filters} events>
+                  <div class:list={[mode === 'bordered' && 'ms-stack']}>
+                    {items.map((item) => (
+                      <EventItem {item} {options} row {webinar} bordered={mode === 'bordered'} />
+                    ))}
+                  </div>
+                </Filters>
+              )}
+            </div>
+          )
+        )}
+        {!top && view && (
+          <div class:list={[center && 'eg-center']}>
+            <Link value={fields.view_all_ref} label="View all" variant="secondary" {options} />
+          </div>
+        )}
+      </div>
+    )
+  }
+</Frame>
+<style>
+  @layer components {
+    .centered {
+      text-align: center;
+    }
+    .centered :global(.eg-wrap),
+    .events :global(ms-evidence-slider .ev-row:not([hidden])) {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    summary,
+    .session {
+      padding-block: var(--_ms-gap);
+      border-block-start: var(--_ms-border-width) solid var(--_ms-border);
+    }
+    summary {
+      cursor: pointer;
+    }
+    .session {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      gap: var(--_ms-gap);
+    }
+    .session strong {
+      font-variant-numeric: tabular-nums;
+    }
+    .session .ms-stack {
+      flex: 1;
+    }
+    @container (min-width:32rem) {
+      .session {
+        flex-direction: row;
+      }
+      .session strong {
+        width: 20%;
+      }
+    }
+    @container (min-width:48rem) {
+      .dark:has(> :nth-child(2)) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      }
+    }
+  }
+</style>

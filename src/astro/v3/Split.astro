@@ -1,0 +1,243 @@
+---
+import { object, records, text, type SectionProps } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Media from '../primitives/Media.astro';
+import RichText from '../primitives/RichText.astro';
+import Title from '../primitives/Title.astro';
+import EditorialFrame from './EditorialFrame.astro';
+import { editorialBody, editorialMedia } from './Editorial.ts';
+import Copy from './Copy.astro';
+import Actions from './Actions.astro';
+import Icon from './Icon.astro';
+type Props = SectionProps & { id: string };
+const { id, section, options, headingLevel, headingId } = Astro.props;
+const fields = object(section.fields);
+const modes = {
+  'split.feature_list': 'features',
+  'split.features_bullet_list_left_image_right': 'bullets',
+  'split.features_image_left_bullet_list_right': 'bullets-right',
+  'split.image_text': 'plain',
+  'split.features_2_icon_features_buttons_image_right': 'icons',
+  'split.features_2_icon_features_image_right': 'rows',
+  'split.features_2_subheadings_button_image_right': 'subheadings',
+  'split.features_2x2_icon_features_image_right': 'grid',
+  'split.features_icon_text_left_image_right': 'lead',
+  'split.features_text_logo_row_image_right': 'logos',
+  'split.features_text_with_2_stats_image_right': 'stats',
+  'split.text_text': 'dual',
+  'split.video_text': 'video',
+} as const;
+const mode = modes[id as keyof typeof modes];
+const priority = headingLevel === 1;
+const image = editorialMedia(fields.image_ref, options);
+const video = mode === 'video' && editorialMedia(fields.video_ref, options);
+const poster = mode === 'video' && editorialMedia(fields.poster_ref, options);
+const features = mode === 'features';
+const bullets = mode === 'bullets' || mode === 'bullets-right';
+const mediaFirst = mode === 'bullets-right';
+const entries = records(features || bullets ? fields.items : fields.extras);
+const lead = mode === 'lead' && text(entries[0]?.icon);
+const items = entries
+  .map((entry, index) => ({
+    icon: lead && index === 0 ? '' : text(entry.icon),
+    title: text(entry.title),
+    body: text(entry.description) || text(entry.text),
+  }))
+  .filter((item) => item.title || item.body || item.icon);
+const cards = features && !!image;
+const dual = records(fields.items).filter((item) => text(item.heading) || text(item.body) || records(item.body).length);
+const Heading = priority || !text(fields.heading) ? 'h2' : 'h3';
+---
+
+<EditorialFrame>
+  {
+    mode === 'dual' ? (
+      <div class="ed-pair dual ed-empty">
+        {dual.map((item, index) => (
+          <div class="ms-stack">
+            <Title
+              text={text(item.heading)}
+              level={index === 0 ? headingLevel : 2}
+              id={index === 0 ? headingId : undefined}
+            />
+            <RichText value={editorialBody(item.body, `item-${index}`)} />
+          </div>
+        ))}
+      </div>
+    ) : (
+      <div class:list={['ed-pair ed-empty', mode, { cards }]}>
+        {mediaFirst && image && (
+          <div class="ed-photo">
+            <Media {...image} {priority} framed />
+          </div>
+        )}
+        {(video || poster) && (
+          <div class="ms-stack ed-photo">
+            {video && <Media {...video} />}
+            {poster && (
+              <div class:list={[video && 'thumbnail']}>
+                <Media {...poster} {priority} />
+              </div>
+            )}
+          </div>
+        )}
+        <div class="ms-stack ed-empty copy">
+          {lead && (
+            <div class="lead-icon">
+              <Icon value={lead} />
+            </div>
+          )}
+          <Copy {fields} {headingId} {headingLevel} />
+          {(mode === 'rows' || cards) && <Actions {fields} {options} />}
+          {cards && (
+            <div class="ed-photo">
+              <Media {...image} {priority} framed />
+            </div>
+          )}
+          {!cards && items.length > 0 && (
+            <ul class:list={['ms-list', { bullets }, features && 'rules']}>
+              {items.map((item) => (
+                <li>
+                  <div class="entry">
+                    <Icon value={item.icon} />
+                    {(item.title || item.body) && (
+                      <div>
+                        {item.title && (
+                          <Heading class="ms-item-title">
+                            <Inline value={item.title} />
+                          </Heading>
+                        )}
+                        {item.body && (
+                          <p class="ms-muted">
+                            <Inline value={item.body} />
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {mode !== 'rows' && !cards && <Actions {fields} {options} />}
+        </div>
+        {cards && items.length > 0 && (
+          <ul class="ms-list">
+            {items.map((item) => (
+              <li class="entry ms-card">
+                <Icon value={item.icon} />
+                {(item.title || item.body) && (
+                  <div>
+                    {item.title && (
+                      <Heading class="ms-item-title">
+                        <Inline value={item.title} />
+                      </Heading>
+                    )}
+                    {item.body && (
+                      <p class="ms-muted">
+                        <Inline value={item.body} />
+                      </p>
+                    )}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {!features && !mediaFirst && mode !== 'video' && image && (
+          <div class="ed-photo">
+            <Media {...image} {priority} framed />
+          </div>
+        )}
+      </div>
+    )
+  }
+</EditorialFrame>
+<style>
+  @layer components {
+    .ed-pair:not(.cards, .dual) {
+      align-items: center;
+    }
+    .copy {
+      container-type: inline-size;
+    }
+    .dual :global(.ms-title) {
+      font-size: var(--_ms-h4);
+    }
+    .ms-list {
+      gap: var(--_ms-gap);
+    }
+    .bullets {
+      list-style: disc;
+      padding-inline-start: var(--_ms-card-gap);
+    }
+    .entry {
+      display: grid;
+      min-width: 0;
+      gap: var(--_ms-actions-space);
+    }
+    .entry p {
+      margin-top: var(--_ms-actions-space);
+    }
+    .entry :global(.ms-icon) {
+      flex-shrink: 0;
+    }
+    .cards .entry,
+    .bullets .entry,
+    .rules .entry,
+    .logos .entry,
+    .rows .entry {
+      display: flex;
+      flex-direction: row;
+      align-items: start;
+      gap: var(--_ms-heading-gap);
+    }
+    .rules li,
+    .rows li + li,
+    .logos ul {
+      border-top: var(--_ms-border-width) solid var(--_ms-border);
+      padding-top: var(--_ms-gap);
+    }
+    .logos ul {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .logos :global(.ms-icon) {
+      font-size: var(--_ms-h2);
+    }
+    .lead-icon :global(.ms-icon) {
+      font-size: var(--_ms-h1);
+    }
+    .grid li {
+      border: var(--_ms-border-width) solid var(--_ms-border);
+      border-radius: var(--_ms-radius);
+      padding: var(--_ms-heading-gap);
+    }
+    .stats .ms-item-title {
+      font-size: var(--_ms-h3);
+      font-variant-numeric: tabular-nums;
+    }
+    .subheadings .ms-item-title {
+      font-size: var(--_ms-h4);
+    }
+    .thumbnail {
+      max-width: calc(var(--_ms-carousel-width) / 2);
+    }
+    @container (min-width:20rem) {
+      :is(.grid, .stats, .icons, .subheadings) ul {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @container (min-width:36rem) {
+      .rules {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @container (max-width:24rem) {
+      .features :global(.ms-action) {
+        width: 100%;
+      }
+    }
+  }
+</style>

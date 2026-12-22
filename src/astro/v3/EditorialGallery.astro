@@ -1,0 +1,133 @@
+---
+import { records, type Data, type RenderOptions } from '../types.ts';
+import Media from '../primitives/Media.astro';
+import { editorialMedia } from './Editorial.ts';
+interface Props {
+  fields: Data;
+  options?: RenderOptions;
+  priority?: boolean;
+  mode: 'grid' | 'collage' | 'rows' | 'slider' | 'inset' | 'wide' | 'bleed';
+}
+const { fields, options, priority, mode } = Astro.props;
+const items = mode === 'collage' ? fields.images : fields.media;
+const sources = Array.isArray(items) ? records(items) : [fields.media_ref ?? fields.image_ref];
+const media = sources.flatMap((item) => editorialMedia(item, options) ?? []);
+const slider = media.length > 1 && !['grid', 'collage', 'rows'].includes(mode);
+---
+
+{
+  media.length > 0 && (
+    <ms-editorial-gallery class:list={[mode, mode !== 'wide' && 'ed-photo']}>
+      <div
+        class:list={[slider ? 'ms-scroll' : 'photos']}
+        tabindex={slider ? 0 : undefined}
+        role={slider ? 'region' : undefined}
+        aria-label={slider ? 'Media gallery' : undefined}
+      >
+        {media.map((item, index) => (
+          <Media {...item} priority={priority && index === 0} />
+        ))}
+      </div>
+      {slider && (
+        <div class="controls" hidden>
+          <button type="button" class="ms-button-secondary" aria-label="Previous slide">
+            ←
+          </button>
+          <output aria-live="polite" />
+          <button type="button" class="ms-button-secondary" aria-label="Next slide">
+            →
+          </button>
+        </div>
+      )}
+    </ms-editorial-gallery>
+  )
+}
+<script>
+  class EditorialGallery extends HTMLElement {
+    connectedCallback() {
+      const track = this.querySelector<HTMLElement>('.ms-scroll');
+      const controls = this.querySelector<HTMLElement>('.controls');
+      if (!track || !controls) return;
+      const slides = Array.from(track.children);
+      const [previous, next] = controls.querySelectorAll('button');
+      const count = controls.querySelector('output')!;
+      let current = 0;
+      const update = () => {
+        const rect = track.getBoundingClientRect();
+        const center = rect.left + rect.width / 2;
+        const index = slides.findIndex((slide) => {
+          const bounds = slide.getBoundingClientRect();
+          return bounds.left <= center && center <= bounds.right;
+        });
+        if (index < 0 || (current === index && count.value)) return;
+        current = index;
+        previous.disabled = index === 0;
+        next.disabled = index === slides.length - 1;
+        count.value = `${index + 1} / ${slides.length}`;
+      };
+      const show = (index: number) => slides[index]?.scrollIntoView({ block: 'nearest', inline: 'center' });
+      previous.onclick = () => show(current - 1);
+      next.onclick = () => show(current + 1);
+      track.onscroll = update;
+      controls.hidden = false;
+      update();
+    }
+  }
+  if (!customElements.get('ms-editorial-gallery')) customElements.define('ms-editorial-gallery', EditorialGallery);
+</script>
+<style>
+  @layer components {
+    ms-editorial-gallery {
+      display: block;
+      min-width: 0;
+      container-type: inline-size;
+    }
+    .inset {
+      padding: min(6%, var(--_ms-card-padding));
+      background: var(--_ms-subtle);
+      border-radius: var(--_ms-radius);
+    }
+    .ms-scroll {
+      grid-auto-columns: 100%;
+    }
+    .controls:not([hidden]) {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: var(--_ms-gap);
+    }
+    .photos {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--_ms-heading-gap);
+    }
+    .photos > :global(:only-child) {
+      grid-column: 1/-1;
+    }
+    .collage .photos > :global(:first-child:not(:only-child)) {
+      grid-column: span 2;
+      grid-row: span 2;
+      height: 100%;
+    }
+    .bleed {
+      align-self: stretch;
+    }
+    .bleed > div:first-child,
+    .bleed :global(img.ms-media) {
+      height: 100%;
+      max-height: none;
+    }
+    .bleed:has(.controls) {
+      display: grid;
+      grid-template-rows: 1fr auto;
+    }
+    @container (min-width:36rem) {
+      .rows .photos {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .collage .photos {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+  }
+</style>

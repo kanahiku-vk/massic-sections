@@ -1,0 +1,141 @@
+---
+import { records, text, type Data } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import { values } from './Evidence.ts';
+interface Props {
+  fields: Data;
+}
+const { fields } = Astro.props;
+const labels = values(fields.labels).map(text);
+const series = records(fields.series)
+  .map((item) => ({
+    name: text(item.name),
+    data: values(item.values).map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : null)),
+  }))
+  .filter((s) => s.data.some((v) => v !== null));
+const numbers = series.flatMap((s) => s.data).filter((v): v is number => v !== null);
+const min = numbers.reduce((a, b) => Math.min(a, b), 0);
+const max = numbers.reduce((a, b) => Math.max(a, b), 0);
+const range = max - min || 1;
+const length = series.reduce((n, s) => Math.max(n, s.data.length), labels.length);
+---
+
+{
+  (text(fields.chart_title) || series.length > 0) && (
+    <figure class="ms-card">
+      {text(fields.chart_title) && (
+        <figcaption class="ms-item-title">
+          <Inline value={fields.chart_title} />
+        </figcaption>
+      )}
+      {series.length > 0 && (
+        <>
+          {series.some((s) => s.name) && (
+            <div class="ev-row ms-small">
+              {series.map(
+                (s, i) =>
+                  s.name && (
+                    <span>
+                      <i data-tone={i % 3} />
+                      <Inline value={s.name} />
+                    </span>
+                  )
+              )}
+            </div>
+          )}
+          <div class="chart ms-small" tabindex="0" role="group" aria-label="Bar chart">
+            {Array.from({ length }, (_, i) => (
+              <div class="group">
+                <div class="bars" style={{ '--zero': `${(-min / range) * 100}%` }}>
+                  {series.map((s, j) => {
+                    const value = s.data[i];
+                    const label = [labels[i], s.name, value].filter((part) => part !== '').join(': ');
+                    return (
+                      <div>
+                        {value != null && (
+                          <span
+                            role="img"
+                            aria-label={label}
+                            title={label}
+                            data-tone={j % 3}
+                            style={{
+                              bottom: `${((Math.min(value, 0) - min) / range) * 100}%`,
+                              height: `${(Math.abs(value) / range) * 100}%`,
+                            }}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                <Inline value={labels[i]} />
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </figure>
+  )
+}
+{
+  text(fields.source) && (
+    <p class="ms-small ms-muted">
+      <Inline value={fields.source} />
+    </p>
+  )
+}
+<style>
+  @layer components {
+    .chart,
+    .bars {
+      display: flex;
+      gap: var(--_ms-heading-gap);
+    }
+    .chart {
+      overflow-x: auto;
+      text-align: center;
+    }
+    .group {
+      min-width: 5em;
+      flex: 1;
+    }
+    .bars {
+      height: calc(var(--_ms-embed-height) * 0.7);
+      position: relative;
+      justify-content: center;
+      gap: calc(var(--_ms-gap) / 4);
+      margin-bottom: var(--_ms-heading-gap);
+    }
+    .bars::before {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      bottom: var(--zero);
+      border-top: var(--_ms-border-width) solid var(--_ms-border);
+    }
+    .bars div {
+      position: relative;
+      max-width: 3em;
+      flex: 1;
+    }
+    .bars span {
+      position: absolute;
+      inset-inline: 0;
+    }
+    i {
+      display: inline-block;
+      width: 1em;
+      aspect-ratio: 1;
+      margin-inline-end: var(--_ms-actions-space);
+    }
+    [data-tone='0'] {
+      background: var(--_ms-heading);
+    }
+    [data-tone='1'] {
+      background: var(--_ms-primary-300);
+    }
+    [data-tone='2'] {
+      background: var(--_ms-text-muted);
+    }
+  }
+</style>

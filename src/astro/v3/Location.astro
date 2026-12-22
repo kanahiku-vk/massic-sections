@@ -1,0 +1,205 @@
+---
+import { object, records, text, type SectionProps } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Link from '../primitives/Link.astro';
+import Media from '../primitives/Media.astro';
+import Frame from './EngageFrame.astro';
+import Address from './EngageAddress.astro';
+import { address, href } from './Engage.ts';
+import Copy from './Copy.astro';
+import Icon from './Icon.astro';
+import Widget from './Widget.astro';
+type Props = SectionProps & { id: string };
+const { id, section, options, headingLevel, headingId } = Astro.props;
+const fields = object(section.fields);
+const modes = {
+  'location.cards': 'cards',
+  'location.contact_2_dark_location_cards': 'dark',
+  'location.contact_4_location_cards_view_all': 'four',
+  'location.contact_details': 'facts',
+  'location.directory_contact_card_image_right': 'contact',
+  'location.coverage': 'coverage',
+  'location.directory_chip_list_image_right': 'list',
+  'location.directory_location_chip_grid': 'grid',
+  'location.features_dark_heading_left_tag_chips': 'chips',
+  'location.map_details': 'map',
+} as const;
+const mode = modes[id as keyof typeof modes];
+const cards = ['cards', 'four', 'dark'].includes(mode);
+const facts = mode === 'facts' || mode === 'contact';
+const split = ['map', 'coverage', 'list'].includes(mode);
+const items = records(fields.items).filter(
+  (item) =>
+    text(item.label) ||
+    (facts && text(item.text)) ||
+    (cards &&
+      (text(item.name) ||
+        address(item) ||
+        text(item.phone) ||
+        text(item.hours) ||
+        records(item.hours).length ||
+        records(item.cta_refs).some((cta) => href(cta))))
+);
+const batches = mode === 'four' && items.length > 4 ? [items.slice(0, 4), items.slice(4)] : [items];
+const centered = ['dark', 'facts', 'grid'].includes(mode);
+---
+
+<Frame>
+  <div
+    class:list={[
+      split ? 'eg-split' : 'ms-stack ms-panel',
+      mode === 'chips' && 'eg-dark padded',
+      mode === 'contact' && 'ms-card',
+    ]}
+  >
+    <div class:list={[mode === 'chips' ? 'eg-split' : 'ms-stack ms-panel']}>
+      <div class:list={['eg-empty', centered && 'eg-center']}><Copy {fields} {headingId} {headingLevel} /></div>
+      {
+        cards ? (
+          items.length > 0 &&
+          batches.map((batch, i) => {
+            const Batch = i ? 'details' : 'div';
+            return (
+              <Batch>
+                {i > 0 && (
+                  <summary class="ms-chip">
+                    <span>View all</span>
+                    <span>Show fewer</span>
+                  </summary>
+                )}
+                <div class:list={['eg-grid', mode === 'cards' && 'eg-three', mode === 'four' && 'eg-four']}>
+                  {batch.map((item) => (
+                    <article class:list={['ms-card', mode === 'dark' && 'eg-dark']}>
+                      <Media value={item.image_ref} resolveAsset={options?.resolveAsset} framed />
+                      {text(item.label) && (
+                        <p class="eg-label">
+                          <Inline value={item.label} />
+                        </p>
+                      )}
+                      {text(item.name) && (
+                        <h3 class="ms-item-title">
+                          <Link value={item.link_ref} label={text(item.name)} {options} />
+                        </h3>
+                      )}
+                      <Address fields={item} {options} />
+                    </article>
+                  ))}
+                </div>
+              </Batch>
+            );
+          })
+        ) : facts ? (
+          items.length > 0 && (
+            <div
+              class:list={[
+                mode === 'facts' ? 'eg-grid' : 'ms-stack',
+                mode === 'facts' && (items.length === 3 ? 'eg-three' : 'eg-four'),
+              ]}
+            >
+              {items.map((item) => (
+                <div class:list={['fact', mode === 'facts' && 'row']}>
+                  <Icon value={item.icon} />
+                  <div>
+                    {text(item.label) && (
+                      <h3 class="ms-item-title">
+                        <Inline value={item.label} />
+                      </h3>
+                    )}
+                    {text(item.text) && <Link value={item.link_ref} label={text(item.text)} {options} />}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
+        ) : mode === 'map' ? (
+          <Address {fields} {options} />
+        ) : (
+          <div class:list={['ms-stack eg-empty', mode === 'grid' && 'eg-center']}>
+            {items.length > 0 && (
+              <ul class:list={[mode === 'grid' ? 'chips' : 'eg-wrap']}>
+                {items.map((item) => (
+                  <li class="ms-small">
+                    <Link value={item.link_ref} label={text(item.label)} {options} />
+                  </li>
+                ))}
+              </ul>
+            )}
+            {href(fields.view_all_ref) && <Link value={fields.view_all_ref} label="View all" {options} />}
+          </div>
+        )
+      }
+    </div>
+    {
+      !cards && !facts && (
+        <div class:list={['eg-empty', mode === 'list' && 'tall', mode === 'map' && 'stretch']}>
+          <Widget value={fields.map_ref} {fields} {options} />
+        </div>
+      )
+    }
+  </div>
+</Frame>
+<style>
+  @layer components {
+    .padded {
+      padding: var(--_ms-card-padding);
+    }
+    .stretch {
+      display: grid;
+      align-self: stretch;
+    }
+    .stretch > :global(div),
+    .tall > :global(div) {
+      min-height: var(--_ms-embed-height);
+    }
+    summary.ms-chip {
+      display: flex;
+      width: fit-content;
+      margin-inline: auto;
+    }
+    details[open] summary {
+      margin-bottom: var(--_ms-panel-gap);
+    }
+    details[open] summary span:first-child,
+    details:not([open]) summary span:last-child {
+      display: none;
+    }
+    article :global(.ms-actions) {
+      margin-block-start: auto;
+    }
+    .fact {
+      display: flex;
+      gap: var(--_ms-heading-gap);
+      align-items: start;
+    }
+    .fact.row {
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    ul {
+      list-style: none;
+      width: 100%;
+      padding: 0;
+      gap: var(--_ms-actions-space);
+    }
+    li {
+      padding: var(--_ms-cell-padding);
+      border: var(--_ms-border-width) solid var(--_ms-border);
+      border-radius: var(--_ms-radius);
+    }
+    .chips {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @container (min-width:32rem) {
+      .chips {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    @container (min-width:56rem) {
+      .chips {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+  }
+</style>

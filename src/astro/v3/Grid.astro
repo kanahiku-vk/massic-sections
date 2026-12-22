@@ -1,0 +1,388 @@
+---
+import { inlineText, object, records, text, type SectionProps } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import RichText from '../primitives/RichText.astro';
+import Media from '../primitives/Media.astro';
+import Link from '../primitives/Link.astro';
+import Actions from './Actions.astro';
+import Copy from './Copy.astro';
+import Icon from './Icon.astro';
+import Collection from './Collection.astro';
+import Track from './CollectionTrack.astro';
+import { href, picture, prose, strings } from './Collection.ts';
+
+type Props = SectionProps & { id: string };
+type Layout = {
+  kind: 'text' | 'rows' | 'icon' | 'picture' | 'tile' | 'product' | 'scroll';
+  columns?: 2 | 3 | 4 | 5;
+  center?: boolean;
+  headerLink?: boolean;
+  style?: 'left' | 'right' | 'split' | 'ruled' | 'outline' | 'gallery' | 'compact' | 'directory' | 'dark';
+};
+const layouts: Record<string, Layout> = {
+  'grid.cards': { kind: 'text', columns: 3 },
+  'grid.features_5_text_cards_row': { kind: 'text', columns: 5, center: true },
+  'grid.features_8_text_cards_view_all': { kind: 'text', columns: 4, headerLink: true },
+  'grid.feature_rows': { kind: 'rows', style: 'split' },
+  'grid.portfolio_project_rows_image_left': { kind: 'rows', style: 'left' },
+  'grid.portfolio_project_rows_image_right': { kind: 'rows', style: 'right' },
+  'grid.icon_cards': { kind: 'icon', columns: 4 },
+  'grid.features_image_left_6_icon_items': { kind: 'icon', columns: 3 },
+  'grid.features_split_heading_2_icon_features': { kind: 'icon', columns: 2, style: 'ruled' },
+  'grid.features_text_left_2x2_icon_features': { kind: 'icon', columns: 2, style: 'split' },
+  'grid.image_cards': { kind: 'picture', columns: 3 },
+  'grid.features_2_image_cards_with_buttons': { kind: 'picture', columns: 2, style: 'outline', center: true },
+  'grid.features_2_image_columns_no_heading': { kind: 'picture', columns: 2 },
+  'grid.gallery_2_column_image_cards': { kind: 'picture', columns: 2, style: 'gallery', center: true },
+  'grid.link_tiles': { kind: 'tile', columns: 4, style: 'compact' },
+  'grid.directory_2_column_linked_item_list': { kind: 'tile', columns: 2, style: 'directory' },
+  'grid.features_6_dark_tiles_view_all': { kind: 'tile', columns: 3, style: 'dark', center: true },
+  'grid.product_cards': { kind: 'product', columns: 4 },
+  'grid.features_filter_tabs_6_product_cards': { kind: 'product', columns: 3, center: true },
+  'grid.scrolling': { kind: 'scroll', headerLink: true },
+};
+const { id, section, options, headingLevel, headingId } = Astro.props;
+const fields = object(section.fields);
+const { kind, columns, style, center, headerLink } = layouts[id];
+const compact = style === 'compact';
+const intro = { fields: compact ? { ...fields, body: undefined } : fields, headingLevel, headingId };
+const view = href(fields.view_all_ref);
+const media = kind === 'rows' && picture(fields.media_ref, options);
+const chips = records(fields.chips).filter((item) => text(item.label));
+const tabs = kind === 'product' ? strings(fields.filter_tabs) : [];
+const items = records(fields.items)
+  .map((item) => ({
+    item,
+    image: picture(item.image_ref, options),
+    url: href(item.link_ref),
+  }))
+  .filter(({ item, image, url }) => {
+    if (image || (kind !== 'icon' && url)) return true;
+    if (kind === 'tile') return text(item.label);
+    if (kind === 'product') return [item.name, item.description, item.price, item.category].some(text);
+    if (kind === 'icon' && (href(item.cta_ref) || records(item.cta_refs).some(href))) return true;
+    return (
+      text(item.title) || text(item.description) || (kind === 'scroll' && (text(item.category) || text(item.meta)))
+    );
+  });
+const Grid = kind === 'scroll' ? Track : 'div';
+const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
+---
+
+<Collection>
+  {
+    kind === 'rows' ? (
+      <div class="ms-stack ms-panel">
+        {style !== 'split' && (
+          <div class="mc-between">
+            <Copy {...intro} />
+            {style === 'right' && <Actions {fields} {options} />}
+          </div>
+        )}
+        <div class="mc-pair rows" data-side={style}>
+          {style === 'left' && media && (
+            <div class="mc-media">
+              <Media {...media} />
+            </div>
+          )}
+          <div class="ms-stack">
+            {style === 'split' && <Copy {...intro} />}
+            {items.length > 0 && (
+              <div>
+                {items.map(({ item, image, url }) => (
+                  <article class="row">
+                    {image && (
+                      <div class="mc-media thumb">
+                        <Media {...image} />
+                      </div>
+                    )}
+                    <div class="ms-stack">
+                      {(text(item.title) || url) && (
+                        <Heading class="ms-item-title">
+                          <Link value={item.link_ref} label={text(item.title) || 'Learn more'} {options} />
+                          {url && <span aria-hidden="true"> →</span>}
+                        </Heading>
+                      )}
+                      {text(item.description) && (
+                        <p class="ms-muted">
+                          <Inline value={item.description} />
+                        </p>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+            {style === 'split' && <Actions {fields} {options} />}
+          </div>
+          {style !== 'left' && media && (
+            <div class="mc-media">
+              <Media {...media} />
+            </div>
+          )}
+        </div>
+        {style === 'left' && <Actions {fields} {options} />}
+      </div>
+    ) : (
+      <div
+        class:list={['ms-stack ms-panel', kind === 'icon' && style && 'mc-pair icon-pair']}
+        data-product-filter={tabs.length && items.length ? '' : undefined}
+      >
+        <div class:list={[headerLink && 'mc-between', center && 'mc-center', 'intro']}>
+          <Copy {...intro} />
+          {headerLink && view && <Link value={fields.view_all_ref} label="View all" variant="secondary" {options} />}
+        </div>
+        {tabs.length > 0 && items.length > 0 && (
+          <div hidden data-filters>
+            <div class="ms-actions">
+              {tabs.map((tab) => (
+                <button type="button" class="ms-chip" aria-pressed="false" data-filter={tab.toLowerCase()}>
+                  <Inline value={tab} links={false} />
+                </button>
+              ))}
+            </div>
+            <p class="ms-muted ms-small" role="status" hidden>
+              No products in this category.
+            </p>
+          </div>
+        )}
+        {items.length > 0 && (
+          <Grid class="mc-grid cards" data-columns={columns} data-style={style}>
+            {items.map(({ item, image, url }) => {
+              const title = text(item.title);
+              const metadata = [text(item.category), text(item.meta)].filter(Boolean);
+              const variant = style === 'outline' ? 'secondary' : undefined;
+              if (kind === 'tile')
+                return (
+                  <div class:list={['tile', style === 'dark' && 'mc-dark']}>
+                    {image && (
+                      <div class="mc-media thumb">
+                        <Media {...image} />
+                      </div>
+                    )}
+                    {(text(item.label) || url) && (
+                      <Link value={item.link_ref} label={text(item.label) || 'Learn more'} {options} />
+                    )}
+                  </div>
+                );
+              if (kind === 'product')
+                return (
+                  <article class="ms-stack mc-media product" data-product={text(item.category).toLowerCase()}>
+                    {image && <Media {...image} />}
+                    {text(item.category) && (
+                      <p class="ms-small ms-muted">
+                        <Inline value={item.category} />
+                      </p>
+                    )}
+                    {(text(item.name) || url || text(item.price)) && (
+                      <div class="mc-between">
+                        {(text(item.name) || url) && (
+                          <Heading class="ms-item-title">
+                            <Link value={item.link_ref} label={text(item.name) || 'Learn more'} {options} />
+                          </Heading>
+                        )}
+                        {text(item.price) && (
+                          <strong>
+                            <Inline value={item.price} />
+                          </strong>
+                        )}
+                      </div>
+                    )}
+                    {text(item.description) && (
+                      <p class="ms-muted">
+                        <Inline value={item.description} />
+                      </p>
+                    )}
+                  </article>
+                );
+              return (
+                <article class:list={['mc-media', kind === 'text' || style === 'gallery' ? 'ms-card' : 'plain']}>
+                  {kind === 'icon' && <Icon value={item.icon} />}
+                  {image && <Media {...image} framed />}
+                  {kind === 'scroll' && metadata.length > 0 && (
+                    <p class="ms-small ms-muted">
+                      <Inline value={metadata.join(' · ')} />
+                    </p>
+                  )}
+                  {title && (
+                    <Heading class="ms-item-title">
+                      <Inline value={title} />
+                    </Heading>
+                  )}
+                  {text(item.description) && (
+                    <p class="ms-muted">
+                      <Inline value={item.description} />
+                    </p>
+                  )}
+                  {kind === 'icon' ? (
+                    <Actions fields={item} {options} />
+                  ) : (
+                    url && (
+                      <a
+                        class:list={[
+                          variant
+                            ? ['ms-action', options?.classes?.buttonSecondary || 'ms-button-secondary']
+                            : options?.classes?.link || 'ms-link',
+                        ]}
+                        data-ms-action={variant}
+                        href={url}
+                        aria-label={title ? `Learn more about ${inlineText(title)}` : undefined}
+                      >
+                        Learn more <span aria-hidden="true">↗</span>
+                      </a>
+                    )
+                  )}
+                </article>
+              );
+            })}
+          </Grid>
+        )}
+        {kind === 'text' && (text(fields.chips_title) || chips.length > 0) && (
+          <div class="ms-actions">
+            {text(fields.chips_title) && (
+              <strong>
+                <Inline value={fields.chips_title} />
+              </strong>
+            )}
+            {chips.map((chip) => (
+              <span class="chip">
+                <Link value={chip.link_ref} label={text(chip.label)} {options} />
+              </span>
+            ))}
+          </div>
+        )}
+        {compact && <RichText value={prose(fields.body)} />}
+        {kind === 'text' && !headerLink && view && (
+          <div>
+            <Link value={fields.view_all_ref} label="View all" variant="secondary" {options} />
+          </div>
+        )}
+        {(kind === 'product' || kind === 'tile') && (
+          <div class:list={[(center || kind === 'product') && 'mc-center', 'footer']}>
+            <Actions {fields} {options} />
+          </div>
+        )}
+      </div>
+    )
+  }
+</Collection>
+
+<script>
+  function enableFilters() {
+    for (const root of document.querySelectorAll<HTMLElement>('[data-product-filter]')) {
+      const filters = root.querySelector<HTMLElement>('[data-filters]');
+      if (!filters?.hidden) continue;
+      const buttons = filters.querySelectorAll('button');
+      const products = root.querySelectorAll<HTMLElement>('[data-product]');
+      const empty = filters.querySelector('p');
+      for (const button of buttons)
+        button.addEventListener('click', () => {
+          const active = button.getAttribute('aria-pressed') !== 'true';
+          const category = active ? button.dataset.filter : '';
+          for (const other of buttons) other.setAttribute('aria-pressed', String(active && other === button));
+          let count = 0;
+          for (const product of products) {
+            product.hidden = Boolean(
+              category && !/^all(?: products)?$/.test(category) && product.dataset.product !== category
+            );
+            if (!product.hidden) count++;
+          }
+          if (empty) empty.hidden = count > 0;
+        });
+      filters.hidden = false;
+    }
+  }
+  enableFilters();
+  document.addEventListener('astro:page-load', enableFilters);
+</script>
+<style>
+  @layer components {
+    .intro:empty,
+    .footer:empty,
+    .product[hidden] {
+      display: none;
+    }
+    .rows {
+      align-items: center;
+      --mc-ratio: var(--_ms-portrait-ratio);
+    }
+    .icon-pair:has(.intro:empty) > .cards,
+    .rows:has(> .ms-stack:empty) > .mc-media {
+      grid-column: 1/-1;
+    }
+    .rows[data-side='split'] {
+      --mc-ratio: var(--_ms-split-media-ratio);
+    }
+    .row,
+    .tile {
+      display: flex;
+      align-items: center;
+      gap: var(--_ms-gap);
+      min-width: 0;
+      padding-block: var(--_ms-gap);
+    }
+    .row + .row,
+    [data-style='ruled'] > article {
+      border-top: var(--_ms-border-width) solid var(--_ms-border);
+    }
+    [data-style='ruled'] > article {
+      padding-top: var(--_ms-gap);
+    }
+    .thumb {
+      --mc-ratio: 1;
+      flex: 0 0 min(25%, calc(4 * var(--_ms-body-size)));
+    }
+    .icon-pair {
+      --mc-columns: minmax(0, 1fr) minmax(0, 2fr);
+      align-items: start;
+    }
+    .plain {
+      display: flex;
+      flex-direction: column;
+      gap: var(--_ms-heading-gap);
+      min-width: 0;
+    }
+    .plain > :global(.ms-actions) {
+      margin-block-start: auto;
+    }
+    article > a {
+      align-self: flex-start;
+    }
+    .product,
+    [data-style='gallery'] {
+      --mc-ratio: var(--_ms-split-media-ratio);
+    }
+    .chip,
+    [data-style='compact'] > .tile {
+      border: var(--_ms-border-width) solid var(--_ms-border);
+      border-radius: var(--_ms-radius);
+      padding: var(--_ms-cell-padding);
+      font-size: var(--_ms-small-size);
+    }
+    .chip {
+      border-radius: var(--_ms-button-radius);
+    }
+    .cards[data-style='compact'] {
+      gap: var(--_ms-heading-gap);
+    }
+    .cards[data-style='directory'] {
+      row-gap: 0;
+    }
+    [data-style='directory'] .tile {
+      border-bottom: var(--_ms-border-width) solid var(--_ms-border);
+    }
+    .tile.mc-dark {
+      min-height: calc(5 * var(--_ms-body-size));
+    }
+    .tile > :global(a) {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--_ms-actions-space);
+    }
+    .tile > :global(a)::after {
+      content: '↗' / '';
+    }
+  }
+</style>

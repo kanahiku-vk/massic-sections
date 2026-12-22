@@ -1,0 +1,268 @@
+---
+import { object, records, text, type Data, type SectionProps } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Link from '../primitives/Link.astro';
+import Media from '../primitives/Media.astro';
+import Frame from './EngageFrame.astro';
+import Filters from './EngageFilters.astro';
+import Post from './EngagePost.astro';
+import { href, hasCopy } from './Engage.ts';
+import Copy from './Copy.astro';
+import Icon from './Icon.astro';
+type Props = SectionProps & { id: string };
+const { id, section, options, headingLevel, headingId } = Astro.props;
+const fields = object(section.fields);
+const modes = {
+  'navigation.category_list': 'categories',
+  'navigation.directory_card_grid_link_columns': 'columns',
+  'navigation.featured_links': 'destinations',
+  'navigation.directory_heading_left_link_list_right': 'directory',
+  'navigation.features_image_left_linked_list_right': 'images',
+  'navigation.featured_list': 'featured',
+  'navigation.filterable_grid': 'filters',
+  'navigation.blog_featured_post_filter_tabs_grid': 'lead',
+  'navigation.blog_filter_tabs_3_column_grid_read_more': 'filteredMore',
+  'navigation.directory_filter_sidebar_card_grid': 'sidebar',
+  'navigation.related_cards': 'related',
+  'navigation.blog_2_posts_with_author_view_all': 'two',
+  'navigation.blog_3_bordered_post_cards': 'bordered',
+  'navigation.blog_3_posts_read_more_view_all': 'more',
+  'navigation.blog_3_posts_with_author_view_all': 'three',
+  'navigation.blog_heading_left_post_list_right': 'list',
+} as const;
+const mode = modes[id as keyof typeof modes];
+const valid = (item: Data) =>
+  [item.title, item.label, item.description, item.author_name, item.date, item.category].some((value) => text(value));
+const items = records(fields.items).filter(valid);
+const featured = object(fields.featured);
+const latest = records(fields.latest).filter(valid);
+const groups = records(fields.groups)
+  .map((group) => ({ label: text(group.label), links: records(group.items).filter(valid) }))
+  .filter((group) => group.label || group.links.length);
+const columns = mode === 'columns';
+const destinations = ['directory', 'images', 'destinations'].includes(mode);
+const top = ['two', 'three', 'list'].includes(mode);
+const center = ['columns', 'filters', 'filteredMore', 'bordered', 'related'].includes(mode);
+const filtered = ['lead', 'filters', 'filteredMore', 'sidebar'].includes(mode);
+const viewAll = href(fields.view_all_ref);
+const four = mode === 'related' && items.length === 4;
+---
+
+<Frame>
+  <div class:list={[mode === 'images' && 'eg-split']}>
+    {
+      mode === 'images' && items.length > 0 && (
+        <div class="gallery eg-empty">
+          {items.map((item) => (
+            <Media value={item.image_ref} resolveAsset={options?.resolveAsset} framed />
+          ))}
+        </div>
+      )
+    }
+    <div class:list={['ms-stack ms-panel', mode, ['list', 'directory'].includes(mode) && 'eg-aside']}>
+      {
+        (hasCopy(fields) || (top && viewAll)) && (
+          <div class:list={[center && 'eg-center', top && mode !== 'list' ? 'eg-wrap eg-between' : 'ms-stack']}>
+            <Copy {fields} {headingId} {headingLevel} />
+            {top && viewAll && <Link value={fields.view_all_ref} label="View all" variant="secondary" {options} />}
+          </div>
+        )
+      }
+      {
+        mode === 'categories' || columns ? (
+          groups.length > 0 && (
+            <div
+              class:list={['eg-grid', !columns && (groups.length === 3 ? 'eg-three' : groups.length >= 4 && 'eg-four')]}
+            >
+              {groups.map((group) => (
+                <div class:list={[columns ? 'ms-card' : 'ms-stack']}>
+                  {group.label && (
+                    <h3 class="eg-label">
+                      <Inline value={group.label} />
+                    </h3>
+                  )}
+                  {group.links.length > 0 && (
+                    <ul class="ms-stack">
+                      {group.links.map((item) => (
+                        <li>
+                          <Icon value={item.icon} />
+                          <div>
+                            {text(item.title) && (
+                              <strong>
+                                <Link value={item.link_ref} label={text(item.title)} {options} />
+                              </strong>
+                            )}
+                            {text(item.description) && (
+                              <p class="ms-small">
+                                <Inline value={item.description} />
+                              </p>
+                            )}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+          )
+        ) : destinations ? (
+          items.length > 0 && (
+            <div class:list={[mode === 'destinations' ? 'links' : 'rows']}>
+              {items.map((item) => (
+                <article class:list={[mode === 'destinations' && 'ms-card eg-dark']}>
+                  {mode !== 'images' && <Media value={item.image_ref} resolveAsset={options?.resolveAsset} framed />}
+                  <div class="destination">
+                    <div>
+                      {text(item.label) && (
+                        <p class="eg-label">
+                          <Inline value={item.label} />
+                        </p>
+                      )}
+                      {text(item.title) && (
+                        <h3 class="ms-item-title">
+                          <Link value={item.link_ref} label={text(item.title)} {options} />
+                        </h3>
+                      )}
+                    </div>
+                    {href(item.link_ref) && <span aria-hidden="true">→</span>}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )
+        ) : mode === 'featured' ? (
+          <>
+            {text(fields.featured_heading) && (
+              <h3 class="ms-item-title">
+                <Inline value={fields.featured_heading} />
+              </h3>
+            )}
+            {(valid(featured) || items.length > 0) && (
+              <div class="eg-grid">
+                {valid(featured) && <Post item={featured} {options} featured />}
+                {items.length > 0 && (
+                  <div class="ms-stack">
+                    {items.map((item) => (
+                      <Post {item} {options} row />
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            {text(fields.latest_heading) && (
+              <h3 class="ms-item-title">
+                <Inline value={fields.latest_heading} />
+              </h3>
+            )}
+            {latest.length > 0 && (
+              <div class="eg-grid eg-three">
+                {latest.map((item) => (
+                  <Post {item} {options} />
+                ))}
+              </div>
+            )}
+          </>
+        ) : (
+          items.length > 0 && (
+            <Filters
+              value={filtered ? fields.filters : undefined}
+              sidebar={mode === 'sidebar'}
+              featured={mode === 'lead'}
+            >
+              <div
+                class:list={[mode === 'list' ? 'ms-stack' : 'eg-grid', four ? 'eg-four' : mode !== 'two' && 'eg-three']}
+              >
+                {items.map((item) => (
+                  <Post
+                    {item}
+                    {options}
+                    row={mode === 'list'}
+                    bordered={mode === 'sidebar' || mode === 'bordered'}
+                    related={mode === 'related'}
+                    more={mode === 'more' || mode === 'filteredMore'}
+                  />
+                ))}
+              </div>
+            </Filters>
+          )
+        )
+      }
+      {
+        !top && viewAll && (
+          <div class:list={[center && 'eg-center']}>
+            <Link value={fields.view_all_ref} label="View all" variant="secondary" {options} />
+          </div>
+        )
+      }
+    </div>
+  </div>
+</Frame>
+<style>
+  @layer components {
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+    li,
+    .rows article,
+    .destination {
+      display: flex;
+      gap: var(--_ms-heading-gap);
+      min-width: 0;
+    }
+    .rows article,
+    .destination {
+      align-items: center;
+    }
+    .rows article {
+      padding-block: var(--_ms-gap);
+      border-block-start: var(--_ms-border-width) solid var(--_ms-border);
+    }
+    .rows article:last-child {
+      border-block-end: var(--_ms-border-width) solid var(--_ms-border);
+    }
+    .rows :global(.ms-media-frame) {
+      width: min(20%, calc(4 * var(--_ms-body-size)));
+    }
+    .destination {
+      justify-content: space-between;
+      flex: 1;
+    }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--_ms-gap);
+    }
+    .links article {
+      flex: 1 1 100%;
+      height: auto;
+    }
+    .links .destination {
+      align-items: end;
+    }
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--_ms-heading-gap);
+    }
+    .gallery > :global(:first-child) {
+      grid-column: 1/-1;
+    }
+    @container (min-width:32rem) {
+      .links article {
+        flex-basis: 45%;
+      }
+    }
+    @container (min-width:48rem) {
+      .links article {
+        flex-basis: 30%;
+      }
+    }
+    @container (min-width:56rem) {
+      .columns ul {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  }
+</style>

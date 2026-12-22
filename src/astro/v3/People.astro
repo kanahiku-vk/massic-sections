@@ -1,0 +1,239 @@
+---
+import { inlineText, object, records, text, type SectionProps } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Link from '../primitives/Link.astro';
+import RichText from '../primitives/RichText.astro';
+import Media from '../primitives/Media.astro';
+import Title from '../primitives/Title.astro';
+import Actions from './Actions.astro';
+import Copy from './Copy.astro';
+import Collection from './Collection.astro';
+import Track from './CollectionTrack.astro';
+import { href, picture, prose, strings } from './Collection.ts';
+
+type Props = SectionProps & { id: string };
+type Layout = {
+  style: 'featured' | 'grid' | 'promo' | 'photos' | 'dark' | 'slider' | 'split' | 'list';
+  avatar?: boolean;
+  columns?: number;
+};
+const layouts: Record<string, Layout> = {
+  'people.featured': { style: 'featured' },
+  'people.profile_grid': { style: 'grid', columns: 3 },
+  'people.team_3_photo_cards_dark_promo_card': { style: 'promo', columns: 4 },
+  'people.team_4_column_photo_grid': { style: 'photos', columns: 4 },
+  'people.team_8_avatar_members_hiring_cta': { style: 'grid', columns: 4, avatar: true },
+  'people.team_avatar_slider_hiring_cta': { style: 'slider', avatar: true },
+  'people.team_dark_3_photo_cards_feature_card': { style: 'dark', columns: 4 },
+  'people.team_photo_card_slider_hiring_cta': { style: 'slider' },
+  'people.team_text_left_2x2_avatar_grid': { style: 'split', columns: 2, avatar: true },
+  'people.profile_list': { style: 'list', avatar: true, columns: 1 },
+};
+const { section, id, options, headingId, headingLevel } = Astro.props;
+const fields = object(section.fields);
+const { style, avatar, columns } = layouts[id];
+const list = style === 'list';
+const promo = style === 'promo' || style === 'dark';
+const split = style === 'split' || list;
+const slider = style === 'slider';
+const credentials = strings(fields.credentials);
+const portrait = picture(fields.image_ref ?? fields.photo_ref, options);
+const members = records(fields.items)
+  .map((item) => ({
+    item,
+    image: picture(item.image_ref ?? item.photo_ref, options),
+    bio: prose(item.bio),
+    socials: records(item.social_links).filter((social) => text(social.platform)),
+    url: href(item.link_ref),
+  }))
+  .filter(
+    ({ item, image, bio, socials, url }) =>
+      image || text(item.name) || text(item.role) || bio.length || (list ? socials.length : url)
+  );
+const intro = { fields, headingId, headingLevel };
+const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
+const Team = slider ? Track : 'div';
+---
+
+<Collection>
+  {
+    style === 'featured' ? (
+      <div class="mc-pair featured">
+        {portrait && (
+          <div class="mc-media round">
+            <Media {...portrait} />
+          </div>
+        )}
+        <div class="ms-stack">
+          <Title text={text(fields.name)} level={headingLevel} id={headingId} />
+          {text(fields.role) && (
+            <p class="ms-lede">
+              <Inline value={fields.role} />
+            </p>
+          )}
+          <RichText value={prose(fields.bio)} />
+          {credentials.length > 0 && (
+            <ul class="ms-actions credentials">
+              {credentials.map((value) => (
+                <li class="ms-small">
+                  <Inline {value} />
+                </li>
+              ))}
+            </ul>
+          )}
+          <Actions {fields} {options} />
+        </div>
+      </div>
+    ) : (
+      <div class:list={['ms-stack ms-panel', split && 'mc-pair split']}>
+        {!promo && (
+          <div class:list={['intro', style === 'photos' ? 'mc-between' : 'ms-stack', avatar && !split && 'mc-center']}>
+            <Copy {...intro} />
+            {(split || style === 'photos') && <Actions {fields} {options} />}
+          </div>
+        )}
+        {(members.length > 0 || promo) && (
+          <Team
+            class:list={['mc-grid', list && 'list', style === 'dark' && 'mc-dark']}
+            data-columns={columns}
+            team={slider || undefined}
+          >
+            {promo && (
+              <aside class:list={['ms-stack ms-panel', style === 'promo' ? 'mc-dark promo' : 'light']}>
+                <Copy {...intro} />
+                <Actions {fields} {options} />
+              </aside>
+            )}
+            {members.map(({ item, image, bio, socials, url }) => (
+              <article class:list={[list ? 'member-row' : 'ms-stack', avatar && !list && 'mc-center']}>
+                {image && (
+                  <div class:list={['mc-media', avatar ? 'round avatar' : 'portrait']}>
+                    <Media {...image} />
+                  </div>
+                )}
+                <div class="ms-stack details">
+                  {text(item.name) && (
+                    <Heading class="ms-item-title">
+                      <Inline value={item.name} />
+                    </Heading>
+                  )}
+                  {text(item.role) && (
+                    <p class="ms-small ms-muted">
+                      <Inline value={item.role} />
+                    </p>
+                  )}
+                  <RichText value={bio} />
+                  {list
+                    ? socials.length > 0 && (
+                        <div class="ms-actions">
+                          {socials.map((social) => (
+                            <Link value={social.link_ref} label={text(social.platform)} {options} />
+                          ))}
+                        </div>
+                      )
+                    : url && (
+                        <div>
+                          <a
+                            class:list={[options?.classes?.link || 'ms-link']}
+                            href={url}
+                            aria-label={text(item.name) ? `Read more about ${inlineText(text(item.name))}` : undefined}
+                          >
+                            Read more <span aria-hidden="true">↗</span>
+                          </a>
+                        </div>
+                      )}
+                </div>
+              </article>
+            ))}
+          </Team>
+        )}
+        {(style === 'grid' || slider) && (
+          <div class:list={['ms-stack', (avatar || !slider) && 'mc-center']}>
+            <Actions {fields} {options} />
+          </div>
+        )}
+      </div>
+    )
+  }
+</Collection>
+<style>
+  @layer components {
+    .featured {
+      align-items: center;
+    }
+    .split {
+      --mc-columns: minmax(0, 2fr) minmax(0, 3fr);
+      align-items: start;
+    }
+    .featured:has(.ms-stack:empty) > .round,
+    .split:has(.intro:empty) > .mc-grid,
+    .mc-grid > :only-child {
+      grid-column: 1/-1;
+    }
+    .round {
+      --mc-ratio: 1;
+    }
+    .round :global(img) {
+      border-radius: 50%;
+    }
+    .avatar {
+      width: min(100%, calc(7 * var(--_ms-body-size)));
+    }
+    .portrait {
+      --mc-ratio: var(--_ms-portrait-ratio);
+    }
+    .credentials {
+      padding: 0;
+      list-style: none;
+    }
+    .credentials li {
+      border: var(--_ms-border-width) solid var(--_ms-border);
+      border-radius: var(--_ms-radius);
+      padding: var(--_ms-cell-padding);
+    }
+    .details {
+      gap: var(--_ms-actions-space);
+    }
+    .list {
+      gap: 0;
+    }
+    .member-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--_ms-gap);
+      padding-block: var(--_ms-gap);
+    }
+    .member-row + .member-row {
+      border-block-start: var(--_ms-border-width) solid var(--_ms-border);
+    }
+    .member-row .avatar {
+      width: min(100%, calc(5 * var(--_ms-body-size)));
+    }
+    .member-row .details {
+      flex: 1 1 var(--_ms-carousel-width);
+    }
+    aside {
+      container-type: inline-size;
+    }
+    .promo {
+      order: 1;
+      align-content: center;
+    }
+    .light {
+      --_ms-heading: var(--_ms-grey-700);
+      --_ms-text: var(--_ms-grey-700);
+      --_ms-text-muted: var(--_ms-grey-600);
+      --_ms-link: var(--_ms-primary-500);
+      --_ms-link-hover: var(--_ms-primary-700);
+      --_ms-action-secondary-text: var(--_ms-text);
+      --_ms-action-secondary-border: var(--_ms-text);
+      --_ms-action-secondary-text-hover: var(--_ms-text);
+      --_ms-focus: var(--_ms-primary-500);
+      color: var(--_ms-text);
+      background: var(--_ms-surface);
+      border-radius: var(--_ms-radius);
+      padding: var(--_ms-card-padding);
+      align-content: end;
+    }
+  }
+</style>

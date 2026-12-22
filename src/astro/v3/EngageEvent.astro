@@ -1,0 +1,172 @@
+---
+import { text, type Data, type RenderOptions } from '../types.ts';
+import Link from '../primitives/Link.astro';
+import Inline from '../primitives/Inline.astro';
+import Media from '../primitives/Media.astro';
+import { href } from './Engage.ts';
+interface Props {
+  item: Data;
+  options?: RenderOptions;
+  row?: boolean;
+  featured?: boolean;
+  side?: boolean;
+  badge?: boolean;
+  dark?: boolean;
+  webinar?: boolean;
+  bordered?: boolean;
+}
+const { item, options, row, featured, side, dark, webinar, bordered } = Astro.props;
+const badge = Astro.props.badge || (featured && !webinar);
+const date = text(item.date);
+const box = row && !webinar;
+---
+
+<article
+  data-eg-category={text(item.category).toLowerCase()}
+  class:list={[{ row, webinar, bordered }, dark && 'ms-card eg-dark', featured && !side ? 'eg-split' : 'ms-stack']}
+>
+  {
+    box && date && (
+      <div class="date">
+        <Inline value={date} />
+      </div>
+    )
+  }
+  <div class="picture eg-photo eg-empty">
+    <Media value={item.image_ref} resolveAsset={options?.resolveAsset} framed />
+    {
+      badge && date && (
+        <div class="date">
+          <Inline value={date} />
+        </div>
+      )
+    }
+  </div>
+  <div class="info ms-stack">
+    <div class="eg-wrap eg-empty ms-small">
+      {
+        text(item.category) && (
+          <span class="tag">
+            <Inline value={item.category} />
+          </span>
+        )
+      }
+      {
+        !box && !badge && date && (
+          <span>
+            <Inline value={date} />
+          </span>
+        )
+      }
+      {
+        text(item.location) && (
+          <span>
+            <Inline value={item.location} />
+          </span>
+        )
+      }
+    </div>
+    <div class="eg-wrap eg-empty">
+      {
+        text(item.title) && (
+          <h3 class="ms-item-title">
+            <Inline value={item.title} />
+          </h3>
+        )
+      }
+      {
+        text(item.status) && (
+          <span class="tag">
+            <Inline value={item.status} />
+          </span>
+        )
+      }
+    </div>
+    {
+      text(item.description) && (
+        <p>
+          <Inline value={item.description} />
+        </p>
+      )
+    }
+    {
+      featured && href(item.link_ref) && (
+        <Link value={item.link_ref} label="View details" variant="secondary" {options} />
+      )
+    }
+  </div>
+  {
+    !featured && href(item.link_ref) && (
+      <Link value={item.link_ref} label="View details" variant={row ? 'secondary' : undefined} {options} />
+    )
+  }
+</article>
+<style>
+  @layer components {
+    article {
+      min-width: 0;
+    }
+    article:not(.row, .eg-split) {
+      display: flex;
+      flex-direction: column;
+    }
+    article:not(.row) > :global(a) {
+      margin-block-start: auto;
+    }
+    .picture {
+      position: relative;
+    }
+    .date,
+    .bordered {
+      padding: var(--_ms-card-padding);
+      border: var(--_ms-border-width) solid var(--_ms-border);
+      border-radius: var(--_ms-radius);
+    }
+    .date {
+      padding: var(--_ms-heading-gap);
+      max-width: calc(8 * var(--_ms-body-size));
+      width: fit-content;
+      text-align: center;
+      background: var(--_ms-card);
+      font-weight: var(--_ms-item-title-weight);
+    }
+    .picture .date:not(:only-child) {
+      position: absolute;
+      inset-block-end: var(--_ms-heading-gap);
+      inset-inline-start: var(--_ms-heading-gap);
+      background: var(--_ms-dark);
+      color: var(--_ms-overlay-text);
+    }
+    .tag {
+      font-size: var(--_ms-small-size);
+      padding: var(--_ms-cell-padding);
+      background: color-mix(in srgb, currentColor 10%, transparent);
+      border-radius: var(--_ms-radius);
+    }
+    .info,
+    .info .eg-wrap {
+      gap: var(--_ms-actions-space);
+    }
+    .row:not(.bordered) {
+      padding-block: var(--_ms-gap);
+    }
+    .row:not(.bordered) + .row {
+      border-block-start: var(--_ms-border-width) solid var(--_ms-border);
+    }
+    @container (min-width:32rem) {
+      .row {
+        display: flex;
+        align-items: center;
+      }
+      .row .info {
+        flex: 1;
+      }
+      .row .picture {
+        width: min(20%, calc(6 * var(--_ms-body-size)));
+      }
+      .row.webinar .picture {
+        width: 33%;
+      }
+    }
+  }
+</style>

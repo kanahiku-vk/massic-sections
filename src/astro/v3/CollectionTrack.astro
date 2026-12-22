@@ -1,0 +1,180 @@
+---
+interface Props {
+  team?: boolean;
+}
+const { team } = Astro.props;
+---
+
+<massic-collection-track
+  class="ms-stack"
+  role="group"
+  aria-roledescription="carousel"
+  aria-label={team ? 'Team members' : 'Cards'}
+>
+  <div
+    class:list={['ms-scroll', team && 'team']}
+    tabindex="0"
+    role="region"
+    aria-label={team ? 'Scrollable profiles' : 'Scrollable cards'}
+  >
+    <slot />
+  </div>
+  <div class="controls" hidden>
+    <button class="ms-button-secondary" type="button" aria-label="Previous slide">←</button>
+    <div class="dots"></div>
+    <button class="ms-button-secondary" type="button" aria-label="Next slide">→</button>
+  </div>
+</massic-collection-track>
+
+<script>
+  class CollectionTrack extends HTMLElement {
+    private cleanup?: () => void;
+    connectedCallback() {
+      const track = this.querySelector<HTMLElement>('.ms-scroll');
+      const controls = this.querySelector<HTMLElement>('.controls');
+      const dots = this.querySelector<HTMLElement>('.dots');
+      if (!track || !controls || !dots || !('ResizeObserver' in window)) return;
+      const [prev, next] = controls.querySelectorAll<HTMLButtonElement>('button.ms-button-secondary');
+      const setCurrent = (current: number) => {
+        Array.from(dots.children).forEach((dot, index) => dot.setAttribute('aria-current', String(current === index)));
+      };
+      const positions = (count: number, go: (index: number) => void) => {
+        dots.replaceChildren(
+          ...Array.from({ length: count }, (_, index) => {
+            const dot = document.createElement('button');
+            dot.type = 'button';
+            dot.setAttribute('aria-label', `Show position ${index + 1}`);
+            dot.onclick = () => go(index);
+            return dot;
+          })
+        );
+      };
+      // Team sliders wrap and show a complete group. Native scrolling remains the no-script fallback.
+      if (track.classList.contains('team')) {
+        const slides = Array.from(track.children);
+        if (slides.length < 2) return;
+        let selected = 0;
+        const show = (index: number) => {
+          selected = (index + slides.length) % slides.length;
+          track.replaceChildren(...slides.slice(selected), ...slides.slice(0, selected));
+          setCurrent(selected);
+        };
+        positions(slides.length, show);
+        prev.onclick = () => show(selected - 1);
+        next.onclick = () => show(selected + 1);
+        track.setAttribute('aria-live', 'polite');
+        track.classList.add('enhanced');
+        track.removeAttribute('tabindex');
+        controls.hidden = false;
+        setCurrent(selected);
+        return;
+      }
+      let stops: number[] = [];
+      let current = 0;
+      const sync = () => {
+        current = stops.reduce(
+          (best, stop, index) =>
+            Math.abs(stop - track.scrollLeft) < Math.abs(stops[best] - track.scrollLeft) ? index : best,
+          0
+        );
+        prev.disabled = current === 0;
+        next.disabled = current === stops.length - 1;
+        setCurrent(current);
+      };
+      const measure = () => {
+        const end = track.scrollWidth - track.clientWidth;
+        controls.hidden = end <= 1;
+        track.tabIndex = controls.hidden ? -1 : 0;
+        const rtl = getComputedStyle(track).direction === 'rtl';
+        const bounds = track.getBoundingClientRect();
+        const offsets = Array.from(track.children, (child) => {
+          const rect = child.getBoundingClientRect();
+          return track.scrollLeft + (rtl ? rect.right - bounds.right : rect.left - bounds.left);
+        });
+        stops = [...offsets.filter((offset) => Math.abs(offset) < end - 1), rtl ? -end : end];
+        if (stops.length !== dots.childElementCount) {
+          positions(stops.length, (index) => track.scrollTo({ left: stops[index] }));
+        }
+        sync();
+      };
+      prev.onclick = () => track.scrollTo({ left: stops[current - 1] });
+      next.onclick = () => track.scrollTo({ left: stops[current + 1] });
+      const observer = new ResizeObserver(measure);
+      observer.observe(track);
+      track.addEventListener('scroll', sync);
+      this.cleanup = () => {
+        observer.disconnect();
+        track.removeEventListener('scroll', sync);
+      };
+    }
+    disconnectedCallback() {
+      this.cleanup?.();
+    }
+  }
+  if (!customElements.get('massic-collection-track')) customElements.define('massic-collection-track', CollectionTrack);
+</script>
+<style>
+  @layer components {
+    .ms-scroll {
+      min-width: 0;
+      padding-block: var(--_ms-actions-space);
+    }
+    .team {
+      grid-auto-columns: 100%;
+    }
+    .team.enhanced {
+      grid-auto-columns: minmax(0, 1fr);
+    }
+    .team.enhanced > :global(:nth-child(n + 4)) {
+      display: none;
+    }
+    @container (width < 48rem) {
+      .team.enhanced > :global(:nth-child(3)) {
+        display: none;
+      }
+    }
+    @container (width < 24rem) {
+      .team.enhanced > :global(:nth-child(2)) {
+        display: none;
+      }
+    }
+    @container (min-width: 24rem) {
+      .team {
+        grid-auto-columns: calc((100% - var(--_ms-card-gap)) / 2);
+      }
+    }
+    @container (min-width: 48rem) {
+      .team {
+        grid-auto-columns: calc((100% - 2 * var(--_ms-card-gap)) / 3);
+      }
+    }
+    .controls:not([hidden]),
+    .dots {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .controls {
+      gap: var(--_ms-actions-space);
+    }
+    .dots :global(button) {
+      border: 0;
+      padding: var(--_ms-heading-gap);
+      background: transparent;
+      color: var(--_ms-text-muted);
+      cursor: pointer;
+    }
+    .dots :global(button)::before {
+      content: '';
+      display: block;
+      width: var(--_ms-actions-space);
+      aspect-ratio: 1;
+      border: var(--_ms-border-width) solid currentColor;
+      border-radius: 50%;
+    }
+    .dots :global(button[aria-current='true'])::before {
+      background: var(--_ms-text);
+    }
+  }
+</style>

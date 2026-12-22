@@ -1,0 +1,144 @@
+---
+import { records, text, type Data, type SectionProps } from '../types.ts';
+import { hasCopy } from './Engage.ts';
+import Copy from './Copy.astro';
+import Widget from './Widget.astro';
+import Inline from '../primitives/Inline.astro';
+type Props = Pick<SectionProps, 'headingLevel' | 'headingId' | 'options'> & {
+  fields: Data;
+  indicator: 'numbers' | 'tabs' | 'bar' | 'survey';
+};
+const { fields, headingLevel, headingId, indicator, options } = Astro.props;
+const steps = records(fields.steps).filter(hasCopy);
+---
+
+<ms-engage-steps class:list={['ms-stack eg-empty', indicator]}>
+  {
+    steps.length > 1 &&
+      (indicator === 'bar' ? (
+        <progress hidden aria-label="Form progress" value="1" max={steps.length} />
+      ) : (
+        <div class="indicators" hidden role="group" aria-label="Form steps">
+          {steps.map((step, i) => (
+            <button
+              type="button"
+              class="ms-chip"
+              aria-label={`Step ${i + 1}${text(step.heading) ? `: ${text(step.heading)}` : ''}`}
+              aria-current={i === 0 ? 'step' : undefined}
+            >
+              {indicator === 'tabs' && text(step.heading) ? (
+                <Inline value={step.heading} links={false} />
+              ) : (
+                indicator === 'numbers' && i + 1
+              )}
+            </button>
+          ))}
+        </div>
+      ))
+  }
+  {
+    steps.length > 0 && (
+      <div class="ms-stack" aria-live="polite">
+        {steps.map((step, i) => (
+          <div class:list={['step', indicator === 'survey' && 'eg-center']}>
+            <Copy fields={step} headingLevel={i === 0 ? headingLevel : 2} headingId={i === 0 ? headingId : undefined} />
+          </div>
+        ))}
+      </div>
+    )
+  }
+  <Widget value={fields.form_ref} {fields} {options} />
+  {
+    steps.length > 1 && (
+      <div class="moves eg-wrap eg-between" hidden>
+        <button type="button" class="ms-button-secondary" disabled>
+          Back
+        </button>
+        <button type="button" class="ms-button">
+          Next
+        </button>
+      </div>
+    )
+  }
+</ms-engage-steps>
+<script>
+  if (!customElements.get('ms-engage-steps'))
+    customElements.define(
+      'ms-engage-steps',
+      class extends HTMLElement {
+        connectedCallback() {
+          const indicators = this.querySelector<HTMLElement>('.indicators,progress');
+          const moves = this.querySelector<HTMLElement>('.moves');
+          const steps = this.querySelectorAll<HTMLElement>('.step');
+          if (!indicators || !moves || steps.length < 2) return;
+          const [back, next] = moves.querySelectorAll('button');
+          const buttons = indicators.querySelectorAll('button');
+          let index = 0;
+          function select(i: number) {
+            index = i;
+            steps.forEach((step, n) => (step.hidden = i !== n));
+            buttons.forEach((button, n) =>
+              i === n ? button.setAttribute('aria-current', 'step') : button.removeAttribute('aria-current')
+            );
+            if (indicators instanceof HTMLProgressElement) indicators.value = i + 1;
+            if (i === 0 && document.activeElement === back) next.focus();
+            if (i === steps.length - 1 && document.activeElement === next) back.focus();
+            back.disabled = i === 0;
+            next.disabled = i === steps.length - 1;
+          }
+          buttons.forEach((button, i) => (button.onclick = () => select(i)));
+          back.onclick = () => select(index - 1);
+          next.onclick = () => select(index + 1);
+          select(0);
+          indicators.hidden = moves.hidden = false;
+        }
+      }
+    );
+</script>
+<style>
+  @layer components {
+    progress {
+      width: 100%;
+      height: var(--_ms-actions-space);
+      accent-color: var(--_ms-action);
+    }
+    .indicators {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: var(--_ms-actions-space);
+    }
+    .indicators .ms-chip[aria-current='step'] {
+      background: var(--_ms-action);
+      color: var(--_ms-action-text);
+    }
+    .tabs .indicators {
+      background: var(--_ms-dark);
+      padding: var(--_ms-gap);
+      border-radius: var(--_ms-radius);
+    }
+    .tabs .indicators button {
+      color: var(--_ms-overlay-text);
+    }
+    .tabs .indicators button[aria-current='step'] {
+      color: var(--_ms-dark);
+      background: var(--_ms-overlay-text);
+    }
+    .numbers .indicators {
+      justify-content: space-between;
+    }
+    .numbers .indicators button,
+    .survey .indicators button {
+      border-radius: 50%;
+      aspect-ratio: 1;
+      padding: var(--_ms-heading-gap);
+    }
+    .survey .indicators button {
+      background: var(--_ms-border);
+    }
+    .survey .indicators button[aria-current='step'] {
+      background: var(--_ms-action);
+    }
+  }
+</style>

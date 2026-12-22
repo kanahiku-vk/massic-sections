@@ -183,6 +183,45 @@ export default defineMassicConfig({
 Sections start-align at the site's content edge unless an editor, `aligns` or `align` says otherwise. Match what
 the site's own pages do: most left-align everything and center only a closing call to action.
 
+### Site-owned widgets and public maps
+
+Add optional resolvers to `render` in `src/massic.config.ts`:
+
+```ts
+render: {
+  widgetResolvers: {
+    booking_tool: () => ({ label: 'Book an appointment', href: 'https://booking.example.com/visit' }),
+    service_area_map: () => ({ label: 'View coverage', href: '/service-area/' }),
+    location_map: () => {
+      const key = env.PUBLIC_GOOGLE_MAPS_EMBED_KEY;
+      return key ? { googleMapsEmbedKey: key } : undefined;
+    },
+  },
+  embedProviders: {
+    'booking.example.com': (url) =>
+      url.href === 'https://booking.example.com/visit' ? 'https://booking.example.com/embed/visit' : undefined,
+  },
+},
+```
+
+For v3 forms (`contact_form`, `quote_form`, `booking_form`, `newsletter_form`, `event_registration_form`),
+booking and coverage, a resolver receives the section fields. Return a site-approved link, not HTML or a URL
+copied from content. A matching `embedProviders` entry can also return an HTTPS iframe URL. Validate the exact
+destination and construct the iframe URL on a trusted provider origin. Without a resolved link, forms use the
+integration's `form` component or `formFallback`. Other layouts retain their copy and actions.
+
+For `location_map`, pass `widgets: { [instanceId]: { location_map: { name, address, googlePlaceId } } }` to
+conversion after public approval. Deploy the matching Studio schema before publishing. Only `address` is required.
+Never include private or hidden locations, credentials, or GBP resource IDs. Only supply a verified Google Place ID.
+Astro uses the published `mapLocation` snapshot for directions and the pin, preferring the Place ID over the approved
+address. Generated copy alone cannot enable a pin. A `service_area_map` never uses this adapter.
+
+Directions work without a key. To enable the lazy, space-reserved iframe, restrict the **public** browser key to
+Maps Embed API and the site's HTTP referrers. Allow `https://www.google.com` in CSP `frame-src` and keep the
+iframe's `strict-origin-when-cross-origin` referrer policy for key checks. The key is visible in the iframe URL.
+If consent is required, return `undefined` until consent is established; on static pages without a consent gate,
+leave embedding off. Lazy loading is not consent. No client geocoding or Massic request is needed.
+
 ## Theming
 
 Sections read `--ms-*` tokens. The `astrowind` preset maps them from the template's `--aw-*` tokens and uses the

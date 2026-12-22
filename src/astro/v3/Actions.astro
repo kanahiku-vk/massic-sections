@@ -1,0 +1,13 @@
+---
+import { records, type Data, type RenderOptions } from '../types.ts';
+import Actions from '../primitives/Actions.astro';
+
+interface Props {
+  fields: Data;
+  options?: RenderOptions;
+}
+const { fields, options } = Astro.props;
+const links = records(fields.cta_refs);
+---
+
+<Actions links={links.length ? links : [fields.cta_ref]} {options} />

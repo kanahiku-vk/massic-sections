@@ -1,0 +1,138 @@
+---
+import { records, text, inlineText, type Data, type RenderOptions } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Actions from './Actions.astro';
+import Icon from './Icon.astro';
+import { values, display } from './Evidence.ts';
+interface Props {
+  fields: Data;
+  options?: RenderOptions;
+  pricing?: boolean;
+}
+const { fields, options, pricing } = Astro.props;
+const columns = records(pricing ? fields.plans : fields.columns);
+const groups = (pricing ? records(fields.groups) : [fields])
+  .map((group) => ({
+    title: pricing ? text(group.title) : '',
+    rows: records(group.rows)
+      .map((row) => ({ label: text(row.label), cells: values(row.values).map(display) }))
+      .filter((row) => row.label || row.cells.some(Boolean)),
+  }))
+  .filter((group) => group.title || group.rows.length);
+const width = groups.reduce(
+  (max, group) => group.rows.reduce((n, row) => Math.max(n, row.cells.length), max),
+  columns.length
+);
+const label = inlineText(text(fields.heading)) || (pricing ? 'Plan comparison' : 'Comparison');
+function mark(value: string) {
+  const v = value.toLowerCase();
+  if (['yes', 'true', '✓', '✔'].includes(v)) return 'Yes';
+  if (['no', 'false', '✗', '✕', '×'].includes(v)) return 'No';
+}
+---
+
+{
+  (groups.length > 0 ||
+    columns.some((c) => text(c.name) || text(c.description) || display(c.price) || text(c.price_note))) && (
+    <div class="ms-table-scroll" tabindex="0" role="region" aria-label={label}>
+      <table class="ms-table" aria-label={label}>
+        {columns.length > 0 && (
+          <thead>
+            <tr>
+              <td />
+              {Array.from({ length: width }, (_, i) => {
+                const item = columns[i] ?? {};
+                return (
+                  <th scope="col">
+                    <div class="ms-stack">
+                      <Icon value={item.icon} />
+                      {text(item.name) && (
+                        <span class="ms-item-title">
+                          <Inline value={item.name} />
+                        </span>
+                      )}
+                      {text(item.description) && (
+                        <p class="ms-muted">
+                          <Inline value={item.description} />
+                        </p>
+                      )}
+                      {display(item.price) && (
+                        <span class="ms-stat">
+                          <Inline value={display(item.price)} />
+                        </span>
+                      )}
+                      {text(item.price_note) && (
+                        <span class="ms-muted ms-small">
+                          <Inline value={item.price_note} />
+                        </span>
+                      )}
+                      {pricing && <Actions fields={item} {options} />}
+                    </div>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+        )}
+        {groups.map((group) => (
+          <tbody>
+            {group.title && (
+              <tr>
+                <th scope="rowgroup" colspan={width + 1}>
+                  <Inline value={group.title} />
+                </th>
+              </tr>
+            )}
+            {group.rows.map((row) => (
+              <tr>
+                <th scope="row">
+                  <Inline value={row.label} />
+                </th>
+                {Array.from({ length: width }, (_, i) => {
+                  const value = row.cells[i] ?? '';
+                  const symbol = mark(value);
+                  return (
+                    <td>
+                      {symbol ? (
+                        <span role="img" aria-label={symbol}>
+                          {symbol === 'Yes' ? '✓' : '×'}
+                        </span>
+                      ) : (
+                        <Inline {value} />
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </table>
+    </div>
+  )
+}
+<style>
+  @layer components {
+    .ms-table-scroll {
+      min-width: 0;
+    }
+    .ms-table :is(th, td) {
+      min-width: 8em;
+      overflow-wrap: anywhere;
+    }
+    .ms-table th[scope='col'] {
+      min-width: 11em;
+      font-weight: inherit;
+      vertical-align: bottom;
+    }
+    .ms-table th[scope='rowgroup'] {
+      background: var(--_ms-subtle);
+    }
+    .ms-table :is(th, td):not(:first-child) {
+      text-align: center;
+    }
+    .ms-stack {
+      justify-items: center;
+    }
+  }
+</style>

@@ -1,0 +1,147 @@
+---
+import { object, records, text, type SectionProps } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Media from '../primitives/Media.astro';
+import Copy from './Copy.astro';
+import Icon from './Icon.astro';
+import EditorialFrame from './EditorialFrame.astro';
+import { editorialMedia } from './Editorial.ts';
+type Props = SectionProps & { id: string };
+const { id, section, options, headingLevel, headingId } = Astro.props;
+const fields = object(section.fields);
+const modes = {
+  'bento.features': 'features',
+  'bento.features_card_grid_4_small_1_large': 'single',
+  'bento.media': 'media',
+  'bento.features_dark_large_image_4_image_tiles': 'dark',
+} as const;
+const mode = modes[id as keyof typeof modes];
+const dark = mode === 'dark';
+const single = mode === 'single';
+const media = mode === 'media' || dark;
+const items = records(fields.items)
+  .map((item) => ({
+    title: text(item.title),
+    description: text(item.description),
+    icon: media && text(item.icon),
+    image: media && editorialMedia(item.image_ref, options),
+    emphasis: item.emphasis === true,
+    kind: item.kind,
+  }))
+  .filter((item) => item.title || item.description || item.image || item.icon);
+const featured = items.findIndex((item) => item.emphasis);
+const lead = items.findIndex((item) => item.image && item.kind !== 'text');
+const last = items.length - 1;
+function isLarge(index: number) {
+  if (dark) return index === lead;
+  if (media) return !!items[index].image && items[index].kind !== 'text';
+  if (single) return index === (featured < 0 ? last : featured);
+  return featured < 0 ? index === 0 || (items.length > 4 && index === last) : items[index].emphasis;
+}
+const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
+---
+
+<EditorialFrame {dark}>
+  <div class:list={['ed-empty', single && 'ed-center']}><Copy {fields} {headingId} {headingLevel} /></div>
+  {
+    items.length > 0 && (
+      <div class:list={['tiles', mode]}>
+        {items.map((item, index) => (
+          <article
+            class:list={[
+              { large: isLarge(index) },
+              mode === 'media' && 'ed-inverse',
+              dark && 'ed-surface',
+              media && 'ed-photo',
+            ]}
+          >
+            {item.image && <Media {...item.image} priority={headingLevel === 1 && index === lead} />}
+            {(item.title || item.description || item.icon) && (
+              <div class="ms-stack">
+                {item.icon && <Icon value={item.icon} />}
+                {item.title && (
+                  <Heading class="ms-item-title">
+                    <Inline value={item.title} />
+                  </Heading>
+                )}
+                {item.description && (
+                  <p>
+                    <Inline value={item.description} />
+                  </p>
+                )}
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
+    )
+  }
+</EditorialFrame>
+<style>
+  @layer components {
+    .tiles {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-flow: dense;
+      gap: var(--_ms-gap);
+    }
+    article {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      border-radius: var(--_ms-radius);
+      overflow: hidden;
+    }
+    article .ms-stack {
+      gap: var(--_ms-heading-gap);
+      padding: min(var(--_ms-card-padding), 6cqi);
+    }
+    article p {
+      max-width: var(--_ms-measure);
+    }
+    :is(.features, .single) article {
+      border: var(--_ms-border-width) solid var(--_ms-border);
+    }
+    :is(.features, .single) .large {
+      justify-content: end;
+      background: var(--_ms-subtle);
+    }
+    .large .ms-item-title {
+      font-size: var(--_ms-h3);
+    }
+    .tiles article :global(img.ms-media) {
+      border-radius: 0;
+      flex: 1 0 auto;
+      max-height: none;
+    }
+    .dark .large :global(img.ms-media) {
+      aspect-ratio: var(--_ms-portrait-ratio);
+    }
+    @container (min-width:36rem) {
+      .tiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .large {
+        grid-column: span 2;
+      }
+    }
+    @container (min-width:56rem) {
+      .tiles {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .tiles:not(.media) .large {
+        grid-row: span 2;
+      }
+      .single .large:not(:only-child) {
+        grid-column: 3 / span 2;
+        grid-row: 1 / span 2;
+      }
+      :is(.features, .single) .large .ms-stack {
+        padding: var(--_ms-section-gap);
+      }
+    }
+    article:only-child {
+      grid-column: 1/-1;
+    }
+  }
+</style>

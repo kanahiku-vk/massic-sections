@@ -1,0 +1,26 @@
+---
+import { text, type Data } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+interface Props {
+  item: Data;
+  heading: 'h2' | 'h3';
+  label?: boolean;
+}
+const { item, heading: Heading, label } = Astro.props;
+const title = text(label ? item.label : item.title);
+---
+
+{
+  title && (
+    <Heading class="ms-item-title">
+      <Inline value={title} />
+    </Heading>
+  )
+}
+{
+  text(item.description) && (
+    <p class="ms-muted">
+      <Inline value={item.description} />
+    </p>
+  )
+}

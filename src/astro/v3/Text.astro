@@ -1,0 +1,228 @@
+---
+import { object, records, richHeadingKey, safeHref, text, type SectionProps } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Link from '../primitives/Link.astro';
+import Media from '../primitives/Media.astro';
+import RichText from '../primitives/RichText.astro';
+import Actions from './Actions.astro';
+import Copy from './Copy.astro';
+import Icon from './Icon.astro';
+import EditorialFrame from './EditorialFrame.astro';
+import { editorialBody, editorialMedia } from './Editorial.ts';
+type Props = SectionProps & { id: string };
+const { id, section, headingIds, headingLevel, headingId, options } = Astro.props;
+const fields = object(section.fields);
+const modes = {
+  'text.article_sidebar': 'contents',
+  'text.content_article_newsletter_sidebar_right': 'newsletter',
+  'text.content_contributors_sidebar_left_article': 'authors',
+  'text.editorial_wide': 'wide',
+  'text.highlight': 'highlight',
+  'text.rich': 'rich',
+  'text.two_column': 'columns',
+  'text.features_split_heading_2_subheadings': 'split',
+} as const;
+const mode = modes[id as keyof typeof modes];
+const right = mode === 'newsletter';
+const authors = records(fields.authors)
+  .map((author) => ({
+    name: text(author.name),
+    role: text(author.role),
+    photo: editorialMedia(author.image_ref, options),
+  }))
+  .filter((author) => author.name || author.role || author.photo);
+const newsletter = text(fields.newsletter_text);
+const body = editorialBody(fields.body, 'body');
+const resolveHeading = (field: string) => (key: unknown) => headingIds?.get(richHeadingKey(section._key, field, key));
+const contents =
+  mode === 'contents'
+    ? body.flatMap((block, index) => {
+        const label = records(block.children)
+          .map((span) => (typeof span.text === 'string' ? span.text : ''))
+          .join('')
+          .trim();
+        if (!label || !['h2', 'h3'].includes(text(block.style))) return [];
+        const anchor =
+          block.style === 'h2'
+            ? (resolveHeading('body')(block._key) ?? `ms-${encodeURIComponent(section._key)}-topic-${index}`)
+            : undefined;
+        return [{ key: block._key, label, anchor }];
+      })
+    : [];
+const anchors = new Map(contents.filter((item) => item.anchor).map((item) => [item.key, item.anchor]));
+const columns = records(fields.items).filter(
+  (item) =>
+    text(item.heading) ||
+    text(item.icon) ||
+    text(item.body) ||
+    records(item.body).length ||
+    records(item.cta_refs).length
+);
+const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
+---
+
+<EditorialFrame>
+  {
+    mode === 'highlight' ? (
+      <figure class="ms-stack ed-center ed-empty">
+        <Copy {fields} {headingLevel} {headingId} />
+        {text(fields.text) && (
+          <blockquote class="ms-subtitle">
+            <Inline value={fields.text} />
+          </blockquote>
+        )}
+        {text(fields.attribution) && (
+          <figcaption class="ms-muted">
+            <Inline value={fields.attribution} />
+          </figcaption>
+        )}
+      </figure>
+    ) : mode === 'rich' ? (
+      <article class="ms-stack ms-panel measure ed-empty">
+        <Copy fields={{ heading: fields.heading }} {headingLevel} {headingId} />
+        <RichText value={body} headingId={resolveHeading('body')} />
+      </article>
+    ) : mode === 'wide' ? (
+      <div class="ed-pair wide ed-empty">
+        <div class="ms-stack ed-empty">
+          <Copy {fields} {headingId} {headingLevel} />
+          <RichText value={editorialBody(fields.body_left, 'body_left')} headingId={resolveHeading('body_left')} />
+        </div>
+        <div class="ms-stack ed-empty">
+          <RichText value={editorialBody(fields.body_right, 'body_right')} headingId={resolveHeading('body_right')} />
+          {safeHref(object(fields.link_ref).href) && <Link value={fields.link_ref} label="Read more" {options} />}
+        </div>
+      </div>
+    ) : mode === 'columns' || mode === 'split' ? (
+      <div class:list={['ed-empty', mode === 'split' ? 'ed-pair' : 'ms-stack ms-panel']}>
+        <Copy {fields} {headingId} {headingLevel} />
+        {columns.length > 0 && (
+          <div class={mode === 'split' ? 'ms-stack ms-panel' : 'ed-pair'}>
+            {columns.map((item, index) => (
+              <div class="ms-stack ed-empty">
+                <Icon value={item.icon} />
+                {text(item.heading) && (
+                  <Heading class="ms-item-title">
+                    <Inline value={item.heading} />
+                  </Heading>
+                )}
+                <RichText value={editorialBody(item.body, `item-${index}`)} />
+                <Actions fields={item} {options} />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    ) : (
+      <div class="article ed-empty">
+        {(contents.length > 0 || newsletter || authors.length > 0) && (
+          <aside class:list={['ms-stack ms-panel', { right }]}>
+            {contents.length > 0 && (
+              <div class="ms-stack">
+                <p class="label">Table of contents</p>
+                <ol class="ms-stack ms-small ms-muted">
+                  {contents.map((item) => (
+                    <li>
+                      {item.anchor ? (
+                        <a class="ms-link" href={`#${item.anchor}`}>
+                          {item.label}
+                        </a>
+                      ) : (
+                        item.label
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+            {authors.length > 0 && (
+              <div class="ms-stack">
+                <p class="label">Contributors</p>
+                {authors.map((author) => (
+                  <div class="author ms-small ed-avatar">
+                    {author.photo && <Media {...author.photo} />}
+                    {(author.name || author.role) && (
+                      <div>
+                        <Inline value={author.name} />
+                        {author.role && (
+                          <p class="ms-muted">
+                            <Inline value={author.role} />
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            {newsletter && (
+              <div class="ms-note ms-small">
+                <Inline value={newsletter} />
+              </div>
+            )}
+          </aside>
+        )}
+        {body.length > 0 && (
+          <article>
+            <RichText value={body} headingId={(key) => anchors.get(key) ?? resolveHeading('body')(key)} />
+          </article>
+        )}
+      </div>
+    )
+  }
+</EditorialFrame>
+<style>
+  @layer components {
+    .measure {
+      width: min(100%, var(--_ms-measure));
+      margin-inline: auto;
+    }
+    .ed-center figcaption {
+      margin-inline: auto;
+    }
+    .wide:has(> :empty) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .article {
+      display: flex;
+      flex-direction: column;
+      gap: var(--_ms-section-gap);
+    }
+    .article article {
+      min-width: 0;
+      flex: 1;
+    }
+    .right {
+      order: 1;
+    }
+    .right .ms-note {
+      order: -1;
+    }
+    .label {
+      font-weight: var(--_ms-item-title-weight);
+    }
+    ol {
+      padding-inline-start: var(--_ms-heading-gap);
+      border-inline-start: var(--_ms-border-width) solid var(--_ms-border);
+      list-style: none;
+      gap: var(--_ms-actions-space);
+    }
+    .author {
+      display: flex;
+      align-items: center;
+      gap: var(--_ms-heading-gap);
+    }
+    .author :global(.ms-media) {
+      flex-shrink: 0;
+    }
+    @container (min-width:42rem) {
+      .article {
+        flex-direction: row;
+        gap: var(--_ms-compact-space);
+      }
+      aside:not(:only-child) {
+        width: min(33%, var(--_ms-carousel-width));
+      }
+    }
+  }
+</style>

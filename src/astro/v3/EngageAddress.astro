@@ -1,0 +1,81 @@
+---
+import { records, text, type Data, type RenderOptions } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Link from '../primitives/Link.astro';
+import Actions from './Actions.astro';
+import { address } from './Engage.ts';
+interface Props {
+  fields: Data;
+  options?: RenderOptions;
+}
+const { fields, options } = Astro.props;
+const street = address(fields);
+const phone = text(fields.phone);
+const hours = records(fields.hours).filter((row) => text(row.day) || text(row.time));
+---
+
+{
+  (street || phone) && (
+    <address>
+      {street && (
+        <p>
+          <Inline value={street} />
+        </p>
+      )}
+      {phone && <Link value={{ href: `tel:${phone}` }} label={phone} {options} />}
+    </address>
+  )
+}
+{
+  hours.length > 0 && (
+    <table class="ms-small" aria-label="Opening hours">
+      <tbody>
+        {hours.map((row) => (
+          <tr>
+            <th scope="row">
+              <Inline value={row.day} />
+            </th>
+            <td>
+              <Inline value={row.time} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+{
+  text(fields.hours) && (
+    <p class="ms-lines">
+      <Inline value={fields.hours} />
+    </p>
+  )
+}
+<Actions {fields} {options} />
+<style>
+  @layer components {
+    address {
+      font-style: normal;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    tr {
+      border-block: var(--_ms-border-width) solid var(--_ms-border);
+    }
+    th,
+    td {
+      padding-block: var(--_ms-actions-space);
+    }
+    th {
+      text-align: start;
+      font-weight: var(--_ms-item-title-weight);
+    }
+    td {
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+</style>

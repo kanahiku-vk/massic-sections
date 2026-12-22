@@ -1,0 +1,276 @@
+---
+import { object, records, text, type SectionProps } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Link from '../primitives/Link.astro';
+import Media from '../primitives/Media.astro';
+import Frame from './EngageFrame.astro';
+import Body from './EngageBody.astro';
+import Contact from './EngageContact.astro';
+import Steps from './EngageSteps.astro';
+import Copy from './Copy.astro';
+import Actions from './Actions.astro';
+import Icon from './Icon.astro';
+import Widget from './Widget.astro';
+type Props = SectionProps & { id: string };
+const { id, section, options, headingLevel, headingId } = Astro.props;
+const fields = object(section.fields);
+const modes = {
+  'conversion.booking_embed': 'booking',
+  'conversion.contact_options': 'options',
+  'conversion.cta_band': 'band',
+  'conversion.cta_banner_card_contact_details': 'banner',
+  'conversion.cta_centered_text_and_buttons': 'centered',
+  'conversion.cta_centered_text_on_background_image': 'centerOverlay',
+  'conversion.cta_left_text_on_background_image': 'leftOverlay',
+  'conversion.cta_split_text_on_background_image': 'splitOverlay',
+  'conversion.form_modal': 'modal',
+  'conversion.contact_modal_centered_modal_full_form': 'fullModal',
+  'conversion.contact_modal_side_panel_full_form': 'fullDrawer',
+  'conversion.contact_modal_side_panel_short_form': 'drawer',
+  'conversion.lead_form': 'lead',
+  'conversion.contact_details_left_full_form_right': 'detailsFull',
+  'conversion.contact_details_left_short_form_right': 'detailsShort',
+  'conversion.contact_full_form_details_column_right': 'fullDetails',
+  'conversion.contact_full_form_single_column': 'single',
+  'conversion.contact_map_left_short_form_right': 'mapLeft',
+  'conversion.multi_step_form': 'numbered',
+  'conversion.multi_form_dark_header_card_tabbed_form': 'tabbed',
+  'conversion.multi_form_form_left_image_right_numbered_steps': 'numberSplit',
+  'conversion.multi_form_form_left_image_right_progress_bar': 'progressSplit',
+  'conversion.multi_form_modal_form_progress_bar': 'progressModal',
+  'conversion.multi_form_modal_survey_steps': 'survey',
+  'conversion.split_cta': 'split',
+  'conversion.cta_image_and_text_card': 'imageCard',
+  'conversion.cta_text_left_full_bleed_image_right': 'bleed',
+} as const;
+const mode = modes[id as keyof typeof modes];
+const items = records(fields.items).filter((item) => text(item.title) || text(item.description) || text(item.label));
+const overlay = ['centerOverlay', 'leftOverlay', 'splitOverlay'].includes(mode);
+const backdrop = ['modal', 'fullModal', 'drawer', 'fullDrawer', 'progressModal', 'survey'].includes(mode);
+const drawer = mode === 'drawer' || mode === 'fullDrawer';
+const steps = ['numbered', 'tabbed', 'numberSplit', 'progressSplit', 'progressModal', 'survey'].includes(mode);
+const splitSteps = mode === 'numberSplit' || mode === 'progressSplit';
+const stepsImageFirst = !splitSteps && mode !== 'tabbed';
+const contacts = ['lead', 'mapLeft', 'detailsFull', 'detailsShort', 'fullDetails', 'single'].includes(mode);
+const detailsFirst = mode === 'detailsFull' || mode === 'detailsShort';
+const outerHeading = mode === 'fullDetails' || mode === 'single';
+const full = mode === 'detailsFull' || outerHeading || mode === 'fullDrawer' || mode === 'fullModal';
+const imageFirst = mode === 'imageCard' || mode === 'banner';
+const centered = mode === 'centered' || mode === 'centerOverlay';
+---
+
+<Frame>
+  <div class:list={[mode, { backdrop, drawer }, 'eg-empty']}>
+    {
+      mode === 'options' ? (
+        <div class="ms-stack ms-panel">
+          <Copy {fields} {headingId} {headingLevel} />
+          {items.length > 0 && (
+            <div class:list={['eg-grid', items.length === 3 ? 'eg-three' : items.length >= 4 && 'eg-four']}>
+              {items.map((item) => (
+                <article class="ms-stack">
+                  <Icon value={item.icon} />
+                  {text(item.title) && (
+                    <h3 class="ms-item-title">
+                      <Inline value={item.title} />
+                    </h3>
+                  )}
+                  {text(item.description) && (
+                    <p class="ms-muted">
+                      <Inline value={item.description} />
+                    </p>
+                  )}
+                  {text(item.label) && <Link value={item.link_ref} label={text(item.label)} {options} />}
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : steps ? (
+        <div
+          class:list={[
+            splitSteps ? 'eg-split' : 'ms-stack ms-panel eg-reading',
+            (backdrop || mode === 'tabbed') && 'ms-card',
+          ]}
+        >
+          {stepsImageFirst && <Media value={fields.image_ref} resolveAsset={options?.resolveAsset} framed />}
+          <Steps
+            {fields}
+            {headingId}
+            {headingLevel}
+            {options}
+            indicator={
+              mode === 'survey'
+                ? 'survey'
+                : mode === 'tabbed'
+                  ? 'tabs'
+                  : mode === 'progressSplit' || mode === 'progressModal'
+                    ? 'bar'
+                    : 'numbers'
+            }
+          />
+          {!stepsImageFirst && <Media value={fields.image_ref} resolveAsset={options?.resolveAsset} framed />}
+        </div>
+      ) : backdrop ? (
+        <div class:list={['ms-card panel', { full }]}>
+          <div class:list={['eg-empty', !drawer && 'eg-center']}>
+            <Copy {fields} {headingId} {headingLevel} />
+          </div>
+          <div class:list={['eg-empty', full && 'form']}>
+            <Widget value={fields.form_ref} {fields} {options} />
+          </div>
+        </div>
+      ) : contacts ? (
+        <div class:list={['ms-stack ms-panel', mode === 'single' && 'eg-reading']}>
+          {outerHeading && (
+            <div class:list={[mode === 'single' && 'eg-center']}>
+              <Copy {fields} {headingId} {headingLevel} />
+            </div>
+          )}
+          <div class:list={[mode === 'single' ? 'ms-stack ms-panel' : 'eg-split', mode !== 'detailsShort' && 'start']}>
+            {mode === 'mapLeft' && (
+              <div class="ms-stack eg-empty">
+                <Contact {fields} {options} />
+              </div>
+            )}
+            {!outerHeading && (
+              <div class="ms-stack eg-empty">
+                <Copy {fields} {headingId} {headingLevel} />
+                {detailsFirst ? (
+                  <Contact {fields} {options} detailsFirst />
+                ) : (
+                  <Widget value={fields.form_ref} {fields} {options} />
+                )}
+              </div>
+            )}
+            {(detailsFirst || outerHeading) && (
+              <div class:list={['eg-empty', full && 'form']}>
+                <Widget value={fields.form_ref} {fields} {options} />
+              </div>
+            )}
+            {!detailsFirst && mode !== 'mapLeft' && (
+              <div class="ms-stack eg-empty">
+                <Contact {fields} {options} />
+              </div>
+            )}
+          </div>
+        </div>
+      ) : mode === 'booking' || mode === 'splitOverlay' ? (
+        <div class:list={[overlay ? 'eg-overlay' : 'ms-stack ms-panel']}>
+          {overlay && <Media value={fields.image_ref} resolveAsset={options?.resolveAsset} />}
+          <div class="eg-split">
+            <Copy fields={{ heading: fields.heading, eyebrow: fields.eyebrow }} {headingLevel} {headingId} />
+            <div class="ms-stack eg-empty">
+              <Body value={fields.body} />
+              {overlay && <Actions {fields} {options} />}
+            </div>
+          </div>
+          {!overlay && <Widget value={fields.embed_ref} {fields} {options} />}
+        </div>
+      ) : (
+        <div
+          class:list={[
+            'cta',
+            overlay ? 'eg-overlay' : mode === 'split' || mode === 'bleed' ? 'eg-split' : 'ms-stack ms-panel',
+            imageFirst && 'ms-card',
+            (mode === 'centered' || mode === 'imageCard') && 'eg-reading',
+            mode === 'band' && 'ms-band',
+          ]}
+        >
+          {(imageFirst || overlay) && (
+            <Media value={fields.image_ref} resolveAsset={options?.resolveAsset} framed={!overlay} />
+          )}
+          <div
+            class:list={[
+              'copy eg-empty',
+              centered && 'eg-center',
+              mode === 'banner' ? 'eg-wrap eg-between' : 'ms-stack',
+            ]}
+          >
+            <Copy {fields} {headingId} {headingLevel} />
+            <Actions {fields} {options} />
+          </div>
+          {!imageFirst && !overlay && <Media value={fields.image_ref} resolveAsset={options?.resolveAsset} framed />}
+        </div>
+      )
+    }
+  </div>
+</Frame>
+<style>
+  @layer components {
+    .backdrop {
+      display: flex;
+      justify-content: center;
+      padding: min(var(--_ms-band-padding), 5cqi);
+      border-radius: var(--_ms-radius);
+      background: color-mix(in srgb, var(--_ms-text) 15%, transparent);
+    }
+    .drawer {
+      justify-content: flex-end;
+      padding: 0;
+      padding-inline-start: var(--_ms-panel-gap);
+    }
+    .drawer .panel {
+      border-radius: 0;
+    }
+    .backdrop > .ms-card {
+      width: 100%;
+      height: auto;
+      max-width: var(--_ms-reading-width);
+    }
+    .backdrop > .panel:not(.full),
+    .survey > .ms-card {
+      max-width: calc(var(--_ms-reading-width) * 0.65);
+    }
+    .form {
+      display: grid;
+      align-content: center;
+      min-height: var(--_ms-embed-height);
+      padding: var(--_ms-card-padding);
+      border: var(--_ms-border-width) solid var(--_ms-border);
+      border-radius: var(--_ms-radius);
+    }
+    .start {
+      align-items: start;
+    }
+    .centered {
+      padding-block: var(--_ms-panel-gap);
+    }
+    .leftOverlay .copy {
+      max-width: var(--_ms-measure);
+    }
+    .imageCard .cta,
+    .bleed .cta {
+      overflow: hidden;
+      padding: 0;
+      gap: 0;
+    }
+    .imageCard .copy,
+    .bleed .copy {
+      padding: var(--_ms-card-padding);
+    }
+    .bleed .cta {
+      background: var(--_ms-cta-surface);
+      color: var(--_ms-cta-text);
+      --_ms-heading: var(--_ms-cta-heading);
+      --_ms-text-muted: var(--_ms-cta-muted);
+    }
+    .bleed .cta > :global(.ms-media-frame) {
+      align-self: stretch;
+    }
+    .bleed .cta > :global(.ms-media-frame img) {
+      height: 100%;
+      object-fit: cover;
+      aspect-ratio: var(--_ms-split-media-ratio);
+    }
+    .imageCard .cta > :global(.ms-media-frame),
+    .bleed .cta > :global(.ms-media-frame) {
+      border-radius: 0;
+    }
+    @container (min-width:40rem) {
+      .fullDetails .eg-split {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      }
+    }
+  }
+</style>

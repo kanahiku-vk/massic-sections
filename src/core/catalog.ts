@@ -1,10 +1,16 @@
-import { object, type Section } from './links.ts';
+import { object, records, safeHref, text, type Data, type Section } from './links.ts';
+import { v3Catalog } from './v3.ts';
+
+export { v3Catalog };
 
 export type Fields = Record<string, Field>;
-export type Field =
-  | { kind: 'string' | 'text' | 'rich' | 'number' | 'boolean' | 'link' | 'image' | 'video'; required?: boolean }
-  | { kind: 'choice'; values: readonly (string | number)[]; required?: boolean }
-  | { kind: 'items'; fields: Fields; required?: boolean };
+export type Field = { required?: boolean; readOnly?: boolean } & (
+  | { kind: 'string' | 'text' | 'rich' | 'number' | 'boolean' | 'link' | 'image' | 'video' | 'button' | 'pageLink' }
+  | { kind: 'choice'; values: readonly (string | number)[] }
+  | { kind: 'group'; fields: Fields }
+  | { kind: 'list'; of: 'string' | 'number' | 'image' | 'button'; min: number; max: number }
+  | { kind: 'items'; fields: Fields; min?: number; max?: number }
+);
 
 const string = { kind: 'string' } as const;
 const prose = { kind: 'text' } as const;
@@ -64,7 +70,7 @@ function section(title: string, render: Render, fields: Fields, config: Fields =
 }
 
 export const registryVersion = '1.0';
-export const catalog = {
+const legacyCatalog = {
   'hero.centered': section('Centered hero', ['hero', 'centered'], {
     ...heroCopy,
     primary_cta: link,
@@ -325,7 +331,40 @@ export const catalog = {
   }),
 } satisfies Record<string, ReturnType<typeof section>>;
 
-export type SectionId = keyof typeof catalog;
+export type SectionId = keyof typeof v3Catalog;
+type Family = SectionId extends `${infer Name}.${string}` ? Name : never;
+
+// Keep the old layout/mode API (including width and alignment overrides). V3 markup dispatches by ID.
+const familyDefaults: Record<Family, Render> = {
+  hero: ['hero', 'centered'],
+  header: ['hero', 'compact'],
+  text: ['prose', 'rich'],
+  split: ['split', 'image'],
+  grid: ['cards', 'grid'],
+  bento: ['cards', 'bento'],
+  list: ['list', 'detail'],
+  people: ['cards', 'grid'],
+  process: ['list', 'number'],
+  data: ['table', 'comparison'],
+  proof: ['metrics', 'result'],
+  testimonial: ['testimonials', 'cards'],
+  media: ['gallery', 'grid'],
+  pricing: ['pricing', 'cards'],
+  interaction: ['disclosure', 'accordion'],
+  navigation: ['cards', 'links'],
+  location: ['contact', 'location'],
+  conversion: ['contact', 'cta'],
+  careers: ['cards', 'rows'],
+  event: ['cards', 'grid'],
+};
+
+export const legacyEntry = (id: SectionId) =>
+  Object.hasOwn(legacyCatalog, id) ? legacyCatalog[id as keyof typeof legacyCatalog] : undefined;
+
+export const catalog = { ...legacyCatalog } as Record<SectionId, ReturnType<typeof section>>;
+for (const id of Object.keys(v3Catalog) as SectionId[]) {
+  catalog[id] ??= { ...v3Catalog[id], render: familyDefaults[id.split('.')[0] as Family] };
+}
 export const sectionIds = Object.keys(catalog) as SectionId[];
 export const isSectionId = (value: string): value is SectionId => Object.hasOwn(catalog, value);
 export const isHeader = (id: SectionId) => id.startsWith('hero.') || id.startsWith('header.');
@@ -342,4 +381,80 @@ export function sectionIdForType(type: unknown) {
 export function isMassicSection(value: unknown): value is Section {
   const { _type, _key } = object(value);
   return Boolean(sectionIdForType(_type) && typeof _key === 'string');
+}
+
+/** A changed object-array schema must not reinterpret existing Sanity items. */
+export function storageName(id: SectionId, name: string) {
+  const old = legacyEntry(id)?.fields[name];
+  const current = v3Catalog[id].fields[name];
+  if (!old || !current) return name;
+  if (old.kind === current.kind && old.kind !== 'items') return name;
+  return `v3_${name}`;
+}
+
+/** Detect unmarked Studio sections by their shape. Revision numbers aren't schema discriminators. */
+export function hasV3Fields(id: SectionId, fields: Record<string, unknown>): boolean {
+  const old = legacyEntry(id);
+  if (!old) return true;
+  return Object.entries(v3Catalog[id].fields).some(([name, field]) => {
+    const value = fields[name];
+    const stored = storageName(id, name);
+    if (stored !== name && fields[stored] != null) return true;
+    if (value == null) return false;
+    const previous = old.fields[name];
+    if (!previous) return true;
+    if (field.kind === 'items' && previous.kind === 'items' && Array.isArray(value)) {
+      return value.some((item) =>
+        Object.keys(object(item)).some(
+          (key) => Object.hasOwn(field.fields, key) && !Object.hasOwn(previous.fields, key)
+        )
+      );
+    }
+    if (field.kind === 'list' && previous.kind === 'items' && Array.isArray(value))
+      return value.some((item) => typeof item === 'string');
+    if (field.kind === 'items' && previous.kind === 'text') return Array.isArray(value);
+    return (
+      field.kind === 'choice' && previous.kind === 'link' && typeof value === 'string' && field.values.includes(value)
+    );
+  });
+}
+
+// Astro's link primitives use href/label. Retain the original fields for consumers that read PageLink or CTA data.
+function renderLink(value: unknown, button: boolean) {
+  const link = object(value);
+  const href = safeHref((button ? link.url : link.final_url) ?? link.href);
+  return { ...link, href, label: text(button ? (link.text ?? link.label) : link.label) };
+}
+
+function normalizeLinks<T extends Data>(data: T, fields: Fields): T {
+  const result: Data = { ...data };
+  for (const [name, field] of Object.entries(fields)) {
+    const value = data[name];
+    if (value == null) continue;
+    if (field.kind === 'items') result[name] = records(value).map((item) => normalizeLinks(item, field.fields));
+    else if (field.kind === 'group') result[name] = normalizeLinks(object(value), field.fields);
+    else if (field.kind === 'list' && field.of === 'button')
+      result[name] = records(value).map((item) => renderLink(item, true));
+    else if (field.kind === 'button' || field.kind === 'pageLink')
+      result[name] = renderLink(value, field.kind === 'button');
+  }
+  return result as T;
+}
+
+export function v3Section(section: Section): Section | undefined {
+  const id = sectionIdForType(section._type);
+  if (!id || (section.massicV3 !== true && !hasV3Fields(id, section))) return;
+  const normalized = { ...section };
+  for (const name of Object.keys(v3Catalog[id].fields)) {
+    const stored = storageName(id, name);
+    if (stored !== name && Object.hasOwn(section, stored)) {
+      normalized[name] = section[stored];
+      delete normalized[stored];
+    }
+  }
+  const location = object(section.mapLocation);
+  if (normalized.map_ref === 'location_map' && typeof location.address === 'string' && location.address.trim()) {
+    normalized.address = location.address;
+  } else delete normalized.mapLocation;
+  return normalizeLinks(normalized, v3Catalog[id].fields);
 }

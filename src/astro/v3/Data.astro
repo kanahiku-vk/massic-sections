@@ -1,0 +1,157 @@
+---
+import { object, records, text, type SectionProps } from '../types.ts';
+import Inline from '../primitives/Inline.astro';
+import Frame from './EvidenceFrame.astro';
+import Chart from './EvidenceChart.astro';
+import Table from './EvidenceTable.astro';
+import { display, lines } from './Evidence.ts';
+import Copy from './Copy.astro';
+import Actions from './Actions.astro';
+import Icon from './Icon.astro';
+type Props = SectionProps & { id: string };
+const { id, section, options, headingId, headingLevel } = Astro.props;
+const fields = object(section.fields);
+const specs = id === 'data.specifications';
+const comparison = id === 'data.comparison_table';
+const sides = ['pros', 'cons']
+  .map((key) => ({ key, title: text(fields[`${key}_heading`]), items: lines(fields[key]) }))
+  .filter((side) => side.title || side.items.length);
+const cards = (specs ? [{ values: fields.items }] : records(fields.items))
+  .map((item) => ({
+    item,
+    rows: records(item.values).filter((row) => text(row.label) || display(row.value)),
+    features: records(item.features).filter((feature) => text(feature.text)),
+  }))
+  .filter(({ item, rows, features }) => text(item.name) || text(item.description) || features.length || rows.length);
+---
+
+<Frame narrow={specs} center={comparison || id === 'data.option_cards'}>
+  <div class="ms-stack ms-panel">
+    {
+      id === 'data.pros_cons' ? (
+        <>
+          {sides.length > 0 && (
+            <div class="ev-grid">
+              {sides.map((side) => {
+                const first = side === sides.find((s) => s.title);
+                return (
+                  <div class="ms-stack">
+                    {side.title && (
+                      <Copy
+                        fields={{ heading: side.title }}
+                        headingLevel={first ? headingLevel : 2}
+                        headingId={first ? headingId : undefined}
+                      />
+                    )}
+                    {side.items.length > 0 && (
+                      <ul class:list={['ms-checklist', side.key === 'cons' && 'ms-checklist-minus']}>
+                        {side.items.map((value) => (
+                          <li>
+                            <Inline {value} />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {text(fields.note) && (
+            <p class="ms-small ms-muted">
+              <Inline value={fields.note} />
+            </p>
+          )}
+        </>
+      ) : (
+        <Copy {fields} {headingLevel} {headingId} />
+      )
+    }
+    {id === 'data.chart' && <Chart {fields} />}
+    {
+      comparison && (
+        <>
+          <>
+            <Table {fields} {options} />
+            <Actions {fields} {options} />
+          </>
+        </>
+      )
+    }
+    {
+      (specs || id === 'data.option_cards') && cards.length > 0 && (
+        <div class:list={['ev-grid', cards.length === 3 && 'ev-3']}>
+          {cards.map(({ item, rows, features }) => (
+            <article class={specs ? 'ms-stack' : 'ms-card'}>
+              <Icon value={item.icon} />
+              {text(item.name) && (
+                <h3 class="ms-item-title">
+                  <Inline value={item.name} />
+                </h3>
+              )}
+              {text(item.description) && (
+                <p class="ms-muted">
+                  <Inline value={item.description} />
+                </p>
+              )}
+              {rows.length > 0 && (
+                <dl>
+                  {rows.map((row) => (
+                    <div>
+                      <dt class="ms-muted">
+                        <Inline value={row.label} />
+                      </dt>
+                      <dd>
+                        <Inline value={display(row.value)} />
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {features.length > 0 && (
+                <ul class="ms-list">
+                  {features.map((feature) => (
+                    <li>
+                      {typeof feature.included === 'boolean' && (
+                        <span role="img" aria-label={feature.included ? 'Included' : 'Not included'}>
+                          {feature.included ? '✓' : '×'}
+                        </span>
+                      )}
+                      <Inline value={feature.text} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </article>
+          ))}
+        </div>
+      )
+    }
+  </div>
+</Frame>
+<style>
+  @layer components {
+    .ms-card {
+      text-align: start;
+    }
+    dl div {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--_ms-gap);
+      padding-block: var(--_ms-heading-gap);
+    }
+    dl div + div {
+      border-top: var(--_ms-border-width) solid var(--_ms-border);
+    }
+    dd {
+      text-align: end;
+      font-weight: var(--_ms-item-title-weight);
+    }
+    .ms-list {
+      gap: var(--_ms-heading-gap);
+    }
+    li span {
+      margin-inline-end: var(--_ms-actions-space);
+    }
+  }
+</style>

@@ -1,0 +1,95 @@
+<div class="collection"><slot /></div>
+
+<style>
+  @layer components {
+    .collection {
+      container-type: inline-size;
+      overflow-wrap: anywhere;
+      min-width: 0;
+    }
+    .collection :global(.mc-grid),
+    .collection :global(.mc-pair) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--_ms-card-gap);
+      min-width: 0;
+    }
+    .collection :global(.mc-pair > :only-child) {
+      grid-column: 1 / -1;
+    }
+    .collection :global(.mc-between) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: var(--_ms-gap);
+    }
+    .collection :global(.mc-center) {
+      text-align: center;
+      justify-items: center;
+    }
+    .collection :global(.mc-center .ms-panel-head) {
+      justify-items: center;
+    }
+    .collection :global(.mc-center .ms-actions) {
+      justify-content: center;
+    }
+    .collection :global(.mc-dark) {
+      --_ms-text: var(--_ms-overlay-text);
+      --_ms-heading: var(--_ms-text);
+      --_ms-text-muted: var(--_ms-text);
+      --_ms-accent: var(--_ms-text);
+      --_ms-link: var(--_ms-text);
+      --_ms-link-hover: var(--_ms-text);
+      --_ms-action-secondary: transparent;
+      --_ms-action-secondary-text: var(--_ms-text);
+      --_ms-action-secondary-text-hover: var(--_ms-text);
+      --_ms-action-secondary-border: var(--_ms-text);
+      --_ms-action-secondary-hover: color-mix(in srgb, var(--_ms-text) 12%, transparent);
+      --_ms-action-secondary-pressed: color-mix(in srgb, var(--_ms-text) 22%, transparent);
+      --_ms-border: color-mix(in srgb, var(--_ms-text) 30%, transparent);
+      --_ms-focus: var(--_ms-text);
+      color: var(--_ms-text);
+      background: var(--_ms-dark);
+      border-radius: var(--_ms-radius);
+      padding: var(--_ms-card-padding);
+    }
+    .collection :global(.mc-media img.ms-media) {
+      aspect-ratio: var(--mc-ratio, var(--_ms-media-ratio));
+      object-fit: cover;
+      max-height: none;
+    }
+    .collection :global(.mc-media img.ms-media[data-ms-media='graphic']) {
+      object-fit: scale-down;
+      background: var(--_ms-media-backdrop);
+    }
+    .collection :global(:is(.ms-stack, .mc-between, .mc-grid, .mc-pair, .mc-media, .mc-center):empty) {
+      display: none;
+    }
+    @container (min-width: 36rem) {
+      .collection :global(.mc-grid:not([data-columns='1'])) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @container (min-width: 42rem) {
+      .collection :global(.mc-pair) {
+        grid-template-columns: var(--mc-columns, repeat(2, minmax(0, 1fr)));
+      }
+    }
+    @container (min-width: 48rem) {
+      .collection :global(.mc-grid:is([data-columns='3'], [data-columns='5'])) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    @container (min-width: 56rem) {
+      .collection :global(.mc-grid[data-columns='4']) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+    @container (min-width: 64rem) {
+      .collection :global(.mc-grid[data-columns='5']) {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+  }
+</style>
