@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/kanahiku-vk/massic-sections/compare/v0.11.0...v0.12.0) (2026-12-24)
+
+
+### Features
+
+* support per-form submission paths ([#53](https://github.com/kanahiku-vk/massic-sections/issues/53)) ([f8f1f74](https://github.com/kanahiku-vk/massic-sections/commit/f8f1f74d7f504acf1b80b6cdf4ecfe812e270454))
+
 ## [0.11.0](https://github.com/kanahiku-vk/massic-sections/compare/v0.10.1...v0.11.0) (2026-12-24)
 
 
