@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/kanahiku-vk/massic-sections/compare/v0.10.1...v0.11.0) (2026-12-24)
+
+
+### Features
+
+* publish managed website forms, maps, and embeds ([#51](https://github.com/kanahiku-vk/massic-sections/issues/51)) ([5bd89b0](https://github.com/kanahiku-vk/massic-sections/commit/5bd89b04153ff07291c3205ee7d6d51d89eb2975))
+
 ## [0.10.1](https://github.com/kanahiku-vk/massic-sections/compare/v0.10.0...v0.10.1) (2026-12-22)
 
 
