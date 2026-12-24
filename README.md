@@ -112,10 +112,11 @@ package and the deployed Studio schema before publishing pages that use these el
 
 - Maps use a saved keyless Google Maps embed URL, or the saved location name and address. They do not use a Massic
   key. The site's existing `location_map` consent resolver still controls whether the iframe loads.
-- Forms use the saved fields and steps in the selected layout and the site's own submission route. Set
-  `render.managedFormAction` in `src/massic.config.ts` to a same-origin path such as `env.MASSIC_FORM_ACTION`.
+- Forms use the saved fields and steps in the selected layout. A form's saved Submission path (such as
+  `/api/leads`) is published with the snapshot and takes precedence over the site default. For forms without
+  a path, set `render.managedFormAction` in `src/massic.config.ts` to a same-origin path such as `env.MASSIC_FORM_ACTION`.
   The site owns validation, spam protection, lead storage and notifications. Keep credentials server-side.
-  The publishing capability advertises managed forms only when the submission path is configured.
+  The publishing capabilities distinguish saved per-form paths from forms that require a site default.
   The renderer posts JSON `{ name, fields }`, where `name` is the saved form name and `fields` is keyed by field ID.
   Single values are strings, a standalone checkbox is a boolean, and checkbox groups are arrays of choice values.
   Unavailable linked fields are omitted. Return a 2xx response only after accepting the lead; a redirect or failure

@@ -17,6 +17,7 @@ type ManagedForm = FormCopy & {
   kind: 'form';
   name: string;
   submit_label: string;
+  submit_path?: string;
   thankYouMessage?: string;
 } & ({ fields: ManagedFormField[]; steps?: never } | { steps: ManagedFormStep[]; fields?: never });
 type ManagedFormStep = FormCopy & { heading: string; fields: ManagedFormField[] };
@@ -62,6 +63,15 @@ export function readManagedForm(value: unknown): ManagedForm | undefined {
     return;
   const submitLabel = text(value.submit_label);
   if (!submitLabel) return;
+  const submitPath = value.submit_path;
+  if (
+    submitPath !== undefined &&
+    (typeof submitPath !== 'string' ||
+      submitPath.length > 255 ||
+      !/^\/api\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\/?$/.test(submitPath) ||
+      submitPath !== submitPath.trim())
+  )
+    return;
   const seen = new Map<string, { kind: FieldKind; answers: string[] }>();
   const readFields = (raw: unknown): ManagedFormField[] | undefined => {
     if (!Array.isArray(raw) || !raw.length) return;
@@ -126,6 +136,7 @@ export function readManagedForm(value: unknown): ManagedForm | undefined {
     kind: 'form' as const,
     name: value.name,
     submit_label: submitLabel,
+    submit_path: submitPath,
     thankYouMessage: text(value.thankYouMessage) || undefined,
     ...copy(value),
   };

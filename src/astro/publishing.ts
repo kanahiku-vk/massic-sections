@@ -199,6 +199,7 @@ async function siteCapability() {
         'managedMapLocation',
         'managedMapLocationV2',
         'managedEmbed',
+        'managedFormSubmitPath',
         ...(isManagedFormAction(config.render.managedFormAction) ? ['managedFormV2'] : []),
       ],
     },

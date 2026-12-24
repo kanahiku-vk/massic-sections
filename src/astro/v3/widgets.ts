@@ -98,7 +98,7 @@ export function resolveWidget(value: unknown, fields: Data, options?: RenderOpti
   const form = formWidgets.find((kind) => kind === value);
   if (form && fields.managedForm != null) {
     const managedForm = readManagedForm(readSnapshot(fields.managedForm));
-    const action = options?.managedFormAction;
+    const action = managedForm?.submit_path ?? options?.managedFormAction;
     return managedForm && isManagedFormAction(action) ? { managedForm, action } : { link: options?.formFallback };
   }
   if (value === 'booking_tool' && fields.managedEmbed != null) return managedEmbed(fields.managedEmbed, options);
