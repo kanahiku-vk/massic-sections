@@ -104,6 +104,25 @@ A published blog post uses the site's own blog sidebar when `src/components/blog
 - For a custom sitemap, include `getMassicPublishedPaths()` and remove `getMassicMovedPaths()`, comparing without a
   trailing slash.
 
+### Website elements
+
+Massic Web V2 saves the reviewed form, map, or embed configuration with the Sanity section. Live pages use that
+snapshot; editing or deleting the Profile element does not change an already published page. Update both the site
+package and the deployed Studio schema before publishing pages that use these elements.
+
+- Maps use a saved keyless Google Maps embed URL, or the saved location name and address. They do not use a Massic
+  key. The site's existing `location_map` consent resolver still controls whether the iframe loads.
+- Forms use the saved fields and steps in the selected layout and the site's own submission route. Set
+  `render.managedFormAction` in `src/massic.config.ts` to a same-origin path such as `env.MASSIC_FORM_ACTION`.
+  The site owns validation, spam protection, lead storage and notifications. Keep credentials server-side.
+  The publishing capability advertises managed forms only when the submission path is configured.
+  The renderer posts JSON `{ name, fields }`, where `name` is the saved form name and `fields` is keyed by field ID.
+  Single values are strings, a standalone checkbox is a boolean, and checkbox groups are arrays of choice values.
+  Unavailable linked fields are omitted. Return a 2xx response only after accepting the lead; a redirect or failure
+  keeps the form open so the visitor can retry.
+- Embeds render inline only when the site approves that hostname with `render.embedProviders`; otherwise the section
+  shows a link to the saved HTTPS destination. The site's CSP still applies.
+
 ### Blog posts
 
 A URL of the form `/blog/<slug>/` publishes a blog post and every other URL publishes a page. Massic proposes
@@ -200,7 +219,7 @@ render: {
 },
 ```
 
-For v3 forms (`contact_form`, `quote_form`, `booking_form`, `newsletter_form`, `event_registration_form`),
+For legacy v3 selectors (`contact_form`, `quote_form`, `booking_form`, `newsletter_form`, `event_registration_form`),
 booking and coverage, a resolver receives the section fields. Return a site-approved link, not HTML or a URL
 copied from content. A matching `embedProviders` entry can also return an HTTPS iframe URL. Validate the exact
 destination and construct the iframe URL on a trusted provider origin. Without a resolved link, forms use the

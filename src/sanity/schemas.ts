@@ -281,6 +281,27 @@ function sectionFields(id: SectionId): FieldDefinition[] {
     });
   }
   const map = current.map_ref;
+  for (const [ref, name, title] of [
+    ['form_ref', 'managedForm', 'Published form configuration'],
+    ['embed_ref', 'managedEmbed', 'Published embed configuration'],
+  ] as const) {
+    if (current[ref]?.kind === 'choice')
+      fields.push(defineField({ name, title, type: 'text', hidden: true, readOnly: true }));
+  }
+  if (map?.kind === 'choice') {
+    fields.push(
+      defineField({
+        name: 'managedMapLocation',
+        title: 'Published map location',
+        type: 'object',
+        readOnly: true,
+        fields: [
+          ...namedFields({ name: { kind: 'string' }, address: { kind: 'text' }, googlePlaceId: { kind: 'string' } }),
+          defineField({ name: 'mapUrl', type: 'url' }),
+        ],
+      })
+    );
+  }
   if (map?.kind === 'choice' && map.values.includes('location_map')) {
     fields.push(
       defineField({

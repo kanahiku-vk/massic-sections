@@ -17,6 +17,11 @@ export type DocumentNames = {
 
 export type EmbedProviders = Readonly<Record<string, (url: URL) => string | undefined>>;
 
+/** Only a same-site endpoint may receive answers from a published form. */
+export function isManagedFormAction(value: unknown): value is string {
+  return typeof value === 'string' && /^\/(?!\/)[A-Za-z0-9_/-]+$/.test(value) && !value.includes('//');
+}
+
 export const formWidgets = [
   'contact_form',
   'quote_form',
@@ -77,6 +82,8 @@ export type MassicConfig = {
     /** Prefer the integration's `form` option: it keeps `.astro` imports out of the CLI's config load. */
     formComponent?: AstroComponentFactory;
     formFallback?: WidgetLink;
+    /** Same-origin POST route owned by the site; never stored in published content. */
+    managedFormAction?: string;
     /** Site-owned v3 destinations. Embeds other than Google Maps also require an approved provider. */
     widgetResolvers?: WidgetResolvers;
     /** Hostname → resolver returning an approved embed URL. Only list providers allowed by the site's CSP. */

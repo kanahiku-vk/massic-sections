@@ -1,0 +1,124 @@
+---
+import { managedFieldInputName, type ManagedFormField } from './managed-form.ts';
+
+type Props = {
+  field: ManagedFormField;
+  choices?: { id: string; label: string }[];
+};
+
+const { field, choices = [] } = Astro.props;
+const name = managedFieldInputName(field.id);
+---
+
+{
+  field.kind === 'radio' || field.kind === 'buttons' || field.kind === 'choices' ? (
+    <fieldset class="group" data-managed-required-choices={(field.kind === 'choices' && field.required) || undefined}>
+      <legend>
+        {field.label}
+        {field.required && <abbr title="Required">*</abbr>}
+      </legend>
+      <div class:list={['choices', field.kind === 'buttons' && 'buttons']}>
+        {choices.map((choice, index) => (
+          <label class="choice">
+            <input
+              type={field.kind === 'choices' ? 'checkbox' : 'radio'}
+              {name}
+              value={choice.id}
+              required={field.kind !== 'choices' && field.required && index === 0}
+            />
+            <span>{choice.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  ) : field.kind === 'checkbox' ? (
+    <label class="choice">
+      <input type="checkbox" {name} value="checked" required={field.required} />
+      <span>
+        {field.label}
+        {field.required && <abbr title="Required">*</abbr>}
+      </span>
+    </label>
+  ) : (
+    <label class="control">
+      <span>
+        {field.label}
+        {field.required && <abbr title="Required">*</abbr>}
+      </span>
+      {field.kind === 'select' ? (
+        <select {name} required={field.required}>
+          <option value="">Select an option</option>
+          {choices.map((choice) => (
+            <option value={choice.id}>{choice.label}</option>
+          ))}
+        </select>
+      ) : field.kind === 'textarea' ? (
+        <textarea {name} required={field.required} />
+      ) : (
+        <input
+          type={field.kind === 'phone' ? 'tel' : field.kind}
+          {name}
+          step={field.kind === 'number' ? 'any' : undefined}
+          required={field.required}
+        />
+      )}
+    </label>
+  )
+}
+
+<style>
+  @layer components {
+    abbr {
+      margin-inline-start: var(--_ms-heading-gap);
+      color: var(--_ms-error);
+      text-decoration: none;
+    }
+    .group {
+      padding: 0;
+      margin: 0;
+      border: 0;
+      min-inline-size: 0;
+    }
+    legend {
+      padding: 0;
+      margin-block-end: var(--_ms-heading-gap);
+    }
+    .control,
+    .choices {
+      display: grid;
+      gap: var(--_ms-heading-gap);
+    }
+    .choices.buttons {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .choice {
+      display: flex;
+      gap: var(--_ms-heading-gap);
+      align-items: baseline;
+    }
+    .buttons .choice {
+      padding: var(--_ms-heading-gap) var(--_ms-gap);
+      border: var(--_ms-border-width) solid var(--_ms-border);
+      border-radius: var(--_ms-radius);
+    }
+    .buttons .choice:has(:checked) {
+      border-color: var(--_ms-action);
+      background: var(--_ms-action-secondary-hover);
+    }
+    .choice input {
+      accent-color: var(--_ms-action);
+    }
+    .control :is(input, select, textarea) {
+      box-sizing: border-box;
+      min-inline-size: 0;
+      inline-size: 100%;
+      padding: var(--_ms-heading-gap) var(--_ms-gap);
+      border: var(--_ms-border-width) solid var(--_ms-border);
+      border-radius: var(--_ms-radius);
+      background: var(--_ms-surface);
+      color: var(--_ms-text);
+      font: inherit;
+    }
+  }
+</style>
