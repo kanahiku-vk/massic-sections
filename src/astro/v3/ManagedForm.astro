@@ -1,0 +1,183 @@
+---
+import type { RenderOptions } from '../types.ts';
+import ManagedFormField from './ManagedFormField.astro';
+import { isManagedFormAction, type readManagedForm } from './managed-form.ts';
+
+type Props = {
+  form: NonNullable<ReturnType<typeof readManagedForm>>;
+  action: string;
+  options?: RenderOptions;
+  indicator?: 'numbers' | 'tabs' | 'bar' | 'survey';
+};
+
+const { form, action, options, indicator = 'numbers' } = Astro.props;
+const steps = form.steps ?? [{ fields: form.fields, heading: undefined, text: undefined }];
+const labels = new Map(steps.flatMap((step) => step.fields.map((field) => [field.id, field.label] as const)));
+const stepped = steps.length > 1;
+const StepHeading = form.heading ? 'h4' : 'h3';
+---
+
+{
+  isManagedFormAction(action) ? (
+    <ms-managed-form
+      data-name={form.name}
+      data-submit-label={form.submit_label}
+      data-thank-you={form.thankYouMessage || 'Thank you! Your response was submitted.'}
+    >
+      <form method="post" {action} hidden aria-label={form.heading || form.name.replaceAll('-', ' ')}>
+        <fieldset class="ms-stack fields" data-managed-controls aria-label="Form fields">
+          {(form.heading || form.text) && (
+            <div class="ms-stack">
+              {form.heading && <h3 class="ms-item-title">{form.heading}</h3>}
+              {form.text && <p>{form.text}</p>}
+            </div>
+          )}
+          {stepped && (
+            <div class="progress" role="group" aria-label="Form progress">
+              <p class="ms-small" data-managed-position>
+                Step 1 of {steps.length}
+              </p>
+              {indicator === 'bar' ? (
+                <progress aria-label="Form progress" max={steps.length} value="1" />
+              ) : (
+                <ol class:list={['indicators', indicator]} role="list">
+                  {steps.map((step, index) => (
+                    <li
+                      data-managed-indicator
+                      aria-current={index === 0 ? 'step' : undefined}
+                      aria-label={indicator === 'survey' ? `Step ${index + 1}` : undefined}
+                    >
+                      {indicator === 'tabs' ? (
+                        step.heading
+                      ) : indicator === 'survey' ? (
+                        <span aria-hidden="true">●</span>
+                      ) : (
+                        index + 1
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          )}
+          {steps.map((step, index) => (
+            <div class="ms-stack" data-managed-step hidden={index > 0}>
+              {step.heading && (
+                <StepHeading class="ms-item-title" tabindex="-1">
+                  {step.heading}
+                </StepHeading>
+              )}
+              {step.text && <p>{step.text}</p>}
+              {step.fields.map((field) => (
+                <div
+                  data-managed-field={field.id}
+                  data-kind={field.kind}
+                  data-parent={('linked' in field && field.linked?.fieldId) || undefined}
+                >
+                  {'linked' in field && field.linked ? (
+                    <>
+                      <p class="ms-small" data-managed-hint>
+                        {field.label}: Choose an answer for {labels.get(field.linked.fieldId)} first.
+                      </p>
+                      <div data-managed-choices />
+                      {Object.entries(field.linked.optionsByAnswer).map(([answer, choices]) => (
+                        <template data-answer={answer}>
+                          <ManagedFormField {field} {choices} />
+                        </template>
+                      ))}
+                    </>
+                  ) : (
+                    <ManagedFormField {field} choices={'options' in field ? field.options : undefined} />
+                  )}
+                </div>
+              ))}
+            </div>
+          ))}
+          <div class="ms-actions">
+            {stepped && (
+              <button
+                type="button"
+                class:list={['ms-action', options?.classes?.buttonSecondary || 'ms-button-secondary']}
+                data-managed-back
+                hidden
+              >
+                Back
+              </button>
+            )}
+            <button type="submit" class:list={['ms-action', options?.classes?.button || 'ms-button']}>
+              {stepped ? 'Next' : form.submit_label}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+      <div class="feedback" role="status" tabindex="-1" data-managed-status />
+      <div class="feedback" role="alert" data-managed-error />
+      <noscript>
+        <p>Enable JavaScript to use this form.</p>
+      </noscript>
+    </ms-managed-form>
+  ) : null
+}
+
+<script>
+  import './managed-form-client.ts';
+</script>
+
+<style>
+  @layer components {
+    ms-managed-form {
+      display: block;
+    }
+    [hidden] {
+      display: none;
+    }
+    .fields {
+      border: 0;
+      margin: 0;
+      min-inline-size: 0;
+      padding: 0;
+    }
+    .progress {
+      display: grid;
+      gap: var(--_ms-heading-gap);
+    }
+    progress {
+      inline-size: 100%;
+      accent-color: var(--_ms-action);
+    }
+    .indicators {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--_ms-heading-gap);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .indicators li {
+      padding: var(--_ms-heading-gap);
+      border: var(--_ms-border-width) solid var(--_ms-border);
+      border-radius: var(--_ms-radius);
+    }
+    .indicators [aria-current='step'] {
+      color: var(--_ms-action-text);
+      background: var(--_ms-action);
+      border-color: var(--_ms-action);
+    }
+    .survey li {
+      padding: 0;
+      border: 0;
+      color: var(--_ms-text);
+    }
+    .survey [aria-current='step'] {
+      color: var(--_ms-action);
+      background: transparent;
+      text-decoration: underline;
+    }
+    form:not([hidden]) ~ .feedback:not(:empty) {
+      margin-block-start: var(--_ms-gap);
+    }
+    [data-managed-error] {
+      color: var(--_ms-error);
+    }
+  }
+</style>

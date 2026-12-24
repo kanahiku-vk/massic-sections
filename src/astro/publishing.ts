@@ -1,4 +1,5 @@
 import { isMassicSection, registryVersion, sectionIds } from '../core/catalog.ts';
+import { isManagedFormAction } from '../core/config.ts';
 import { PublishingEligibility, type PathEligibility, type SiteRoute } from '../core/eligibility.ts';
 import {
   hasPublishingDocumentNames,
@@ -188,8 +189,19 @@ async function siteCapability() {
     dataset,
     rendererVersion,
     registryVersion,
-    // Renderer support only: site resolvers and Studio deployment are independent.
-    catalog: { registryVersion, sectionIds, hash: await catalogFingerprint(), features: ['v3', 'mapLocation'] },
+    catalog: {
+      registryVersion,
+      sectionIds,
+      hash: await catalogFingerprint(),
+      features: [
+        'v3',
+        'mapLocation',
+        'managedMapLocation',
+        'managedMapLocationV2',
+        'managedEmbed',
+        ...(isManagedFormAction(config.render.managedFormAction) ? ['managedFormV2'] : []),
+      ],
+    },
     workspace: publishing.workspace,
     profile: publishing.profile,
     delivery: 'server',

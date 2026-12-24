@@ -7,6 +7,7 @@ import RichText from '../primitives/RichText.astro';
 import Actions from './Actions.astro';
 import Copy from './Copy.astro';
 import Icon from './Icon.astro';
+import Widget from './Widget.astro';
 import EditorialFrame from './EditorialFrame.astro';
 import { editorialBody, editorialMedia } from './Editorial.ts';
 type Props = SectionProps & { id: string };
@@ -115,7 +116,7 @@ const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
       </div>
     ) : (
       <div class="article ed-empty">
-        {(contents.length > 0 || newsletter || authors.length > 0) && (
+        {(contents.length > 0 || newsletter || fields.form_ref || authors.length > 0) && (
           <aside class:list={['ms-stack ms-panel', { right }]}>
             {contents.length > 0 && (
               <div class="ms-stack">
@@ -155,10 +156,14 @@ const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
                 ))}
               </div>
             )}
-            {newsletter && (
-              <div class="ms-note ms-small">
-                <Inline value={newsletter} />
-              </div>
+            {fields.form_ref ? (
+              <Widget value={fields.form_ref} {fields} {options} />
+            ) : (
+              newsletter && (
+                <div class="ms-note ms-small">
+                  <Inline value={newsletter} />
+                </div>
+              )
             )}
           </aside>
         )}

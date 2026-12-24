@@ -56,6 +56,7 @@ const textArticleSidebarFields: Fields = {
   body: req(text),
   authors: items({ name: req(string), role: string, image_ref: image }, 0, 4),
   newsletter_text: string,
+  form_ref: choice('newsletter_form'),
 };
 const textTwoColumnFields: Fields = {
   heading: string,
@@ -402,7 +403,8 @@ const conversionLeadFormFields: Fields = {
 };
 const conversionMultiStepFormFields: Fields = {
   form_ref: req(choice('contact_form', 'quote_form', 'booking_form', 'newsletter_form', 'event_registration_form')),
-  steps: req(items({ heading: req(string), body: text }, 2, 5)),
+  // Old artifacts provided copy-only steps here. Named forms own their real steps.
+  steps: items({ heading: req(string), body: text }, 2, 5),
   image_ref: image,
 };
 const conversionSplitCtaFields: Fields = {
