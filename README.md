@@ -3,7 +3,7 @@
 Publishes Massic page JSON to Sanity and renders it on an Astro site, styled by the site's own tokens.
 Nothing in a Massic export controls styling. Published pages never call Massic.
 
-Requires Astro 5+ (tested on 7), Sanity Studio v3/v4 and Node 22.12+.
+Requires Astro 5+ (tested on 7), Sanity Studio v6.27+ or v7 and Node 22.12+.
 
 ## Install
 
