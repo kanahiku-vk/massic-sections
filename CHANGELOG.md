@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/kanahiku-vk/massic-sections/compare/v0.12.0...v0.13.0) (2026-12-28)
+
+
+### Features
+
+* align section layouts and rendering with the Infer catalog ([#55](https://github.com/kanahiku-vk/massic-sections/issues/55)) ([52c948e](https://github.com/kanahiku-vk/massic-sections/commit/52c948ec33aceed33bf07e3f0102d6cfb7121fd5))
+
 ## [0.12.0](https://github.com/kanahiku-vk/massic-sections/compare/v0.11.0...v0.12.0) (2026-12-24)
 
 
