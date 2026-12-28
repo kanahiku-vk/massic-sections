@@ -6,7 +6,8 @@ import Media from '../primitives/Media.astro';
 import Frame from './EngageFrame.astro';
 import Filters from './EngageFilters.astro';
 import Post from './EngagePost.astro';
-import { href, hasCopy } from './Engage.ts';
+import { href, hasCopy, strings } from './Engage.ts';
+import Actions from './Actions.astro';
 import Copy from './Copy.astro';
 import Icon from './Icon.astro';
 type Props = SectionProps & { id: string };
@@ -32,7 +33,19 @@ const modes = {
 } as const;
 const mode = modes[id as keyof typeof modes];
 const valid = (item: Data) =>
-  [item.title, item.label, item.description, item.author_name, item.date, item.category].some((value) => text(value));
+  [
+    item.title,
+    item.label,
+    item.description,
+    item.author_name,
+    item.date,
+    item.category,
+    item.read_time,
+    item.tag,
+    item.eyebrow,
+  ].some((value) => text(value)) ||
+  !!item.image_ref ||
+  !!item.author_image_ref;
 const items = records(fields.items).filter(valid);
 const featured = object(fields.featured);
 const latest = records(fields.latest).filter(valid);
@@ -40,10 +53,32 @@ const groups = records(fields.groups)
   .map((group) => ({ label: text(group.label), links: records(group.items).filter(valid) }))
   .filter((group) => group.label || group.links.length);
 const columns = mode === 'columns';
+const cards = records(fields.cards).filter(valid);
 const destinations = ['directory', 'images', 'destinations'].includes(mode);
 const top = ['two', 'three', 'list'].includes(mode);
 const center = ['columns', 'filters', 'filteredMore', 'bordered', 'related'].includes(mode);
 const filtered = ['lead', 'filters', 'filteredMore', 'sidebar'].includes(mode);
+const sidebar = mode === 'sidebar';
+const lead = mode === 'lead' && valid(featured);
+const toggles = sidebar
+  ? records(fields.toggles)
+      .map((item) => text(item.label))
+      .filter(Boolean)
+  : [];
+const toolbar = sidebar ? records(fields.toolbar_links).filter((item) => text(item.label)) : [];
+const filterGroups = sidebar
+  ? records(fields.filter_groups)
+      .map((group) => ({
+        label: text(group.label),
+        entries: records(group.items).filter((item) => text(item.label)),
+      }))
+      .filter((group) => group.entries.length || group.label)
+  : [];
+const reset = /^(?:view all|all(?: posts)?)$/i;
+const filters = filtered ? [...new Set(strings(fields.filters))] : [];
+const grouped = filterGroups.some((group) => group.entries.length);
+const hasReset = filterGroups.some((group) => group.entries.some((item) => reset.test(text(item.label))));
+const controls = grouped || filters.length > 0;
 const viewAll = href(fields.view_all_ref);
 const four = mode === 'related' && items.length === 4;
 ---
@@ -51,8 +86,9 @@ const four = mode === 'related' && items.length === 4;
 <Frame>
   <div class:list={[mode === 'images' && 'eg-split']}>
     {
-      mode === 'images' && items.length > 0 && (
+      mode === 'images' && (
         <div class="gallery eg-empty">
+          <Media value={fields.image_ref} resolveAsset={options?.resolveAsset} framed />
           {items.map((item) => (
             <Media value={item.image_ref} resolveAsset={options?.resolveAsset} framed />
           ))}
@@ -61,10 +97,37 @@ const four = mode === 'related' && items.length === 4;
     }
     <div class:list={['ms-stack ms-panel', mode, ['list', 'directory'].includes(mode) && 'eg-aside']}>
       {
-        (hasCopy(fields) || (top && viewAll)) && (
-          <div class:list={[center && 'eg-center', top && mode !== 'list' ? 'eg-wrap eg-between' : 'ms-stack']}>
+        (hasCopy(fields) || (top && viewAll) || (sidebar && records(fields.cta_refs).length > 0)) && (
+          <div
+            class:list={[
+              center && 'eg-center',
+              sidebar || (top && mode !== 'list') ? 'eg-wrap eg-between' : 'ms-stack',
+            ]}
+          >
             <Copy {fields} {headingId} {headingLevel} />
+            {sidebar && <Actions {fields} {options} />}
             {top && viewAll && <Link value={fields.view_all_ref} label="View all" variant="secondary" {options} />}
+          </div>
+        )
+      }
+      {
+        columns && cards.length > 0 && (
+          <div class="eg-grid eg-three">
+            {cards.map((item) => (
+              <Post {item} {options} bordered />
+            ))}
+          </div>
+        )
+      }
+      {lead && <Post item={featured} {options} featured row />}
+      {
+        toggles.length > 0 && (
+          <div class="eg-wrap">
+            {toggles.map((label) => (
+              <span class="ms-chip">
+                <Inline value={label} />
+              </span>
+            ))}
           </div>
         )
       }
@@ -110,8 +173,14 @@ const four = mode === 'related' && items.length === 4;
           items.length > 0 && (
             <div class:list={[mode === 'destinations' ? 'links' : 'rows']}>
               {items.map((item) => (
-                <article class:list={[mode === 'destinations' && 'ms-card eg-dark']}>
-                  {mode !== 'images' && <Media value={item.image_ref} resolveAsset={options?.resolveAsset} framed />}
+                <article class:list={[mode === 'destinations' && 'ms-card eg-dark eg-overlay']}>
+                  {mode !== 'images' && (
+                    <Media
+                      value={item.image_ref}
+                      resolveAsset={options?.resolveAsset}
+                      framed={mode !== 'destinations'}
+                    />
+                  )}
                   <div class="destination">
                     <div>
                       {text(item.label) && (
@@ -123,6 +192,11 @@ const four = mode === 'related' && items.length === 4;
                         <h3 class="ms-item-title">
                           <Link value={item.link_ref} label={text(item.title)} {options} />
                         </h3>
+                      )}
+                      {text(item.description) && (
+                        <p class="ms-small">
+                          <Inline value={item.description} />
+                        </p>
                       )}
                     </div>
                     {href(item.link_ref) && <span aria-hidden="true">→</span>}
@@ -164,26 +238,109 @@ const four = mode === 'related' && items.length === 4;
             )}
           </>
         ) : (
-          items.length > 0 && (
-            <Filters
-              value={filtered ? fields.filters : undefined}
-              sidebar={mode === 'sidebar'}
-              featured={mode === 'lead'}
-            >
-              <div
-                class:list={[mode === 'list' ? 'ms-stack' : 'eg-grid', four ? 'eg-four' : mode !== 'two' && 'eg-three']}
-              >
-                {items.map((item) => (
-                  <Post
-                    {item}
-                    {options}
-                    row={mode === 'list'}
-                    bordered={mode === 'sidebar' || mode === 'bordered'}
-                    related={mode === 'related'}
-                    more={mode === 'more' || mode === 'filteredMore'}
-                  />
-                ))}
-              </div>
+          (items.length > 0 || sidebar) && (
+            <Filters value={undefined} {sidebar} featured={mode === 'lead' && !lead}>
+              {/* Slotted controls use the same category and reset protocol as EngageFilters. */}
+              {controls && (
+                <div
+                  class:list={['controls', sidebar ? 'ms-stack' : 'eg-wrap eg-center']}
+                  role="group"
+                  aria-label="Filter by category"
+                  hidden
+                >
+                  {!hasReset && (
+                    <button type="button" class="ms-chip" data-category="" aria-pressed="true">
+                      View all
+                    </button>
+                  )}
+                  {grouped
+                    ? filterGroups.map((group) => (
+                        <div class="ms-stack">
+                          {group.label && (
+                            <p class="eg-label">
+                              <Inline value={group.label} />
+                            </p>
+                          )}
+                          {group.entries.map((entry) => (
+                            <button
+                              type="button"
+                              class="ms-chip"
+                              data-category={reset.test(text(entry.label)) ? '' : text(entry.label).toLowerCase()}
+                              aria-pressed={reset.test(text(entry.label))}
+                            >
+                              <Inline value={reset.test(text(entry.label)) ? 'View all' : entry.label} links={false} />
+                              {(typeof entry.count === 'number' || text(entry.count)) && (
+                                <span>{String(entry.count)}</span>
+                              )}
+                            </button>
+                          ))}
+                        </div>
+                      ))
+                    : filters
+                        .filter((label) => !reset.test(label))
+                        .map((label) => (
+                          <button
+                            type="button"
+                            class="ms-chip"
+                            data-category={label.toLowerCase()}
+                            aria-pressed="false"
+                          >
+                            <Inline value={label} links={false} />
+                          </button>
+                        ))}
+                </div>
+              )}
+              {sidebar ? (
+                <div class="ms-stack">
+                  {(text(fields.toolbar_heading) || toolbar.length > 0) && (
+                    <div class="eg-wrap eg-between">
+                      {text(fields.toolbar_heading) && (
+                        <strong>
+                          <Inline value={fields.toolbar_heading} />
+                        </strong>
+                      )}
+                      <div class="eg-wrap">
+                        {toolbar.map((item) => (
+                          <Link value={item.link_ref} label={text(item.label)} {options} />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <div class="eg-grid eg-three">
+                    {items.map((item) => (
+                      <Post {item} {options} bordered />
+                    ))}
+                  </div>
+                  {controls && (
+                    <p role="status" hidden>
+                      No posts in this category.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div
+                  class:list={[
+                    mode === 'list' ? 'ms-stack' : 'eg-grid',
+                    four ? 'eg-four' : mode !== 'two' && 'eg-three',
+                  ]}
+                >
+                  {items.map((item) => (
+                    <Post
+                      {item}
+                      {options}
+                      row={mode === 'list'}
+                      bordered={mode === 'bordered'}
+                      related={mode === 'related'}
+                      more={mode === 'more' || mode === 'filteredMore'}
+                    />
+                  ))}
+                </div>
+              )}
+              {!sidebar && controls && (
+                <p role="status" hidden>
+                  No posts in this category.
+                </p>
+              )}
             </Filters>
           )
         )

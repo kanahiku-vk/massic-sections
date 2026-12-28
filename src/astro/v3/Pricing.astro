@@ -20,18 +20,18 @@ const items: Data[] = featured
   ? [{ ...fields, name: text(fields.plan_name) || fields.name, description: fields.plan_description }]
   : records(fields.items);
 const plans = items
-  .map((item) => ({ item, inclusions: lines(item.inclusions) }))
+  .map((item) => ({ item, inclusions: lines(item.inclusions), yearly: monthly ? display(item.yearly_price) : '' }))
   .filter(
-    ({ item, inclusions }) =>
+    ({ item, inclusions, yearly }) =>
       text(item.name) ||
       text(item.description) ||
       display(item.price) ||
+      yearly ||
       text(item.price_note) ||
       inclusions.length ||
       [...records(item.cta_refs), object(item.cta_ref)].some((link) => text(link.label) && safeHref(link.href))
   );
-// The alternate billing line is supplied by the author; never infer a rate.
-const toggle = monthly && plans.length > 0 && plans.every(({ item }) => display(item.price) && text(item.price_note));
+const toggle = plans.some(({ yearly }) => yearly);
 const Title = featured && !text(fields.heading) ? (headingLevel === 1 ? 'h1' : 'h2') : 'h3';
 ---
 
@@ -103,7 +103,7 @@ const Title = featured && !text(fields.heading) ? (headingLevel === 1 ? 'h1' : '
     {
       (featured || compact || monthly || id === 'pricing.cards') && plans.length > 0 && (
         <div class:list={['ev-grid', plans.length === 3 && 'ev-3', plans.length >= 4 && 'ev-4']}>
-          {plans.map(({ item, inclusions }) => (
+          {plans.map(({ item, inclusions, yearly }) => (
             <article class:list={['ms-card', item.featured === true && 'highlight']}>
               {(text(item.icon) || text(item.name)) && (
                 <div class={compact ? 'ev-row' : 'ms-stack'}>
@@ -120,11 +120,16 @@ const Title = featured && !text(fields.heading) ? (headingLevel === 1 ? 'h1' : '
                   <Inline value={item.description} />
                 </p>
               )}
-              {(display(item.price) || text(item.price_note)) && (
+              {(display(item.price) || yearly || text(item.price_note)) && (
                 <div class="price">
                   {display(item.price) && (
-                    <p class="ms-stat">
+                    <p class="ms-stat" data-monthly={yearly ? '' : undefined}>
                       <Inline value={display(item.price)} />
+                    </p>
+                  )}
+                  {yearly && (
+                    <p class="ms-stat" data-yearly>
+                      <Inline value={yearly} />
                     </p>
                   )}
                   {text(item.price_note) && (
@@ -134,7 +139,7 @@ const Title = featured && !text(fields.heading) ? (headingLevel === 1 ? 'h1' : '
                   )}
                 </div>
               )}
-              {compact && <Actions fields={item} {options} />}
+              {monthly && <Actions fields={item} {options} />}
               {inclusions.length > 0 && (
                 <ul class:list={['ms-checklist', featured && 'inclusions']}>
                   {inclusions.map((value) => (
@@ -144,7 +149,7 @@ const Title = featured && !text(fields.heading) ? (headingLevel === 1 ? 'h1' : '
                   ))}
                 </ul>
               )}
-              {!compact && <Actions fields={item} {options} />}
+              {!monthly && <Actions fields={item} {options} />}
             </article>
           ))}
         </div>
@@ -201,20 +206,9 @@ const Title = featured && !text(fields.heading) ? (headingLevel === 1 ? 'h1' : '
       flex-direction: column;
       gap: var(--_ms-actions-space);
     }
-    .billing:has([value='Yearly']:checked) ~ .ev-grid .price {
-      flex-direction: column-reverse;
-    }
-    .billing:has([value='Yearly']:checked) ~ .ev-grid .ms-stat {
-      font: inherit;
-      font-size: var(--_ms-small-size);
-      color: var(--_ms-text-muted);
-      letter-spacing: inherit;
-    }
-    .billing:has([value='Yearly']:checked) ~ .ev-grid .ms-small {
-      font: var(--_ms-heading-weight) var(--_ms-h2)/var(--_ms-heading-leading) var(--_ms-heading-font);
-      letter-spacing: var(--_ms-heading-tracking);
-      color: var(--_ms-heading);
-      font-variant-numeric: tabular-nums;
+    .billing:has([value='Yearly']:checked) ~ .ev-grid [data-monthly],
+    .billing:has([value='Monthly']:checked) ~ .ev-grid [data-yearly] {
+      display: none;
     }
     @container (min-width:48rem) {
       .inclusions {

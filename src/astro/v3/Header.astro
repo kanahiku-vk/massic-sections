@@ -1,10 +1,13 @@
 ---
-import { object, text, type SectionProps } from '../types.ts';
+import { object, records, text, type SectionProps } from '../types.ts';
 import Inline from '../primitives/Inline.astro';
+import Link from '../primitives/Link.astro';
 import Media from '../primitives/Media.astro';
 import EditorialFrame from './EditorialFrame.astro';
 import EditorialBreadcrumb from './EditorialBreadcrumb.astro';
 import EditorialHeading from './EditorialHeading.astro';
+import Actions from './Actions.astro';
+import Copy from './Copy.astro';
 import { editorialMedia } from './Editorial.ts';
 type Props = SectionProps & { id: string };
 const { section, id, options, headingLevel, headingId } = Astro.props;
@@ -33,6 +36,9 @@ const modes: Record<string, HeaderMode> = {
   'header.dark_large_heading_slider_dots': { image: 'background', dark: true, large: true },
 };
 const mode = modes[id];
+const authorBelow = mode.image === 'before-author';
+const back = authorBelow && records(fields.breadcrumb)[0];
+const meta = [fields.category, fields.read_time].map(text).filter(Boolean).join(' · ');
 const photo = mode.author && editorialMedia(fields.author_image_ref, options);
 const details = [fields.date, fields.read_time].map(text).filter(Boolean);
 const priority = headingLevel === 1;
@@ -55,28 +61,86 @@ const wide = { value: fields.image_ref, resolveAsset: options?.resolveAsset, pri
       mode.large && 'large',
     ]}
   >
-    <EditorialBreadcrumb {fields} {options} center={mode.center} />
-    <div class:list={['ms-stack ed-empty', mode.directory && 'bar']}>
-      <EditorialHeading {fields} {options} {headingLevel} {headingId} split={mode.split} />
-    </div>
-    {mode.image === 'before-author' && <Media {...wide} />}
     {
-      mode.author && (photo || text(fields.author_name) || details.length > 0) && (
+      back ? (
+        <p class="ms-small">
+          <Link value={back.link_ref} label="‹ All Posts" {options} />
+        </p>
+      ) : (
+        <EditorialBreadcrumb {fields} {options} center={mode.center} />
+      )
+    }
+    {
+      authorBelow && meta && (
+        <p class="ms-eyebrow ms-muted">
+          <Inline value={meta} />
+        </p>
+      )
+    }
+    <div class:list={['ms-stack ed-empty', mode.directory && 'bar']}>
+      {
+        mode.large ? (
+          <>
+            <Copy fields={{ ...fields, subheading: undefined }} {headingLevel} {headingId} />
+            {text(fields.subheading) && (
+              <p class="ms-eyebrow">
+                <Inline value={fields.subheading} />
+              </p>
+            )}
+            <Actions {fields} {options} />
+          </>
+        ) : (
+          <EditorialHeading {fields} {options} {headingLevel} {headingId} split={mode.split} />
+        )
+      }
+    </div>
+    {
+      mode.large && (
+        <span aria-hidden="true">
+          ━━━　<span class="ms-muted">───　───</span>
+        </span>
+      )
+    }
+    {authorBelow && <Media {...wide} />}
+    {
+      mode.author && (authorBelow || photo || text(fields.author_name) || details.length > 0) && (
         <div class:list={['byline ms-small ed-avatar', mode.center && 'center']}>
           {photo && <Media {...photo} />}
-          {(text(fields.author_name) || details.length > 0) && (
-            <div>
+          {authorBelow ? (
+            <>
               {text(fields.author_name) && (
-                <p>
+                <div>
+                  <p class="ms-muted">Written by</p>
                   <Inline value={fields.author_name} />
-                </p>
+                </div>
               )}
-              {details.length > 0 && (
-                <p class="ms-muted">
-                  <Inline value={details.join(' · ')} />
-                </p>
+              {text(fields.date) && (
+                <div>
+                  <p class="ms-muted">Published on</p>
+                  <Inline value={fields.date} />
+                </div>
               )}
-            </div>
+            </>
+          ) : (
+            (text(fields.author_name) || details.length > 0) && (
+              <div>
+                {text(fields.author_name) && (
+                  <p>
+                    <Inline value={fields.author_name} />
+                  </p>
+                )}
+                {details.length > 0 && (
+                  <p class="ms-muted">
+                    <Inline value={details.join(' · ')} />
+                  </p>
+                )}
+              </div>
+            )
+          )}
+          {!mode.center && (
+            <span aria-hidden="true" class="ms-muted">
+              🔗　in　𝕏　f
+            </span>
           )}
         </div>
       )

@@ -15,6 +15,8 @@ interface Props {
   related?: boolean;
 }
 const { item, options, row, featured, bordered, more, related } = Astro.props;
+const eyebrow = text(item.eyebrow) || text(item.tag);
+const meta = [item.category, item.read_time].map(text).filter(Boolean).join(' · ');
 const byline = [text(item.author_name), text(item.date)].filter(Boolean).join(' · ');
 ---
 
@@ -26,9 +28,16 @@ const byline = [text(item.author_name), text(item.date)].filter(Boolean).join(' 
   <div class="copy">
     <Icon value={item.icon} />
     {
-      text(item.category) && (
+      eyebrow && (
+        <p class="eg-label ms-muted">
+          <Inline value={eyebrow} />
+        </p>
+      )
+    }
+    {
+      meta && (
         <p class="eg-label">
-          <Inline value={item.category} />
+          <Inline value={meta} />
         </p>
       )
     }

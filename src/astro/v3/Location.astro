@@ -6,7 +6,9 @@ import Media from '../primitives/Media.astro';
 import Frame from './EngageFrame.astro';
 import Address from './EngageAddress.astro';
 import { address, href } from './Engage.ts';
+import { display } from './Evidence.ts';
 import Copy from './Copy.astro';
+import Actions from './Actions.astro';
 import Icon from './Icon.astro';
 import Widget from './Widget.astro';
 type Props = SectionProps & { id: string };
@@ -27,10 +29,13 @@ const modes = {
 const mode = modes[id as keyof typeof modes];
 const cards = ['cards', 'four', 'dark'].includes(mode);
 const facts = mode === 'facts' || mode === 'contact';
-const split = ['map', 'coverage', 'list'].includes(mode);
+const split = ['map', 'coverage', 'list', 'contact'].includes(mode);
+const viewAll = href(fields.view_all_ref);
 const items = records(fields.items).filter(
   (item) =>
     text(item.label) ||
+    ((facts || cards) && text(item.description)) ||
+    (mode === 'coverage' && display(item.count)) ||
     (facts && text(item.text)) ||
     (cards &&
       (text(item.name) ||
@@ -54,6 +59,7 @@ const centered = ['dark', 'facts', 'grid'].includes(mode);
   >
     <div class:list={[mode === 'chips' ? 'eg-split' : 'ms-stack ms-panel']}>
       <div class:list={['eg-empty', centered && 'eg-center']}><Copy {fields} {headingId} {headingLevel} /></div>
+      {mode === 'four' && viewAll && <Link value={fields.view_all_ref} label="View all" {options} />}
       {
         cards ? (
           items.length > 0 &&
@@ -63,7 +69,7 @@ const centered = ['dark', 'facts', 'grid'].includes(mode);
               <Batch>
                 {i > 0 && (
                   <summary class="ms-chip">
-                    <span>View all</span>
+                    <span>{viewAll ? 'Show more' : 'View all'}</span>
                     <span>Show fewer</span>
                   </summary>
                 )}
@@ -80,6 +86,11 @@ const centered = ['dark', 'facts', 'grid'].includes(mode);
                         <h3 class="ms-item-title">
                           <Link value={item.link_ref} label={text(item.name)} {options} />
                         </h3>
+                      )}
+                      {text(item.description) && (
+                        <p class="ms-muted">
+                          <Inline value={item.description} />
+                        </p>
                       )}
                       <Address fields={item} {options} />
                     </article>
@@ -105,6 +116,11 @@ const centered = ['dark', 'facts', 'grid'].includes(mode);
                         <Inline value={item.label} />
                       </h3>
                     )}
+                    {text(item.description) && (
+                      <p class="ms-muted">
+                        <Inline value={item.description} />
+                      </p>
+                    )}
                     {text(item.text) && <Link value={item.link_ref} label={text(item.text)} {options} />}
                   </div>
                 </div>
@@ -120,18 +136,23 @@ const centered = ['dark', 'facts', 'grid'].includes(mode);
                 {items.map((item) => (
                   <li class="ms-small">
                     <Link value={item.link_ref} label={text(item.label)} {options} />
+                    {display(item.count) && <span class="ms-muted"> {display(item.count)}</span>}
                   </li>
                 ))}
               </ul>
             )}
-            {href(fields.view_all_ref) && <Link value={fields.view_all_ref} label="View all" {options} />}
+            {viewAll && <Link value={fields.view_all_ref} label="View all" {options} />}
+            {mode === 'chips' && <Actions {fields} {options} />}
           </div>
         )
       }
+      {mode === 'contact' && viewAll && <Link value={fields.view_all_ref} label="View all" {options} />}
     </div>
+    {mode === 'contact' && <Media value={fields.image_ref} resolveAsset={options?.resolveAsset} framed />}
     {
       !cards && !facts && (
         <div class:list={['eg-empty', mode === 'list' && 'tall', mode === 'map' && 'stretch']}>
+          {mode === 'list' && <Media value={fields.image_ref} resolveAsset={options?.resolveAsset} framed />}
           <Widget value={fields.map_ref} {fields} {options} />
         </div>
       )

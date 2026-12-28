@@ -41,12 +41,17 @@ const dark = mode === 'dark';
 const side = mode === 'side';
 const view = href(fields.view_all_ref);
 const top = dark || mode === 'badges';
+const { subheading, ...intro } = fields;
 const valid = (item: Data) =>
-  [item.date, item.category, item.title, item.status, item.description, item.location].some((value) => text(value)) ||
-  href(item.link_ref);
+  [item.date, item.category, item.title, item.status, item.description, item.location, item.duration].some((value) =>
+    text(value)
+  ) || href(item.link_ref);
 const items = records(fields.items).filter(valid);
 const featured = ['featured', 'side', 'webinars'].includes(mode) ? records(fields.featured).filter(valid) : [];
-const details = [text(fields.date), text(fields.spots_note)].filter(Boolean).join(' · ');
+const details = [fields.date, fields.location, fields.speakers, fields.spots_note]
+  .map(text)
+  .filter(Boolean)
+  .join(' · ');
 const days = records(fields.days)
   .map((day) => ({
     title: text(day.title),
@@ -87,9 +92,14 @@ const days = records(fields.days)
       </div>
     ) : (
       <div class:list={['ms-stack ms-panel events', { dark }]}>
-        {(hasCopy(fields) || (top && view)) && (
+        {(hasCopy(fields) || text(subheading) || (top && view)) && (
           <div class:list={[center && 'eg-center', mode === 'badges' ? 'eg-wrap eg-between' : 'ms-stack']}>
-            <Copy {fields} {headingId} {headingLevel} />
+            <Copy fields={intro} {headingId} {headingLevel} />
+            {text(subheading) && (
+              <p class="ms-subtitle">
+                <Inline value={subheading} />
+              </p>
+            )}
             {top && view && <Link value={fields.view_all_ref} label="View all" variant="secondary" {options} />}
           </div>
         )}

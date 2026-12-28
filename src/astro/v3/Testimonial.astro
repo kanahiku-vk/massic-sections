@@ -4,6 +4,8 @@ import Inline from '../primitives/Inline.astro';
 import Link from '../primitives/Link.astro';
 import Media from '../primitives/Media.astro';
 import Copy from './Copy.astro';
+import Actions from './Actions.astro';
+import { href } from './Collection.ts';
 import Frame from './EvidenceFrame.astro';
 import Stars from './EvidenceStars.astro';
 import Slider from './EvidenceSlider.astro';
@@ -34,7 +36,26 @@ const single = ['featured', 'dark', 'list'].includes(mode);
 const center = ['centered', 'featured', 'carousel'].includes(mode);
 const card = ['cards', 'short', 'masonry', 'ratings', 'stacked', 'split'].includes(mode);
 const slider = mode === 'carousel' || mode === 'split';
-const side = mode === 'split' || mode === 'stacked';
+const side = mode === 'split' || mode === 'stacked' || mode === 'dark';
+const extras =
+  mode === 'list' ? records(fields.items).filter((item) => text(item.quote) || text(item.name) || text(item.role)) : [];
+const summaries =
+  mode === 'ratings'
+    ? records(fields.rating_cards).filter(
+        (item) => display(item.rating) || text(item.name) || text(item.category) || records(item.cta_refs).length
+      )
+    : [];
+const slides = studyCard
+  ? records(fields.items).filter(
+      (item) =>
+        text(item.quote) ||
+        text(item.name) ||
+        text(item.role) ||
+        asset(item.logo_ref, options) ||
+        asset(item.image_ref, options) ||
+        href(item.link_ref)
+    )
+  : [];
 const stats = records(fields.stats).filter((s) => display(s.value) || text(s.label));
 const readMore = safeHref(object(fields.link_ref).href);
 const studyCopy = text(fields.quote) || text(fields.quote_name) || readMore || stats.length > 0;
@@ -46,10 +67,18 @@ const reviews = (single ? [fields] : records(fields.items))
     avatar: asset(item.image_ref, options),
   }))
   .filter(
-    ({ item, score, logo, avatar }) => text(item.quote) || text(item.name) || text(item.role) || score || logo || avatar
+    ({ item, score, logo, avatar }) =>
+      text(item.quote) ||
+      text(item.name) ||
+      text(item.role) ||
+      score ||
+      (mode === 'ratings' && display(item.rating)) ||
+      logo ||
+      avatar
   );
-const layout =
-  single || mode === 'stacked'
+const layout = extras.length
+  ? 'ev-grid ev-2'
+  : single || mode === 'stacked'
     ? 'ms-stack'
     : mode === 'masonry'
       ? 'masonry'
@@ -57,74 +86,144 @@ const layout =
 ---
 
 <Frame
-  center={center || studyCard || ['short', 'masonry', 'ratings'].includes(mode)}
-  narrow={mode === 'featured' || mode === 'list'}
+  center={center || ['short', 'masonry', 'ratings'].includes(mode)}
+  narrow={mode === 'featured' || (mode === 'list' && !extras.length)}
+  dark={mode === 'dark'}
 >
   {
     study ? (
       <div class="ms-stack ms-panel">
         {studyCard && <Copy {fields} {headingId} {headingLevel} />}
-        {(!studyCard || studyCopy || asset(fields.image_ref, options)) && (
-          <article class:list={['study ev-grid ev-split', studyCard && 'ms-card']}>
-            {!studyCard && <Media value={fields.image_ref} resolveAsset={options?.resolveAsset} framed />}
-            {(!studyCard || studyCopy) && (
-              <div class="ms-stack ev-empty">
-                {!studyCard && <Copy {fields} {headingId} {headingLevel} />}
-                {text(fields.quote) && (
-                  <blockquote class="ms-item-title">
-                    <Inline value={fields.quote} />
-                  </blockquote>
-                )}
-                {text(fields.quote_name) && (
-                  <p class="ms-muted">
-                    <Inline value={fields.quote_name} />
-                  </p>
-                )}
-                {stats.length > 0 && (
-                  <div class="ev-row stats">
-                    {stats.map((stat) => (
-                      <div>
-                        {display(stat.value) && (
-                          <p class="ms-stat">
-                            <Inline value={display(stat.value)} />
-                          </p>
-                        )}
-                        {text(stat.label) && (
-                          <p class="ms-muted ms-small">
-                            <Inline value={stat.label} />
-                          </p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {readMore && <Link value={fields.link_ref} label="Read more" {options} />}
-              </div>
-            )}
-            {studyCard && <Media value={fields.image_ref} resolveAsset={options?.resolveAsset} framed />}
-          </article>
+        {slides.length > 0 ? (
+          <Slider count={slides.length} label="Case studies">
+            {slides.map((item) => (
+              <article class="study ev-grid ev-split ms-card">
+                <div class="ms-stack ev-empty">
+                  {asset(item.logo_ref, options) && (
+                    <div class="ev-logo">
+                      <Media value={item.logo_ref} resolveAsset={options?.resolveAsset} />
+                    </div>
+                  )}
+                  {text(item.quote) && (
+                    <blockquote class="ms-item-title">
+                      <Inline value={item.quote} />
+                    </blockquote>
+                  )}
+                  {text(item.name) && (
+                    <strong>
+                      <Inline value={item.name} />
+                    </strong>
+                  )}
+                  {text(item.role) && (
+                    <p class="ms-muted">
+                      <Inline value={item.role} />
+                    </p>
+                  )}
+                  {href(item.link_ref) && <Link value={item.link_ref} label="Read case study" {options} />}
+                </div>
+                <Media value={item.image_ref} resolveAsset={options?.resolveAsset} framed />
+              </article>
+            ))}
+          </Slider>
+        ) : (
+          (!studyCard || studyCopy || asset(fields.image_ref, options)) && (
+            <article class:list={['study ev-grid ev-split', studyCard && 'ms-card']}>
+              {!studyCard && (asset(fields.image_ref, options) || text(fields.caption)) && (
+                <figure class="ms-stack">
+                  <Media value={fields.image_ref} resolveAsset={options?.resolveAsset} framed />
+                  {text(fields.caption) && (
+                    <figcaption class="ms-small ms-muted">
+                      <Inline value={fields.caption} />
+                    </figcaption>
+                  )}
+                </figure>
+              )}
+              {(!studyCard || studyCopy) && (
+                <div class="ms-stack ev-empty">
+                  {!studyCard && <Copy {fields} {headingId} {headingLevel} />}
+                  {text(fields.quote) && (
+                    <blockquote class="ms-item-title">
+                      <Inline value={fields.quote} />
+                    </blockquote>
+                  )}
+                  {text(fields.quote_name) && (
+                    <p class="ms-muted">
+                      <Inline value={fields.quote_name} />
+                    </p>
+                  )}
+                  {stats.length > 0 && (
+                    <div class="ev-row stats">
+                      {stats.map((stat) => (
+                        <div>
+                          {display(stat.value) && (
+                            <p class="ms-stat">
+                              <Inline value={display(stat.value)} />
+                            </p>
+                          )}
+                          {text(stat.label) && (
+                            <p class="ms-muted ms-small">
+                              <Inline value={stat.label} />
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {readMore && (
+                    <Link value={fields.link_ref} label={studyCard ? 'Read case study' : 'Read more'} {options} />
+                  )}
+                </div>
+              )}
+              {studyCard && <Media value={fields.image_ref} resolveAsset={options?.resolveAsset} framed />}
+            </article>
+          )
         )}
       </div>
     ) : (
       <div class:list={[mode, side ? 'ev-grid ev-split' : 'ms-stack ms-panel']}>
-        {!single && <Copy {fields} {headingId} {headingLevel} />}
-        {reviews.length > 0 && (
+        {side ? (
+          <div class="ms-stack ev-empty">
+            <Copy {fields} {headingId} {headingLevel} />
+            <Actions {fields} {options} />
+          </div>
+        ) : (
+          mode !== 'featured' && <Copy {fields} {headingId} {headingLevel} />
+        )}
+        {summaries.length > 0 && (
+          <div class="ev-grid ev-2">
+            {summaries.map((item) => (
+              <article class="ev-dark ev-row">
+                <div class="ms-stack ev-empty">
+                  {display(item.rating) && <p class="ms-stat">{display(item.rating)}</p>}
+                  <Actions fields={item} {options} />
+                </div>
+                <div class="ms-stack ev-empty">
+                  <Stars value={rating(item.rating)} />
+                  {text(item.name) && (
+                    <strong>
+                      <Inline value={item.name} />
+                    </strong>
+                  )}
+                  {text(item.category) && (
+                    <p class="ms-small ms-muted">
+                      <Inline value={item.category} />
+                    </p>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+        {(reviews.length > 0 || extras.length > 0) && (
           <Slider {...(slider ? { count: reviews.length, label: 'Testimonials' } : { layout })}>
             {reviews.map(({ item, score, logo, avatar }) => {
               const author = avatar || text(item.name) || text(item.role);
               const upperLogo = center || mode === 'list' || mode === 'dark';
               return (
-                <figure
-                  class:list={[
-                    'review',
-                    card && 'ms-card',
-                    center && 'center',
-                    mode === 'dark' && 'ev-dark ev-grid ev-split',
-                  ]}
-                >
-                  {mode === 'ratings' && (score || logo) && (
+                <figure class:list={['review', card && 'ms-card', center && 'center']}>
+                  {mode === 'ratings' && (display(item.rating) || logo) && (
                     <div class="ev-row rating">
-                      {score && <span class="ms-item-title">{score}</span>}
+                      {display(item.rating) && <span class="ms-item-title">{display(item.rating)}</span>}
                       <Stars value={score} />
                       {logo && (
                         <div class="ev-logo">
@@ -185,7 +284,35 @@ const layout =
                 </figure>
               );
             })}
+            {extras.length > 0 && (
+              <div class="ms-stack">
+                {extras.map((item) => (
+                  <figure class="ms-stack">
+                    {text(item.quote) && (
+                      <blockquote>
+                        <Inline value={item.quote} />
+                      </blockquote>
+                    )}
+                    {text(item.name) && (
+                      <strong>
+                        <Inline value={item.name} />
+                      </strong>
+                    )}
+                    {text(item.role) && (
+                      <p class="ms-small ms-muted">
+                        <Inline value={item.role} />
+                      </p>
+                    )}
+                  </figure>
+                ))}
+              </div>
+            )}
           </Slider>
+        )}
+        {mode === 'ratings' && href(fields.view_all_ref) && (
+          <div class="ms-actions">
+            <Link value={fields.view_all_ref} label="View all" variant="secondary" {options} />
+          </div>
         )}
       </div>
     )
@@ -200,17 +327,17 @@ const layout =
       --ev-columns: 3fr 2fr;
       text-align: start;
     }
-    .study :global(img.ms-media) {
+    .study :global(.ms-media-frame img.ms-media) {
       aspect-ratio: var(--_ms-portrait-ratio);
       object-fit: cover;
     }
-    .study.ms-card :global(img.ms-media) {
+    .study.ms-card :global(.ms-media-frame img.ms-media) {
       aspect-ratio: var(--_ms-split-media-ratio);
     }
     .stats > div {
       flex: 1 1 5em;
     }
-    .review:not(.ev-dark) {
+    .review {
       display: flex;
       flex-direction: column;
       gap: var(--_ms-gap);
@@ -245,7 +372,7 @@ const layout =
     }
     .featured blockquote,
     .carousel blockquote,
-    .list blockquote,
+    .list .review blockquote,
     .dark blockquote {
       font-size: var(--_ms-h3);
       font-weight: var(--_ms-item-title-weight);
@@ -275,7 +402,7 @@ const layout =
     .rating {
       border-radius: var(--_ms-radius);
     }
-    .list blockquote {
+    .list .review blockquote {
       border-inline-start: calc(var(--_ms-border-width) * 4) solid var(--_ms-heading);
       padding-inline-start: var(--_ms-gap);
     }
@@ -288,12 +415,6 @@ const layout =
       break-inside: avoid;
       margin-block-end: var(--_ms-gap);
     }
-    .dark figcaption {
-      order: -1;
-    }
-    .dark .ev-logo {
-      order: -2;
-    }
     @container (min-width:32rem) {
       .masonry > :global(.masonry) {
         columns: 2;
@@ -303,13 +424,6 @@ const layout =
     @container (min-width:44rem) {
       .masonry > :global(.masonry) {
         columns: 3;
-      }
-      .dark .review:has(.quote) .quote:not(:only-child) {
-        grid-column: 2;
-        grid-row: 1 / span 2;
-      }
-      .dark .review:not(:has(.quote)) {
-        grid-template-columns: 1fr;
       }
     }
   }

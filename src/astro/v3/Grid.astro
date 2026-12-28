@@ -27,7 +27,7 @@ const layouts: Record<string, Layout> = {
   'grid.portfolio_project_rows_image_left': { kind: 'rows', style: 'left' },
   'grid.portfolio_project_rows_image_right': { kind: 'rows', style: 'right' },
   'grid.icon_cards': { kind: 'icon', columns: 4 },
-  'grid.features_image_left_6_icon_items': { kind: 'icon', columns: 3 },
+  'grid.features_image_left_6_icon_items': { kind: 'icon', columns: 2, style: 'left' },
   'grid.features_split_heading_2_icon_features': { kind: 'icon', columns: 2, style: 'ruled' },
   'grid.features_text_left_2x2_icon_features': { kind: 'icon', columns: 2, style: 'split' },
   'grid.image_cards': { kind: 'picture', columns: 3 },
@@ -36,7 +36,7 @@ const layouts: Record<string, Layout> = {
   'grid.gallery_2_column_image_cards': { kind: 'picture', columns: 2, style: 'gallery', center: true },
   'grid.link_tiles': { kind: 'tile', columns: 4, style: 'compact' },
   'grid.directory_2_column_linked_item_list': { kind: 'tile', columns: 2, style: 'directory' },
-  'grid.features_6_dark_tiles_view_all': { kind: 'tile', columns: 3, style: 'dark', center: true },
+  'grid.features_6_dark_tiles_view_all': { kind: 'tile', columns: 3, style: 'dark', headerLink: true },
   'grid.product_cards': { kind: 'product', columns: 4 },
   'grid.features_filter_tabs_6_product_cards': { kind: 'product', columns: 3, center: true },
   'grid.scrolling': { kind: 'scroll', headerLink: true },
@@ -45,7 +45,14 @@ const { id, section, options, headingLevel, headingId } = Astro.props;
 const fields = object(section.fields);
 const { kind, columns, style, center, headerLink } = layouts[id];
 const compact = style === 'compact';
-const intro = { fields: compact ? { ...fields, body: undefined } : fields, headingLevel, headingId };
+const intro = {
+  fields: compact || style === 'ruled' ? { ...fields, body: undefined } : fields,
+  headingLevel,
+  headingId,
+};
+const featureImage = kind === 'icon' && style === 'left' && picture(fields.image_ref, options);
+const project = kind === 'rows' && style !== 'split';
+const moreLabel = kind === 'picture' && !style ? 'Read more' : 'Learn more';
 const view = href(fields.view_all_ref);
 const media = kind === 'rows' && picture(fields.media_ref, options);
 const chips = records(fields.chips).filter((item) => text(item.label));
@@ -58,7 +65,10 @@ const items = records(fields.items)
   }))
   .filter(({ item, image, url }) => {
     if (image || (kind !== 'icon' && url)) return true;
-    if (kind === 'tile') return text(item.label);
+    if (kind === 'tile') return text(item.label) || text(item.category) || text(item.description);
+    if (project && strings(item.tags).length) return true;
+    if (style === 'outline' && (text(item.eyebrow) || records(item.cta_refs).some(href))) return true;
+    if (kind === 'icon' && text(item.icon)) return true;
     if (kind === 'product') return [item.name, item.description, item.price, item.category].some(text);
     if (kind === 'icon' && (href(item.cta_ref) || records(item.cta_refs).some(href))) return true;
     return (
@@ -90,14 +100,19 @@ const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
             {items.length > 0 && (
               <div>
                 {items.map(({ item, image, url }) => (
-                  <article class="row">
-                    {image && (
-                      <div class="mc-media thumb">
+                  <article class={project ? 'mc-pair row' : 'row'}>
+                    {image && style !== 'right' && (
+                      <div class:list={['mc-media', !project && 'thumb']}>
                         <Media {...image} />
                       </div>
                     )}
                     <div class="ms-stack">
-                      {(text(item.title) || url) && (
+                      {project && text(item.title) && (
+                        <Heading class="ms-item-title">
+                          <Inline value={item.title} />
+                        </Heading>
+                      )}
+                      {!project && (text(item.title) || url) && (
                         <Heading class="ms-item-title">
                           <Link value={item.link_ref} label={text(item.title) || 'Learn more'} {options} />
                           {url && <span aria-hidden="true"> →</span>}
@@ -108,7 +123,22 @@ const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
                           <Inline value={item.description} />
                         </p>
                       )}
+                      {project && strings(item.tags).length > 0 && (
+                        <div class="ms-actions">
+                          {strings(item.tags).map((tag) => (
+                            <span class="chip">
+                              <Inline value={tag} />
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {project && url && <Link value={item.link_ref} label="View project" {options} />}
                     </div>
+                    {image && style === 'right' && (
+                      <div class="mc-media">
+                        <Media {...image} />
+                      </div>
+                    )}
                   </article>
                 ))}
               </div>
@@ -122,12 +152,55 @@ const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
           )}
         </div>
         {style === 'left' && <Actions {fields} {options} />}
+        {view && <Link value={fields.view_all_ref} label="View all" variant="secondary" {options} />}
+      </div>
+    ) : kind === 'icon' ? (
+      <div class:list={['ms-stack ms-panel', style && 'mc-pair']}>
+        {style === 'left' && (featureImage || text(fields.caption)) && (
+          <figure class="mc-media ms-stack">
+            {featureImage && <Media {...featureImage} framed />}
+            {text(fields.caption) && (
+              <figcaption class="ms-muted ms-small">
+                <Inline value={fields.caption} />
+              </figcaption>
+            )}
+          </figure>
+        )}
+        {style !== 'left' && (
+          <div class="ms-stack">
+            <Copy {...intro} />
+            {style === 'split' && <Actions {fields} {options} />}
+          </div>
+        )}
+        <div class="ms-stack ms-panel">
+          {style === 'left' && <Copy {...intro} />}
+          {style === 'ruled' && <RichText value={prose(fields.body)} />}
+          {items.length > 0 && (
+            <div class="mc-grid cards" data-columns={columns} data-style={style === 'left' ? 'ruled' : style}>
+              {items.map(({ item, image }) => (
+                <article class="mc-media plain">
+                  <Icon value={item.icon} />
+                  {image && <Media {...image} framed />}
+                  {text(item.title) && (
+                    <Heading class="ms-item-title">
+                      <Inline value={item.title} />
+                    </Heading>
+                  )}
+                  {text(item.description) && (
+                    <p class="ms-muted">
+                      <Inline value={item.description} />
+                    </p>
+                  )}
+                  <Actions fields={item} {options} />
+                </article>
+              ))}
+            </div>
+          )}
+          {style === 'ruled' && <Actions {fields} {options} />}
+        </div>
       </div>
     ) : (
-      <div
-        class:list={['ms-stack ms-panel', kind === 'icon' && style && 'mc-pair icon-pair']}
-        data-product-filter={tabs.length && items.length ? '' : undefined}
-      >
+      <div class="ms-stack ms-panel" data-product-filter={tabs.length && items.length ? '' : undefined}>
         <div class:list={[headerLink && 'mc-between', center && 'mc-center', 'intro']}>
           <Copy {...intro} />
           {headerLink && view && <Link value={fields.view_all_ref} label="View all" variant="secondary" {options} />}
@@ -154,15 +227,31 @@ const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
               const variant = style === 'outline' ? 'secondary' : undefined;
               if (kind === 'tile')
                 return (
-                  <div class:list={['tile', style === 'dark' && 'mc-dark']}>
-                    {image && (
+                  <div
+                    class:list={['tile', style === 'dark' && 'mc-dark']}
+                    data-overlay={style === 'dark' && image ? '' : undefined}
+                  >
+                    {image && style === 'dark' && <Media {...image} />}
+                    {image && style !== 'dark' && (
                       <div class="mc-media thumb">
                         <Media {...image} />
                       </div>
                     )}
-                    {(text(item.label) || url) && (
-                      <Link value={item.link_ref} label={text(item.label) || 'Learn more'} {options} />
-                    )}
+                    <div class="ms-stack tile-copy">
+                      {text(item.category) && (
+                        <p class="ms-eyebrow">
+                          <Inline value={item.category} />
+                        </p>
+                      )}
+                      {(text(item.label) || url) && (
+                        <Link value={item.link_ref} label={text(item.label) || 'Learn more'} {options} />
+                      )}
+                      {text(item.description) && (
+                        <p class="ms-muted ms-small">
+                          <Inline value={item.description} />
+                        </p>
+                      )}
+                    </div>
                   </div>
                 );
               if (kind === 'product')
@@ -196,9 +285,18 @@ const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
                   </article>
                 );
               return (
-                <article class:list={['mc-media', kind === 'text' || style === 'gallery' ? 'ms-card' : 'plain']}>
-                  {kind === 'icon' && <Icon value={item.icon} />}
+                <article
+                  class:list={[
+                    'mc-media',
+                    kind === 'text' || style === 'gallery' || style === 'outline' ? 'ms-card' : 'plain',
+                  ]}
+                >
                   {image && <Media {...image} framed />}
+                  {text(item.eyebrow) && (
+                    <p class="ms-eyebrow ms-muted">
+                      <Inline value={item.eyebrow} />
+                    </p>
+                  )}
                   {kind === 'scroll' && metadata.length > 0 && (
                     <p class="ms-small ms-muted">
                       <Inline value={metadata.join(' · ')} />
@@ -214,23 +312,20 @@ const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
                       <Inline value={item.description} />
                     </p>
                   )}
-                  {kind === 'icon' ? (
-                    <Actions fields={item} {options} />
-                  ) : (
-                    url && (
-                      <a
-                        class:list={[
-                          variant
-                            ? ['ms-action', options?.classes?.buttonSecondary || 'ms-button-secondary']
-                            : options?.classes?.link || 'ms-link',
-                        ]}
-                        data-ms-action={variant}
-                        href={url}
-                        aria-label={title ? `Learn more about ${inlineText(title)}` : undefined}
-                      >
-                        Learn more <span aria-hidden="true">↗</span>
-                      </a>
-                    )
+                  {style === 'outline' && <Actions fields={item} {options} />}
+                  {url && (
+                    <a
+                      class:list={[
+                        variant
+                          ? ['ms-action', options?.classes?.buttonSecondary || 'ms-button-secondary']
+                          : options?.classes?.link || 'ms-link',
+                      ]}
+                      data-ms-action={variant}
+                      href={url}
+                      aria-label={title ? `${moreLabel} about ${inlineText(title)}` : undefined}
+                    >
+                      {moreLabel} <span aria-hidden="true">↗</span>
+                    </a>
                   )}
                 </article>
               );
@@ -306,16 +401,19 @@ const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
       align-items: center;
       --mc-ratio: var(--_ms-portrait-ratio);
     }
-    .icon-pair:has(.intro:empty) > .cards,
+    .mc-pair:has(> .ms-stack:empty) > .ms-stack,
     .rows:has(> .ms-stack:empty) > .mc-media {
       grid-column: 1/-1;
     }
     .rows[data-side='split'] {
       --mc-ratio: var(--_ms-split-media-ratio);
     }
-    .row,
+    .row:not(.mc-pair),
     .tile {
       display: flex;
+    }
+    .row,
+    .tile {
       align-items: center;
       gap: var(--_ms-gap);
       min-width: 0;
@@ -331,10 +429,6 @@ const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
     .thumb {
       --mc-ratio: 1;
       flex: 0 0 min(25%, calc(4 * var(--_ms-body-size)));
-    }
-    .icon-pair {
-      --mc-columns: minmax(0, 1fr) minmax(0, 2fr);
-      align-items: start;
     }
     .plain {
       display: flex;
@@ -372,16 +466,37 @@ const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
       border-bottom: var(--_ms-border-width) solid var(--_ms-border);
     }
     .tile.mc-dark {
-      min-height: calc(5 * var(--_ms-body-size));
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      align-items: end;
     }
-    .tile > :global(a) {
+    .tile.mc-dark > :global(img.ms-media),
+    .tile.mc-dark[data-overlay]::before {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -1;
+    }
+    .tile.mc-dark[data-overlay]::before {
+      content: '';
+      background: linear-gradient(transparent, var(--_ms-dark));
+      z-index: 0;
+    }
+    .tile-copy {
+      position: relative;
+      flex: 1;
+    }
+    .tile-copy > :global(a) {
       display: flex;
       flex: 1;
       align-items: center;
       justify-content: space-between;
       gap: var(--_ms-actions-space);
     }
-    .tile > :global(a)::after {
+    .tile-copy > :global(a)::after {
       content: '↗' / '';
     }
   }

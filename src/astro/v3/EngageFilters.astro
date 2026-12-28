@@ -9,7 +9,7 @@ interface Props {
 }
 const { value, sidebar, events, featured } = Astro.props;
 const filters = [...new Set(strings(value))];
-const all = events ? /^all(?: events| webinars)?$/i : /^all(?: posts)?$/i;
+const all = events ? /^(?:view all|all(?: events| webinars)?)$/i : /^all(?: posts)?$/i;
 if (!events && filters.length && !filters.some((label) => all.test(label))) filters.unshift('All');
 ---
 

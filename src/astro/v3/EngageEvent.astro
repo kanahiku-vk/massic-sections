@@ -59,6 +59,13 @@ const box = row && !webinar;
         )
       }
       {
+        text(item.duration) && (
+          <span>
+            <Inline value={item.duration} />
+          </span>
+        )
+      }
+      {
         text(item.location) && (
           <span>
             <Inline value={item.location} />
