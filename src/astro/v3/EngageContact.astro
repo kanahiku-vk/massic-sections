@@ -1,7 +1,8 @@
 ---
-import type { Data, RenderOptions } from '../types.ts';
+import { records, text, type Data, type RenderOptions } from '../types.ts';
 import Inline from '../primitives/Inline.astro';
-import { contactRows } from './Engage.ts';
+import Link from '../primitives/Link.astro';
+import { contactRows, href } from './Engage.ts';
 import Widget from './Widget.astro';
 interface Props {
   fields: Data;
@@ -9,7 +10,12 @@ interface Props {
   detailsFirst?: boolean;
 }
 const { fields, options, detailsFirst } = Astro.props;
-const details = contactRows(fields, 'details');
+const details = records(fields.details).flatMap((row) => {
+  // Keep the reviewed address and its link suppression together, even with partial rows.
+  const [item] = contactRows({ ...fields, details: [row] }, 'details');
+  const description = item?.resolved ? '' : text(row.description);
+  return item || description ? [{ ...item, description }] : [];
+});
 ---
 
 {!detailsFirst && <Widget value={fields.map_ref} {fields} {options} />}
@@ -23,7 +29,22 @@ const details = contactRows(fields, 'details');
               <Inline value={item.label} links={!item.resolved} />
             </dt>
           )}
-          {item.value && <dd>{item.resolved ? item.value : <Inline value={item.value} />}</dd>}
+          {item.description && (
+            <dd>
+              <Inline value={item.description} />
+            </dd>
+          )}
+          {item.value && (
+            <dd>
+              {item.resolved ? (
+                item.value
+              ) : href(item.link) ? (
+                <Link value={item.link} label={item.value} {options} />
+              ) : (
+                <Inline value={item.value} />
+              )}
+            </dd>
+          )}
         </div>
       ))}
     </dl>

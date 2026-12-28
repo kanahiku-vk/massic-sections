@@ -96,23 +96,26 @@ const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
       </div>
     ) : mode === 'columns' || mode === 'split' ? (
       <div class:list={['ed-empty', mode === 'split' ? 'ed-pair' : 'ms-stack ms-panel']}>
-        <Copy {fields} {headingId} {headingLevel} />
-        {columns.length > 0 && (
-          <div class={mode === 'split' ? 'ms-stack ms-panel' : 'ed-pair'}>
-            {columns.map((item, index) => (
-              <div class="ms-stack ed-empty">
-                <Icon value={item.icon} />
-                {text(item.heading) && (
-                  <Heading class="ms-item-title">
-                    <Inline value={item.heading} />
-                  </Heading>
-                )}
-                <RichText value={editorialBody(item.body, `item-${index}`)} />
-                <Actions fields={item} {options} />
-              </div>
-            ))}
-          </div>
-        )}
+        <Copy fields={mode === 'split' ? { ...fields, body: undefined } : fields} {headingId} {headingLevel} />
+        <div class="ms-stack ms-panel ed-empty">
+          {mode === 'split' && <RichText value={body} headingId={resolveHeading('body')} />}
+          {columns.length > 0 && (
+            <div class="ed-pair">
+              {columns.map((item, index) => (
+                <div class="ms-stack ed-empty">
+                  <Icon value={item.icon} />
+                  {text(item.heading) && (
+                    <Heading class="ms-item-title">
+                      <Inline value={item.heading} />
+                    </Heading>
+                  )}
+                  <RichText value={editorialBody(item.body, `item-${index}`)} />
+                  <Actions fields={item} {options} />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     ) : (
       <div class="article ed-empty">

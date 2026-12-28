@@ -1,10 +1,11 @@
 ---
 import { inlineText, object, records, text, type SectionProps } from '../types.ts';
 import Inline from '../primitives/Inline.astro';
+import Link from '../primitives/Link.astro';
 import Media from '../primitives/Media.astro';
 import Frame from './EngageFrame.astro';
 import Body from './EngageBody.astro';
-import { hasText } from './Engage.ts';
+import { hasText, href } from './Engage.ts';
 import Copy from './Copy.astro';
 import Actions from './Actions.astro';
 import Icon from './Icon.astro';
@@ -25,7 +26,8 @@ const topics = mode === 'tabs' || timeline;
 const titleKey = mode === 'expand' || topics ? 'title' : 'question';
 const bodyKey = topics ? 'description' : mode === 'expand' ? 'body' : 'answer';
 const items = records(fields.items).filter(
-  (item) => text(item[titleKey]) || hasText(item[bodyKey]) || (topics && item.image_ref)
+  (item) =>
+    text(item[titleKey]) || hasText(item[bodyKey]) || (topics && item.image_ref) || (timeline && text(item.date))
 );
 const centered = mode === 'center' || timeline;
 ---
@@ -49,7 +51,7 @@ const centered = mode === 'center' || timeline;
                 <Icon value={item.icon} />
                 <span>
                   <strong>
-                    <Inline value={item.title} links={false} />
+                    <Inline value={timeline ? text(item.date) || item.title : item.title} links={false} />
                   </strong>
                   {!timeline && text(item.description) && (
                     <span>
@@ -63,6 +65,11 @@ const centered = mode === 'center' || timeline;
           {items.map((item) => (
             <div class="topic eg-split">
               <div class="ms-stack eg-empty">
+                {timeline && text(item.date) && (
+                  <p class="eg-label">
+                    <Inline value={item.date} />
+                  </p>
+                )}
                 {text(item.title) && (
                   <h3 class="ms-item-title">
                     <Icon value={item.icon} />
@@ -108,6 +115,11 @@ const centered = mode === 'center' || timeline;
         )
       }
       <Body value={fields.footer_body} />
+      {
+        mode === 'expand' && href(fields.view_all_ref) && (
+          <Link value={fields.view_all_ref} label="View all" {options} />
+        )
+      }
       <Actions {fields} {options} />
     </div>
   </div>
@@ -243,7 +255,6 @@ const centered = mode === 'center' || timeline;
     .tabs [role='tab'][aria-selected='true'] {
       box-shadow: inset calc(2 * var(--_ms-border-width)) 0 var(--_ms-action);
     }
-    [role='tabpanel'] h3,
     .tabs [role='tabpanel'] > .ms-stack {
       display: none;
     }

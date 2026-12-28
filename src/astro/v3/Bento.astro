@@ -3,6 +3,7 @@ import { object, records, text, type SectionProps } from '../types.ts';
 import Inline from '../primitives/Inline.astro';
 import Media from '../primitives/Media.astro';
 import Copy from './Copy.astro';
+import Actions from './Actions.astro';
 import Icon from './Icon.astro';
 import EditorialFrame from './EditorialFrame.astro';
 import { editorialMedia } from './Editorial.ts';
@@ -21,14 +22,17 @@ const single = mode === 'single';
 const media = mode === 'media' || dark;
 const items = records(fields.items)
   .map((item) => ({
+    fields: item,
+    eyebrow: text(item.eyebrow),
+    actions: !media && records(item.cta_refs).length > 0,
     title: text(item.title),
     description: text(item.description),
-    icon: media && text(item.icon),
-    image: media && editorialMedia(item.image_ref, options),
+    icon: text(item.icon),
+    image: editorialMedia(item.image_ref, options),
     emphasis: item.emphasis === true,
     kind: item.kind,
   }))
-  .filter((item) => item.title || item.description || item.image || item.icon);
+  .filter((item) => item.title || item.description || item.image || item.icon || item.eyebrow || item.actions);
 const featured = items.findIndex((item) => item.emphasis);
 const lead = items.findIndex((item) => item.image && item.kind !== 'text');
 const last = items.length - 1;
@@ -42,7 +46,7 @@ const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
 ---
 
 <EditorialFrame {dark}>
-  <div class:list={['ed-empty', single && 'ed-center']}><Copy {fields} {headingId} {headingLevel} /></div>
+  <div class:list={['ed-empty', !media && 'ed-center']}><Copy {fields} {headingId} {headingLevel} /></div>
   {
     items.length > 0 && (
       <div class:list={['tiles', mode]}>
@@ -56,9 +60,14 @@ const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
             ]}
           >
             {item.image && <Media {...item.image} priority={headingLevel === 1 && index === lead} />}
-            {(item.title || item.description || item.icon) && (
+            {(item.title || item.description || item.icon || item.eyebrow || item.actions) && (
               <div class="ms-stack">
                 {item.icon && <Icon value={item.icon} />}
+                {item.eyebrow && (
+                  <p class="ms-eyebrow ms-muted">
+                    <Inline value={item.eyebrow} />
+                  </p>
+                )}
                 {item.title && (
                   <Heading class="ms-item-title">
                     <Inline value={item.title} />
@@ -69,6 +78,7 @@ const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
                     <Inline value={item.description} />
                   </p>
                 )}
+                {item.actions && <Actions fields={item.fields} {options} />}
               </div>
             )}
           </article>

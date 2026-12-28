@@ -12,7 +12,13 @@ const req = (field: Field): Field => ({ ...field, required: true });
 const site = (field: Field): Field => ({ ...field, readOnly: true });
 const choice = (...values: string[]): Field => ({ kind: 'choice', values });
 const group = (fields: Fields): Field => ({ kind: 'group', fields });
-const items = (fields: Fields, min: number, max: number): Field => ({ kind: 'items', fields, min, max });
+const items = (fields: Fields, min: number, max?: number): Field => ({ kind: 'items', fields, min, max });
+// Variants keep the original list limits and saved fields without changing their siblings.
+function withItemFields(base: Fields, fields: Fields, name = 'items'): Fields {
+  const field = base[name];
+  if (field?.kind !== 'items') throw new Error(`Expected an object list for ${name}`);
+  return { ...base, [name]: { ...field, fields: { ...field.fields, ...fields } } };
+}
 const list = (of: 'string' | 'number' | 'image' | 'button', min: number, max: number): Field => ({
   kind: 'list',
   of,
@@ -94,12 +100,18 @@ const gridFeatureRowsFields: Fields = {
   items: req(items({ image_ref: image, title: req(string), description: text, link_ref: req(pageLink) }, 2, 5)),
   media_ref: req(image),
 };
+const projectRowsFields = {
+  ...withItemFields(gridFeatureRowsFields, { tags: list('string', 0, 6) }),
+  media_ref: image,
+  view_all_ref: pageLink,
+};
 const gridIconCardsFields: Fields = {
   heading: string,
   items: req(
     items({ icon: req(string), title: req(string), description: req(text), cta_refs: list('button', 0, 2) }, 2, 6)
   ),
 };
+const iconFeaturesFields = { ...gridIconCardsFields, eyebrow: string, body: text, cta_refs: list('button', 0, 2) };
 const gridImageCardsFields: Fields = {
   heading: string,
   items: req(items({ image_ref: req(image), title: req(string), description: req(text), link_ref: pageLink }, 2, 6)),
@@ -126,8 +138,24 @@ const gridProductCardsFields: Fields = {
   cta_refs: list('button', 0, 1),
 };
 const bentoFeaturesFields: Fields = {
-  items: req(items({ title: req(string), emphasis: boolean, description: req(text) }, 3, 6)),
+  eyebrow: string,
   heading: string,
+  body: text,
+  items: req(
+    items(
+      {
+        title: req(string),
+        emphasis: boolean,
+        description: req(text),
+        eyebrow: string,
+        icon: string,
+        image_ref: image,
+        cta_refs: list('button', 0, 2),
+      },
+      3,
+      6
+    )
+  ),
 };
 const bentoMediaFields: Fields = {
   eyebrow: string,
@@ -154,6 +182,10 @@ const peopleProfileGridFields: Fields = {
     items({ image_ref: req(image), name: req(string), role: req(string), bio: text, link_ref: pageLink }, 2, 8)
   ),
 };
+const teamSocialFields = withItemFields(peopleProfileGridFields, {
+  social_links: items({ platform: string, link_ref: pageLink }, 0, 6),
+});
+const teamHiringFields = { ...teamSocialFields, hiring_heading: string, hiring_body: text };
 const processStepsFields: Fields = {
   eyebrow: string,
   heading: req(string),
@@ -316,27 +348,22 @@ const navigationFeaturedLinksFields: Fields = {
   body: text,
   items: req(items({ label: string, title: req(string), image_ref: image, link_ref: req(pageLink) }, 3, 6)),
 };
+const postMetadata = { author_name: site(string), author_image_ref: site(image), date: site(string) };
+const filterableCardFields: Fields = {
+  image_ref: req(image),
+  category: req(string),
+  title: req(string),
+  description: req(text),
+  link_ref: req(pageLink),
+  ...postMetadata,
+};
+const blogPostFields = { ...filterableCardFields, read_time: site(string) };
 const navigationFilterableGridFields: Fields = {
   eyebrow: string,
   heading: req(string),
   body: text,
   filters: req(list('string', 2, 8)),
-  items: req(
-    items(
-      {
-        image_ref: req(image),
-        category: req(string),
-        title: req(string),
-        description: req(text),
-        link_ref: req(pageLink),
-        author_name: site(string),
-        author_image_ref: site(image),
-        date: site(string),
-      },
-      2,
-      12
-    )
-  ),
+  items: req(items(blogPostFields, 2, 12)),
 };
 const navigationRelatedCardsFields: Fields = {
   eyebrow: string,
@@ -347,6 +374,8 @@ const navigationRelatedCardsFields: Fields = {
   ),
   view_all_ref: pageLink,
 };
+const blogCardsFields = withItemFields(navigationRelatedCardsFields, { category: string, read_time: site(string) });
+const blogAuthorCardsFields = withItemFields(blogCardsFields, postMetadata);
 const locationCardsFields: Fields = {
   eyebrow: string,
   heading: req(string),
@@ -492,6 +521,7 @@ const eventFeaturedListFields: Fields = {
       {
         image_ref: image,
         category: string,
+        status: string,
         date: req(string),
         location: string,
         title: req(string),
@@ -508,6 +538,7 @@ const eventFeaturedListFields: Fields = {
       {
         image_ref: image,
         category: string,
+        status: string,
         date: req(string),
         location: string,
         title: req(string),
@@ -651,13 +682,16 @@ export const v3Catalog = {
     'Blog Post Header / Centered title on background image',
     headerEditorialFields
   ),
-  'header.blog_post_header_title_wide_image_author_row': layout(
-    'Blog Post Header / Title, wide image, author row',
-    headerEditorialFields
-  ),
+  'header.blog_post_header_title_wide_image_author_row': layout('Blog Post Header / Title, wide image, author row', {
+    ...headerEditorialFields,
+    category: string,
+  }),
   'header.image': layout('Image Page Header', headerImageFields),
   'header.centered_text_on_background_image': layout('Header / Centered text on background image', headerImageFields),
-  'header.dark_large_heading_slider_dots': layout('Header / Dark large heading, slider dots', headerImageFields),
+  'header.dark_large_heading_slider_dots': layout('Header / Dark large heading, slider dots', {
+    ...headerImageFields,
+    subheading: string,
+  }),
 
   // text
   'text.article_sidebar': layout('Article with Sidebar', textArticleSidebarFields),
@@ -679,7 +713,11 @@ export const v3Catalog = {
   'text.highlight': layout('Highlight / Callout', { heading: string, text: req(string), attribution: string }),
   'text.rich': layout('Rich Text', { body: req({ kind: 'rich' }), heading: string }),
   'text.two_column': layout('Two-Column Text', textTwoColumnFields),
-  'text.features_split_heading_2_subheadings': layout('Features / Split heading, 2 subheadings', textTwoColumnFields),
+  'text.features_split_heading_2_subheadings': layout('Features / Split heading, 2 subheadings', {
+    ...textTwoColumnFields,
+    eyebrow: string,
+    body: text,
+  }),
 
   // split
   'split.feature_list': layout('Feature List Split', splitFeatureListFields),
@@ -701,10 +739,10 @@ export const v3Catalog = {
     'Features / 2 subheadings, button, image right',
     splitImageTextFields
   ),
-  'split.features_2x2_icon_features_image_right': layout(
-    'Features / 2x2 icon features, image right',
-    splitImageTextFields
-  ),
+  'split.features_2x2_icon_features_image_right': layout('Features / 2x2 icon features, image right', {
+    ...withItemFields(splitImageTextFields, { cta_refs: list('button', 0, 1) }, 'extras'),
+    heading: string,
+  }),
   'split.features_icon_text_left_image_right': layout('Features / Icon, text left, image right', splitImageTextFields),
   'split.features_text_logo_row_image_right': layout('Features / Text, logo row, image right', splitImageTextFields),
   'split.features_text_with_2_stats_image_right': layout(
@@ -728,22 +766,37 @@ export const v3Catalog = {
   'grid.features_5_text_cards_row': layout('Features / 5 text cards row', gridCardsFields),
   'grid.features_8_text_cards_view_all': layout('Features / 8 text cards, view all', gridCardsFields),
   'grid.feature_rows': layout('Feature Rows', gridFeatureRowsFields),
-  'grid.portfolio_project_rows_image_left': layout('Portfolio / Project rows, image left', gridFeatureRowsFields),
-  'grid.portfolio_project_rows_image_right': layout('Portfolio / Project rows, image right', gridFeatureRowsFields),
+  'grid.portfolio_project_rows_image_left': layout('Portfolio / Project rows, image left', projectRowsFields),
+  'grid.portfolio_project_rows_image_right': layout('Portfolio / Project rows, image right', projectRowsFields),
   'grid.icon_cards': layout('Icon Card Grid', gridIconCardsFields),
-  'grid.features_image_left_6_icon_items': layout('Features / Image left, 6 icon items', gridIconCardsFields),
+  'grid.features_image_left_6_icon_items': layout('Features / Image left, 6 icon items', {
+    ...gridIconCardsFields,
+    eyebrow: string,
+    image_ref: image,
+    caption: string,
+  }),
   'grid.features_split_heading_2_icon_features': layout(
     'Features / Split heading, 2 icon features',
-    gridIconCardsFields
+    iconFeaturesFields
   ),
-  'grid.features_text_left_2x2_icon_features': layout('Features / Text left, 2x2 icon features', gridIconCardsFields),
+  'grid.features_text_left_2x2_icon_features': layout('Features / Text left, 2x2 icon features', iconFeaturesFields),
   'grid.image_cards': layout('Image Card Grid', gridImageCardsFields),
-  'grid.features_2_image_cards_with_buttons': layout('Features / 2 image cards with buttons', gridImageCardsFields),
+  'grid.features_2_image_cards_with_buttons': layout('Features / 2 image cards with buttons', {
+    ...withItemFields(gridImageCardsFields, { eyebrow: string, cta_refs: list('button', 0, 2) }),
+    eyebrow: string,
+    body: text,
+  }),
   'grid.features_2_image_columns_no_heading': layout('Features / 2 image columns, no heading', gridImageCardsFields),
   'grid.gallery_2_column_image_cards': layout('Gallery / 2-column image cards', gridImageCardsFields),
   'grid.link_tiles': layout('Link Tile Grid', gridLinkTilesFields),
-  'grid.directory_2_column_linked_item_list': layout('Directory / 2-column linked item list', gridLinkTilesFields),
-  'grid.features_6_dark_tiles_view_all': layout('Features / 6 dark tiles, view all', gridLinkTilesFields),
+  'grid.directory_2_column_linked_item_list': layout(
+    'Directory / 2-column linked item list',
+    withItemFields(gridLinkTilesFields, { description: text })
+  ),
+  'grid.features_6_dark_tiles_view_all': layout('Features / 6 dark tiles, view all', {
+    ...withItemFields(gridLinkTilesFields, { category: string }),
+    view_all_ref: pageLink,
+  }),
   'grid.product_cards': layout('Product Cards', gridProductCardsFields),
   'grid.features_filter_tabs_6_product_cards': layout(
     'Features / Filter tabs, 6 product cards',
@@ -816,17 +869,24 @@ export const v3Catalog = {
     credentials: list('string', 0, 3),
     cta_refs: list('button', 0, 1),
   }),
-  'people.profile_grid': layout('Profile Grid', peopleProfileGridFields),
-  'people.team_3_photo_cards_dark_promo_card': layout('Team / 3 photo cards, dark promo card', peopleProfileGridFields),
-  'people.team_4_column_photo_grid': layout('Team / 4-column photo grid', peopleProfileGridFields),
-  'people.team_8_avatar_members_hiring_cta': layout('Team / 8 avatar members, hiring CTA', peopleProfileGridFields),
-  'people.team_avatar_slider_hiring_cta': layout('Team / Avatar slider, hiring CTA', peopleProfileGridFields),
-  'people.team_dark_3_photo_cards_feature_card': layout(
-    'Team / Dark, 3 photo cards, feature card',
-    peopleProfileGridFields
-  ),
-  'people.team_photo_card_slider_hiring_cta': layout('Team / Photo card slider, hiring CTA', peopleProfileGridFields),
-  'people.team_text_left_2x2_avatar_grid': layout('Team / Text left, 2x2 avatar grid', peopleProfileGridFields),
+  'people.profile_grid': layout('Profile Grid', { ...peopleProfileGridFields, view_all_ref: pageLink }),
+  'people.team_3_photo_cards_dark_promo_card': layout('Team / 3 photo cards, dark promo card', {
+    ...peopleProfileGridFields,
+    promo_eyebrow: string,
+    promo_heading: string,
+    view_all_ref: pageLink,
+  }),
+  'people.team_4_column_photo_grid': layout('Team / 4-column photo grid', teamSocialFields),
+  'people.team_8_avatar_members_hiring_cta': layout('Team / 8 avatar members, hiring CTA', teamHiringFields),
+  'people.team_avatar_slider_hiring_cta': layout('Team / Avatar slider, hiring CTA', teamHiringFields),
+  'people.team_dark_3_photo_cards_feature_card': layout('Team / Dark, 3 photo cards, feature card', {
+    ...peopleProfileGridFields,
+    feature_heading: string,
+    feature_body: text,
+    feature_image_ref: image,
+  }),
+  'people.team_photo_card_slider_hiring_cta': layout('Team / Photo card slider, hiring CTA', teamHiringFields),
+  'people.team_text_left_2x2_avatar_grid': layout('Team / Text left, 2x2 avatar grid', teamSocialFields),
   'people.profile_list': layout('Profile List', {
     eyebrow: string,
     heading: req(string),
@@ -935,7 +995,13 @@ export const v3Catalog = {
     eyebrow: string,
     heading: req(string),
     body: text,
-    items: req(items({ before: req(string), after: req(string), caption: string }, 1, 4)),
+    items: req(
+      items(
+        { before: req(string), after: req(string), caption: string, before_image_ref: image, after_image_ref: image },
+        1,
+        4
+      )
+    ),
   }),
   'proof.credential_grid': layout('Credentials / Awards Grid', {
     eyebrow: string,
@@ -947,11 +1013,23 @@ export const v3Catalog = {
   'proof.stats_split_heading_3_stats_row': layout('Stats / Split heading, 3 stats row', proofKpiStripFields),
   'proof.stats_text_left_2x2_stats': layout('Stats / Text left, 2x2 stats', proofKpiStripFields),
   'proof.logo_wall': layout('Logo Wall', proofLogoWallFields),
-  'proof.logo_6_logo_cards_with_text': layout('Logo / 6 logo cards with text', proofLogoWallFields),
+  'proof.logo_6_logo_cards_with_text': layout('Logo / 6 logo cards with text', {
+    ...proofLogoWallFields,
+    eyebrow: string,
+    body: text,
+    view_all_ref: pageLink,
+  }),
   'proof.logo_single_row_logo_strip': layout('Logo / Single-row logo strip', proofLogoWallFields),
-  'proof.logo_text_left_logo_grid_right': layout('Logo / Text left, logo grid right', proofLogoWallFields),
+  'proof.logo_text_left_logo_grid_right': layout('Logo / Text left, logo grid right', {
+    ...proofLogoWallFields,
+    body: text,
+    cta_refs: list('button', 0, 2),
+  }),
   'proof.rating_cards': layout('Rating Cards', proofRatingCardsFields),
-  'proof.stats_dark_rating_strip_4_items': layout('Stats / Dark rating strip, 4 items', proofRatingCardsFields),
+  'proof.stats_dark_rating_strip_4_items': layout(
+    'Stats / Dark rating strip, 4 items',
+    withItemFields(proofRatingCardsFields, { logo_ref: image })
+  ),
   'proof.results_highlight': layout('Results Highlight', {
     eyebrow: string,
     value: req(string),
@@ -960,7 +1038,10 @@ export const v3Catalog = {
   }),
   'proof.stat_cards': layout('Stat Cards with Intro', proofStatCardsFields),
   'proof.features_split_heading_2_stats': layout('Features / Split heading, 2 stats', proofStatCardsFields),
-  'proof.stats_2x2_large_stat_tiles_buttons': layout('Stats / 2x2 large stat tiles, buttons', proofStatCardsFields),
+  'proof.stats_2x2_large_stat_tiles_buttons': layout(
+    'Stats / 2x2 large stat tiles, buttons',
+    withItemFields(proofStatCardsFields, { category: string })
+  ),
   'proof.stats_text_left_2_stacked_stats': layout('Stats / Text left, 2 stacked stats', proofStatCardsFields),
   'proof.stats_text_left_2_stat_cards': layout('Stats / Text left, 2 stat cards', proofStatCardsFields),
   'proof.trust_bar': layout('Trust Bar', { items: req(list('string', 3, 4)) }),
@@ -974,46 +1055,88 @@ export const v3Catalog = {
   'testimonial.3_quotes_logos_below': layout('Testimonial / 3 quotes, logos below', testimonialCardsFields),
   'testimonial.4_short_quote_cards': layout('Testimonial / 4 short quote cards', testimonialCardsFields),
   'testimonial.masonry_grid_6_cards': layout('Testimonial / Masonry grid, 6 cards', testimonialCardsFields),
-  'testimonial.rating_cards_3_quote_cards': layout('Testimonial / Rating cards, 3 quote cards', testimonialCardsFields),
-  'testimonial.text_left_stacked_cards_right': layout(
-    'Testimonial / Text left, stacked cards right',
-    testimonialCardsFields
-  ),
+  'testimonial.rating_cards_3_quote_cards': layout('Testimonial / Rating cards, 3 quote cards', {
+    ...testimonialCardsFields,
+    rating_cards: items({ rating: number, name: string, category: string, cta_refs: list('button', 0, 1) }, 1, 4),
+    view_all_ref: pageLink,
+  }),
+  'testimonial.text_left_stacked_cards_right': layout('Testimonial / Text left, stacked cards right', {
+    ...testimonialCardsFields,
+    cta_refs: list('button', 0, 2),
+  }),
   'testimonial.carousel': layout('Review Carousel', testimonialCarouselFields),
-  'testimonial.text_left_card_slider_right': layout(
-    'Testimonial / Text left, card slider right',
-    testimonialCarouselFields
-  ),
-  'testimonial.case_study': layout('Case Study Highlight', testimonialCaseStudyFields),
-  'testimonial.case_study_card_slider': layout('Testimonial / Case study card slider', testimonialCaseStudyFields),
+  'testimonial.text_left_card_slider_right': layout('Testimonial / Text left, card slider right', {
+    ...withItemFields(testimonialCarouselFields, { rating: number }),
+    body: text,
+  }),
+  'testimonial.case_study': layout('Case Study Highlight', { ...testimonialCaseStudyFields, caption: string }),
+  'testimonial.case_study_card_slider': layout('Testimonial / Case study card slider', {
+    ...testimonialCaseStudyFields,
+    image_ref: image,
+    items: items(
+      { logo_ref: image, quote: text, image_ref: image, name: string, role: string, link_ref: pageLink },
+      2,
+      8
+    ),
+  }),
   'testimonial.featured': layout('Featured Testimonial', testimonialFeaturedFields),
-  'testimonial.dark_heading_left_quote_right': layout(
-    'Testimonial / Dark, heading left, quote right',
-    testimonialFeaturedFields
-  ),
-  'testimonial.featured_quote_quote_list': layout(
-    'Testimonial / Featured quote, quote list',
-    testimonialFeaturedFields
-  ),
+  'testimonial.dark_heading_left_quote_right': layout('Testimonial / Dark, heading left, quote right', {
+    ...testimonialFeaturedFields,
+    eyebrow: string,
+    heading: string,
+    body: text,
+    cta_refs: list('button', 0, 1),
+  }),
+  'testimonial.featured_quote_quote_list': layout('Testimonial / Featured quote, quote list', {
+    ...testimonialFeaturedFields,
+    eyebrow: string,
+    heading: string,
+    items: items({ quote: text, name: string, role: string }, 1, 6),
+  }),
 
   // media
-  'media.before_after': layout('Before / After Media', mediaBeforeAfterFields),
-  'media.portfolio_4_image_pair_project_cards': layout(
-    'Portfolio / 4 image-pair project cards',
-    mediaBeforeAfterFields
+  'media.before_after': layout(
+    'Before / After Media',
+    withItemFields(mediaBeforeAfterFields, {
+      before_eyebrow: string,
+      before_caption: string,
+      after_eyebrow: string,
+      after_caption: string,
+    })
   ),
+  'media.portfolio_4_image_pair_project_cards': layout('Portfolio / 4 image-pair project cards', {
+    ...withItemFields(mediaBeforeAfterFields, { category: string, heading: string, body: text }),
+    view_all_ref: pageLink,
+  }),
   'media.carousel': layout('Media Carousel', mediaCarouselFields),
   'media.gallery_text_left_large_image_slider': layout('Gallery / Text left, large image slider', mediaCarouselFields),
   'media.gallery': layout('Image Gallery', mediaGalleryFields),
   'media.gallery_3_images_in_a_row': layout('Gallery / 3 images in a row', mediaGalleryFields),
   'media.gallery_6_images_3_columns': layout('Gallery / 6 images, 3 columns', mediaGalleryFields),
-  'media.social_feed': layout('Social Feed', { profile_ref: req(pageLink), button_label: string }),
+  'media.social_feed': layout('Social Feed', {
+    profile_ref: req(pageLink),
+    button_label: string,
+    image_ref: image,
+    name: string,
+    username: string,
+    posts_count: number,
+    followers_count: number,
+    following_count: number,
+    posts: items({ image_ref: image, link_ref: pageLink }, 0, 6),
+  }),
   'media.video': layout('Featured Video', mediaVideoFields),
-  'media.features_dark_media_2_captions': layout('Features / Dark media, 2 captions', mediaVideoFields),
+  'media.features_dark_media_2_captions': layout('Features / Dark media, 2 captions', {
+    ...mediaVideoFields,
+    heading: string,
+    captions: items({ heading: string, body: text }, 2, 2),
+  }),
 
   // pricing
   'pricing.cards': layout('Pricing Cards', pricingCardsFields),
-  'pricing.3_plans_monthly_yearly_toggle': layout('Pricing / 3 plans, monthly-yearly toggle', pricingCardsFields),
+  'pricing.3_plans_monthly_yearly_toggle': layout(
+    'Pricing / 3 plans, monthly-yearly toggle',
+    withItemFields(pricingCardsFields, { yearly_price: string, description: text })
+  ),
   'pricing.4_plan_cards': layout('Pricing / 4 plan cards', pricingCardsFields),
   'pricing.comparison': layout('Pricing Comparison', {
     eyebrow: string,
@@ -1074,132 +1197,107 @@ export const v3Catalog = {
     body: text,
     items: req(items({ title: req(string), body: req(text) }, 3, 12)),
     cta_refs: list('button', 0, 1),
+    view_all_ref: pageLink,
   }),
   'interaction.tabs': layout('Tabs', interactionTabsFields),
   'interaction.timeline_date_tabs_content_and_image': layout(
     'Timeline / Date tabs, content and image',
-    interactionTabsFields
+    withItemFields(interactionTabsFields, { date: string })
   ),
 
   // navigation
   'navigation.category_list': layout('Categorized Links', navigationCategoryListFields),
-  'navigation.directory_card_grid_link_columns': layout(
-    'Directory / Card grid, link columns',
-    navigationCategoryListFields
-  ),
+  'navigation.directory_card_grid_link_columns': layout('Directory / Card grid, link columns', {
+    ...navigationCategoryListFields,
+    cards: items({ image_ref: image, title: string, description: text, link_ref: pageLink }, 1, 6),
+  }),
   'navigation.featured_links': layout('Featured Navigation', navigationFeaturedLinksFields),
   'navigation.directory_heading_left_link_list_right': layout(
     'Directory / Heading left, link list right',
-    navigationFeaturedLinksFields
+    withItemFields(navigationFeaturedLinksFields, { description: text })
   ),
-  'navigation.features_image_left_linked_list_right': layout(
-    'Features / Image left, linked list right',
-    navigationFeaturedLinksFields
-  ),
+  'navigation.features_image_left_linked_list_right': layout('Features / Image left, linked list right', {
+    ...withItemFields(navigationFeaturedLinksFields, { description: text }),
+    image_ref: image,
+  }),
   'navigation.featured_list': layout('Featured Post with List', {
     eyebrow: string,
     heading: req(string),
     body: text,
     featured_heading: string,
     latest_heading: string,
-    featured: req(
-      group({
-        image_ref: req(image),
-        category: req(string),
-        title: req(string),
-        description: req(text),
-        link_ref: req(pageLink),
-        author_name: site(string),
-        author_image_ref: site(image),
-        date: site(string),
-      })
-    ),
-    items: req(
-      items(
-        {
-          image_ref: req(image),
-          category: req(string),
-          title: req(string),
-          description: req(text),
-          link_ref: req(pageLink),
-          author_name: site(string),
-          author_image_ref: site(image),
-          date: site(string),
-        },
-        3,
-        3
-      )
-    ),
-    latest: req(
-      items(
-        {
-          image_ref: req(image),
-          category: req(string),
-          title: req(string),
-          description: req(text),
-          link_ref: req(pageLink),
-          author_name: site(string),
-          author_image_ref: site(image),
-          date: site(string),
-        },
-        2,
-        6
-      )
-    ),
+    featured: req(group(blogPostFields)),
+    items: req(items(blogPostFields, 3, 3)),
+    latest: req(items(blogPostFields, 2, 6)),
   }),
   'navigation.filterable_grid': layout('Filterable Collection', navigationFilterableGridFields),
-  'navigation.blog_featured_post_filter_tabs_grid': layout(
-    'Blog / Featured post, filter tabs, grid',
-    navigationFilterableGridFields
-  ),
+  'navigation.blog_featured_post_filter_tabs_grid': layout('Blog / Featured post, filter tabs, grid', {
+    ...navigationFilterableGridFields,
+    featured: group({
+      image_ref: image,
+      category: string,
+      title: string,
+      description: text,
+      link_ref: pageLink,
+      ...postMetadata,
+      read_time: site(string),
+    }),
+  }),
   'navigation.blog_filter_tabs_3_column_grid_read_more': layout(
     'Blog / Filter tabs, 3-column grid, read more',
     navigationFilterableGridFields
   ),
-  'navigation.directory_filter_sidebar_card_grid': layout(
-    'Directory / Filter sidebar, card grid',
-    navigationFilterableGridFields
-  ),
+  'navigation.directory_filter_sidebar_card_grid': layout('Directory / Filter sidebar, card grid', {
+    ...navigationFilterableGridFields,
+    filters: list('string', 0, 8),
+    items: req(items({ ...filterableCardFields, tag: string, eyebrow: string }, 2, 12)),
+    cta_refs: list('button', 0, 1),
+    toggles: items({ label: string }, 0, 4),
+    filter_groups: items({ label: string, items: items({ label: string, count: number }, 0) }, 0, 6),
+    toolbar_heading: string,
+    toolbar_links: items({ label: string, link_ref: pageLink }, 0, 4),
+  }),
   'navigation.related_cards': layout('Related Content Cards', navigationRelatedCardsFields),
-  'navigation.blog_2_posts_with_author_view_all': layout(
-    'Blog / 2 posts with author, view all',
-    navigationRelatedCardsFields
-  ),
-  'navigation.blog_3_bordered_post_cards': layout('Blog / 3 bordered post cards', navigationRelatedCardsFields),
-  'navigation.blog_3_posts_read_more_view_all': layout(
-    'Blog / 3 posts, read more, view all',
-    navigationRelatedCardsFields
-  ),
-  'navigation.blog_3_posts_with_author_view_all': layout(
-    'Blog / 3 posts with author, view all',
-    navigationRelatedCardsFields
-  ),
-  'navigation.blog_heading_left_post_list_right': layout(
-    'Blog / Heading left, post list right',
-    navigationRelatedCardsFields
-  ),
+  'navigation.blog_2_posts_with_author_view_all': layout('Blog / 2 posts with author, view all', blogAuthorCardsFields),
+  'navigation.blog_3_bordered_post_cards': layout('Blog / 3 bordered post cards', blogCardsFields),
+  'navigation.blog_3_posts_read_more_view_all': layout('Blog / 3 posts, read more, view all', blogCardsFields),
+  'navigation.blog_3_posts_with_author_view_all': layout('Blog / 3 posts with author, view all', blogAuthorCardsFields),
+  'navigation.blog_heading_left_post_list_right': layout('Blog / Heading left, post list right', blogCardsFields),
 
   // location
   'location.cards': layout('Location Cards', locationCardsFields),
-  'location.contact_2_dark_location_cards': layout('Contact / 2 dark location cards', locationCardsFields),
-  'location.contact_4_location_cards_view_all': layout('Contact / 4 location cards, view all', locationCardsFields),
-  'location.contact_details': layout('Location Contact Panel', locationContactDetailsFields),
-  'location.directory_contact_card_image_right': layout(
-    'Directory / Contact card, image right',
-    locationContactDetailsFields
+  'location.contact_2_dark_location_cards': layout(
+    'Contact / 2 dark location cards',
+    withItemFields(locationCardsFields, { description: text })
   ),
-  'location.coverage': layout('Service Area Coverage', locationCoverageFields),
-  'location.directory_chip_list_image_right': layout('Directory / Chip list, image right', locationCoverageFields),
+  'location.contact_4_location_cards_view_all': layout('Contact / 4 location cards, view all', {
+    ...locationCardsFields,
+    view_all_ref: pageLink,
+  }),
+  'location.contact_details': layout(
+    'Location Contact Panel',
+    withItemFields(locationContactDetailsFields, { description: text })
+  ),
+  'location.directory_contact_card_image_right': layout('Directory / Contact card, image right', {
+    ...locationContactDetailsFields,
+    image_ref: image,
+    view_all_ref: pageLink,
+  }),
+  'location.coverage': layout('Service Area Coverage', withItemFields(locationCoverageFields, { count: number })),
+  'location.directory_chip_list_image_right': layout('Directory / Chip list, image right', {
+    ...locationCoverageFields,
+    image_ref: image,
+  }),
   'location.directory_location_chip_grid': layout('Directory / Location chip grid', locationCoverageFields),
-  'location.features_dark_heading_left_tag_chips': layout(
-    'Features / Dark, heading left, tag chips',
-    locationCoverageFields
-  ),
+  'location.features_dark_heading_left_tag_chips': layout('Features / Dark, heading left, tag chips', {
+    ...locationCoverageFields,
+    cta_refs: list('button', 0, 1),
+  }),
   'location.map_details': layout('Map + Location Details', {
     eyebrow: string,
     heading: req(string),
     body: text,
-    address: req(text),
+    address: text,
     phone: string,
     hours: req(items({ day: req(string), time: req(string) }, 1, 8)),
     cta_refs: req(list('button', 1, 2)),
@@ -1212,6 +1310,7 @@ export const v3Catalog = {
     heading: req(string),
     body: text,
     embed_ref: req(choice('booking_tool')),
+    cta_refs: list('button', 0, 1),
   }),
   'conversion.contact_options': layout('Contact Options', {
     eyebrow: string,
@@ -1226,7 +1325,13 @@ export const v3Catalog = {
     ),
   }),
   'conversion.cta_band': layout('CTA Band', conversionCtaBandFields),
-  'conversion.cta_banner_card_contact_details': layout('CTA / Banner card, contact details', conversionCtaBandFields),
+  'conversion.cta_banner_card_contact_details': layout('CTA / Banner card, contact details', {
+    ...conversionCtaBandFields,
+    contact_name: string,
+    phone: string,
+    email: string,
+    address: text,
+  }),
   'conversion.cta_centered_text_and_buttons': layout('CTA / Centered text and buttons', conversionCtaBandFields),
   'conversion.cta_centered_text_on_background_image': layout(
     'CTA / Centered text on background image',
@@ -1264,7 +1369,7 @@ export const v3Catalog = {
   ),
   'conversion.contact_full_form_details_column_right': layout(
     'Contact / Full form, details column right',
-    conversionLeadFormFields
+    withItemFields(conversionLeadFormFields, { description: text, link_ref: pageLink }, 'details')
   ),
   'conversion.contact_full_form_single_column': layout('Contact / Full form, single column', conversionLeadFormFields),
   'conversion.contact_map_left_short_form_right': layout(
@@ -1272,10 +1377,12 @@ export const v3Catalog = {
     conversionLeadFormFields
   ),
   'conversion.multi_step_form': layout('Multi-step Form', conversionMultiStepFormFields),
-  'conversion.multi_form_dark_header_card_tabbed_form': layout(
-    'Multi Form / Dark header card, tabbed form',
-    conversionMultiStepFormFields
-  ),
+  'conversion.multi_form_dark_header_card_tabbed_form': layout('Multi Form / Dark header card, tabbed form', {
+    ...conversionMultiStepFormFields,
+    heading: string,
+    subheading: string,
+    body: text,
+  }),
   'conversion.multi_form_form_left_image_right_numbered_steps': layout(
     'Multi Form / Form left, image right, numbered steps',
     conversionMultiStepFormFields
@@ -1290,7 +1397,10 @@ export const v3Catalog = {
   ),
   'conversion.multi_form_modal_survey_steps': layout('Multi Form / Modal survey steps', conversionMultiStepFormFields),
   'conversion.split_cta': layout('Split CTA', conversionSplitCtaFields),
-  'conversion.cta_image_and_text_card': layout('CTA / Image and text card', conversionSplitCtaFields),
+  'conversion.cta_image_and_text_card': layout('CTA / Image and text card', {
+    ...conversionSplitCtaFields,
+    eyebrow: string,
+  }),
   'conversion.cta_text_left_full_bleed_image_right': layout(
     'CTA / Text left, full-bleed image right',
     conversionSplitCtaFields
@@ -1314,7 +1424,10 @@ export const v3Catalog = {
   'event.3_cards_with_date_badge_centered': layout('Event / 3 cards with date badge, centered', eventCardsFields),
   'event.3_date_badge_cards_view_all': layout('Event / 3 date-badge cards, view all', eventCardsFields),
   'event.event_card_slider': layout('Event / Event card slider', eventCardsFields),
-  'event.text_left_4_dark_cards': layout('Event / Text left, 4 dark cards', eventCardsFields),
+  'event.text_left_4_dark_cards': layout('Event / Text left, 4 dark cards', {
+    ...withItemFields(eventCardsFields, { date: string, link_ref: pageLink }),
+    subheading: string,
+  }),
   'event.featured_list': layout('Featured Event with List', eventFeaturedListFields),
   'event.event_header_featured_event_side_list': layout(
     'Event Header / Featured event, side list',
@@ -1322,7 +1435,7 @@ export const v3Catalog = {
   ),
   'event.event_header_featured_webinar_webinar_list': layout(
     'Event Header / Featured webinar, webinar list',
-    eventFeaturedListFields
+    withItemFields(withItemFields(eventFeaturedListFields, { duration: string }), { duration: string }, 'featured')
   ),
   'event.header': layout('Event Page Top', eventHeaderFields),
   'event.event_item_header_centered_countdown_and_signup': layout(
@@ -1331,7 +1444,7 @@ export const v3Catalog = {
   ),
   'event.event_item_header_details_left_registration_form': layout(
     'Event Item Header / Details left, registration form',
-    eventHeaderFields
+    { ...eventHeaderFields, starts_at: string, location: string, speakers: string }
   ),
   'event.event_item_header_signup_left_countdown_right': layout(
     'Event Item Header / Signup left, countdown right',
@@ -1339,7 +1452,10 @@ export const v3Catalog = {
   ),
   'event.list': layout('Event List', eventListFields),
   'event.filter_tabs_bordered_date_rows': layout('Event / Filter tabs, bordered date rows', eventListFields),
-  'event.filter_tabs_webinar_list': layout('Event / Filter tabs, webinar list', eventListFields),
+  'event.filter_tabs_webinar_list': layout(
+    'Event / Filter tabs, webinar list',
+    withItemFields(eventListFields, { duration: string })
+  ),
   'event.schedule': layout('Event Schedule', {
     eyebrow: string,
     heading: req(string),

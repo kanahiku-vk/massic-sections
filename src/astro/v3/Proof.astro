@@ -10,6 +10,7 @@ import Frame from './EvidenceFrame.astro';
 import SplitIntro from './EvidenceIntro.astro';
 import Stars from './EvidenceStars.astro';
 import { asset, display, lines, rating } from './Evidence.ts';
+import { href } from './Collection.ts';
 type Props = SectionProps & { id: string };
 const { id, section, options, headingId, headingLevel } = Astro.props;
 const fields = object(section.fields);
@@ -39,13 +40,23 @@ const split = ['credentials', 'row', 'ruled'].includes(mode);
 const logos = ['wall', 'logos', 'strip', 'logo-grid'].includes(mode);
 const ratings = ['ratings', 'dark'].includes(mode);
 const card = ['logos', 'ratings', 'cards', 'tinted'].includes(mode);
-const center = (!side && logos) || ['ratings', 'kpi', 'tiles', 'result'].includes(mode);
+const center = ['wall', 'strip', 'ratings', 'kpi', 'tiles', 'result'].includes(mode);
 const trust = lines(fields.items);
+const pairs = (item: typeof fields) =>
+  ['before', 'after'].filter((key) => display(item[key]) || asset(item[`${key}_image_ref`], options));
 const items = (mode === 'pairs' && !Array.isArray(fields.items) ? [fields] : records(fields.items)).filter((item) => {
-  if (mode === 'pairs') return display(item.before) || display(item.after) || text(item.caption);
+  if (mode === 'pairs') return pairs(item).length || text(item.caption);
   if (ratings)
-    return text(item.platform) || rating(item.rating) || display(item.review_count) || text(item.description);
+    return (
+      text(item.platform) ||
+      rating(item.rating) ||
+      display(item.review_count) ||
+      text(item.description) ||
+      asset(item.logo_ref, options)
+    );
   return (
+    text(item.category) ||
+    text(item.icon) ||
     display(item.value) ||
     text(item.title) ||
     text(item.name) ||
@@ -106,29 +117,30 @@ const Title = headingLevel === 1 ? 'h1' : 'h2';
         {split ? (
           <SplitIntro {fields} {options} {headingId} {headingLevel} />
         ) : (
-          <div class="ms-stack ev-empty">
+          <div class:list={[mode === 'logos' ? 'ev-row' : 'ms-stack', 'ev-empty']}>
             <Copy {fields} {headingId} {headingLevel} />
+            {mode === 'logos' && href(fields.view_all_ref) && (
+              <Link value={fields.view_all_ref} label="View all" variant="secondary" {options} />
+            )}
             {side && <Actions {fields} {options} />}
           </div>
         )}
         {mode === 'pairs'
           ? items.map((item) => (
               <figure class="ms-stack">
-                {(display(item.before) || display(item.after)) && (
-                  <div class="pair">
-                    {['before', 'after'].map(
-                      (key) =>
-                        display(item[key]) && (
-                          <div class="tint">
-                            <p class="ms-small ms-muted">{key === 'before' ? 'Before' : 'After'}</p>
-                            <p class="ms-stat">
-                              <Inline value={display(item[key])} />
-                            </p>
-                          </div>
-                        )
-                    )}
-                  </div>
-                )}
+                <div class="pair ev-empty">
+                  {pairs(item).map((key) => (
+                    <div class="tint ms-stack">
+                      <Media value={item[`${key}_image_ref`]} resolveAsset={options?.resolveAsset} />
+                      <p class="ms-small ms-muted">{key === 'before' ? 'Before' : 'After'}</p>
+                      {display(item[key]) && (
+                        <p class="ms-stat">
+                          <Inline value={display(item[key])} />
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
                 {text(item.caption) && (
                   <figcaption class="ms-muted ms-small">
                     <Inline value={item.caption} />
@@ -165,6 +177,20 @@ const Title = headingLevel === 1 ? 'h1' : 'h2';
                         (mode === 'tiles' || mode === 'tinted') && 'tint',
                       ]}
                     >
+                      {(item.logo_ref || (logos && text(item.name))) && (
+                        <div class:list={[logos && mode !== 'logos' ? 'ev-row' : 'ms-stack']}>
+                          {item.logo_ref && (
+                            <div class="ev-logo">
+                              <Media value={item.logo_ref} resolveAsset={options?.resolveAsset} />
+                            </div>
+                          )}
+                          {logos && text(item.name) && (
+                            <strong>
+                              <Inline value={item.name} />
+                            </strong>
+                          )}
+                        </div>
+                      )}
                       {ratings ? (
                         <Fragment>
                           {text(item.platform) && <Link value={item.link_ref} label={text(item.platform)} {options} />}
@@ -178,12 +204,12 @@ const Title = headingLevel === 1 ? 'h1' : 'h2';
                         </Fragment>
                       ) : (
                         <Fragment>
-                          {item.logo_ref && (
-                            <div class="ev-logo">
-                              <Media value={item.logo_ref} resolveAsset={options?.resolveAsset} />
-                            </div>
-                          )}
                           <Icon value={item.icon} />
+                          {text(item.category) && (
+                            <p class="ms-small ms-muted">
+                              <Inline value={item.category} />
+                            </p>
+                          )}
                           {display(item.value) && (
                             <p class="ms-stat">
                               <Inline value={display(item.value)} />
@@ -199,7 +225,7 @@ const Title = headingLevel === 1 ? 'h1' : 'h2';
                               <Inline value={item.title} />
                             </h3>
                           )}
-                          {text(item.name) && (
+                          {!logos && text(item.name) && (
                             <strong>
                               <Inline value={item.name} />
                             </strong>

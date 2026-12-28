@@ -24,7 +24,7 @@ const layouts: Record<string, Layout> = {
   'people.team_4_column_photo_grid': { style: 'photos', columns: 4 },
   'people.team_8_avatar_members_hiring_cta': { style: 'grid', columns: 4, avatar: true },
   'people.team_avatar_slider_hiring_cta': { style: 'slider', avatar: true },
-  'people.team_dark_3_photo_cards_feature_card': { style: 'dark', columns: 4 },
+  'people.team_dark_3_photo_cards_feature_card': { style: 'dark', columns: 3 },
   'people.team_photo_card_slider_hiring_cta': { style: 'slider' },
   'people.team_text_left_2x2_avatar_grid': { style: 'split', columns: 2, avatar: true },
   'people.profile_list': { style: 'list', avatar: true, columns: 1 },
@@ -33,7 +33,9 @@ const { section, id, options, headingId, headingLevel } = Astro.props;
 const fields = object(section.fields);
 const { style, avatar, columns } = layouts[id];
 const list = style === 'list';
-const promo = style === 'promo' || style === 'dark';
+const promo = style === 'promo' && (text(fields.promo_eyebrow) || text(fields.promo_heading));
+const feature = style === 'dark' && picture(fields.feature_image_ref, options);
+const profiles = style === 'promo' || (style === 'grid' && !avatar);
 const split = style === 'split' || list;
 const slider = style === 'slider';
 const credentials = strings(fields.credentials);
@@ -48,7 +50,7 @@ const members = records(fields.items)
   }))
   .filter(
     ({ item, image, bio, socials, url }) =>
-      image || text(item.name) || text(item.role) || bio.length || (list ? socials.length : url)
+      image || text(item.name) || text(item.role) || bio.length || socials.length || (!list && url)
   );
 const intro = { fields, headingId, headingLevel };
 const Heading = headingLevel === 1 || !text(fields.heading) ? 'h2' : 'h3';
@@ -85,25 +87,16 @@ const Team = slider ? Track : 'div';
         </div>
       </div>
     ) : (
-      <div class:list={['ms-stack ms-panel', split && 'mc-pair split']}>
-        {!promo && (
-          <div class:list={['intro', style === 'photos' ? 'mc-between' : 'ms-stack', avatar && !split && 'mc-center']}>
-            <Copy {...intro} />
-            {(split || style === 'photos') && <Actions {fields} {options} />}
-          </div>
-        )}
+      <div class:list={['ms-stack ms-panel', split && 'mc-pair split', style === 'dark' && 'mc-dark']}>
+        <div class:list={['intro', profiles ? 'mc-between' : 'ms-stack', avatar && !split && 'mc-center']}>
+          <Copy {...intro} />
+          {(split || profiles) && <Actions {fields} {options} />}
+          {profiles && href(fields.view_all_ref) && (
+            <Link value={fields.view_all_ref} label="View all" variant="secondary" {options} />
+          )}
+        </div>
         {(members.length > 0 || promo) && (
-          <Team
-            class:list={['mc-grid', list && 'list', style === 'dark' && 'mc-dark']}
-            data-columns={columns}
-            team={slider || undefined}
-          >
-            {promo && (
-              <aside class:list={['ms-stack ms-panel', style === 'promo' ? 'mc-dark promo' : 'light']}>
-                <Copy {...intro} />
-                <Actions {fields} {options} />
-              </aside>
-            )}
+          <Team class:list={['mc-grid', list && 'list']} data-columns={columns} team={slider || undefined}>
             {members.map(({ item, image, bio, socials, url }) => (
               <article class:list={[list ? 'member-row' : 'ms-stack', avatar && !list && 'mc-center']}>
                 {image && (
@@ -123,33 +116,59 @@ const Team = slider ? Track : 'div';
                     </p>
                   )}
                   <RichText value={bio} />
-                  {list
-                    ? socials.length > 0 && (
-                        <div class="ms-actions">
-                          {socials.map((social) => (
-                            <Link value={social.link_ref} label={text(social.platform)} {options} />
-                          ))}
-                        </div>
-                      )
-                    : url && (
-                        <div>
-                          <a
-                            class:list={[options?.classes?.link || 'ms-link']}
-                            href={url}
-                            aria-label={text(item.name) ? `Read more about ${inlineText(text(item.name))}` : undefined}
-                          >
-                            Read more <span aria-hidden="true">↗</span>
-                          </a>
-                        </div>
-                      )}
+                  {socials.length > 0 && (
+                    <div class="ms-actions">
+                      {socials.map((social) => (
+                        <Link value={social.link_ref} label={text(social.platform)} {options} />
+                      ))}
+                    </div>
+                  )}
+                  {!list && url && (
+                    <div>
+                      <a
+                        class:list={[options?.classes?.link || 'ms-link']}
+                        href={url}
+                        aria-label={text(item.name) ? `Read more about ${inlineText(text(item.name))}` : undefined}
+                      >
+                        Read more <span aria-hidden="true">↗</span>
+                      </a>
+                    </div>
+                  )}
                 </div>
               </article>
             ))}
+            {promo && (
+              <aside class="ms-stack ms-panel mc-dark">
+                {text(fields.promo_eyebrow) && (
+                  <p class="ms-eyebrow">
+                    <Inline value={fields.promo_eyebrow} />
+                  </p>
+                )}
+                {text(fields.promo_heading) && (
+                  <Heading class="ms-item-title">
+                    <Inline value={fields.promo_heading} />
+                  </Heading>
+                )}
+              </aside>
+            )}
           </Team>
         )}
-        {(style === 'grid' || slider) && (
-          <div class:list={['ms-stack', (avatar || !slider) && 'mc-center']}>
-            <Actions {fields} {options} />
+        {!profiles && !split && (
+          <div class:list={[feature && 'mc-pair']}>
+            {feature && (
+              <div class="mc-media">
+                <Media {...feature} />
+              </div>
+            )}
+            <div class="ms-stack">
+              {text(style === 'dark' ? fields.feature_heading : fields.hiring_heading) && (
+                <Heading class="ms-item-title">
+                  <Inline value={style === 'dark' ? fields.feature_heading : fields.hiring_heading} />
+                </Heading>
+              )}
+              <RichText value={prose(style === 'dark' ? fields.feature_body : fields.hiring_body)} />
+              <Actions {fields} {options} />
+            </div>
           </div>
         )}
       </div>
@@ -214,26 +233,6 @@ const Team = slider ? Track : 'div';
     }
     aside {
       container-type: inline-size;
-    }
-    .promo {
-      order: 1;
-      align-content: center;
-    }
-    .light {
-      --_ms-heading: var(--_ms-grey-700);
-      --_ms-text: var(--_ms-grey-700);
-      --_ms-text-muted: var(--_ms-grey-600);
-      --_ms-link: var(--_ms-primary-500);
-      --_ms-link-hover: var(--_ms-primary-700);
-      --_ms-action-secondary-text: var(--_ms-text);
-      --_ms-action-secondary-border: var(--_ms-text);
-      --_ms-action-secondary-text-hover: var(--_ms-text);
-      --_ms-focus: var(--_ms-primary-500);
-      color: var(--_ms-text);
-      background: var(--_ms-surface);
-      border-radius: var(--_ms-radius);
-      padding: var(--_ms-card-padding);
-      align-content: end;
     }
   }
 </style>

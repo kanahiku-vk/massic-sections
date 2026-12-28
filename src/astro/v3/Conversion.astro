@@ -57,6 +57,8 @@ const outerHeading = mode === 'fullDetails' || mode === 'single';
 const full = mode === 'detailsFull' || outerHeading || mode === 'fullDrawer' || mode === 'fullModal';
 const imageFirst = mode === 'imageCard' || mode === 'banner';
 const centered = mode === 'centered' || mode === 'centerOverlay';
+const bannerDetails = ['contact_name', 'phone', 'email', 'address'].filter((key) => text(fields[key]));
+const stepHeading = mode === 'tabbed' && text(fields.heading);
 ---
 
 <Frame>
@@ -94,10 +96,21 @@ const centered = mode === 'centered' || mode === 'centerOverlay';
           ]}
         >
           {stepsImageFirst && <Media value={fields.image_ref} resolveAsset={options?.resolveAsset} framed />}
+          {mode === 'tabbed' && (
+            <div class="eg-dark padded ms-stack eg-empty">
+              <Copy fields={{ heading: fields.heading, eyebrow: fields.eyebrow }} {headingId} {headingLevel} />
+              {text(fields.subheading) && (
+                <p class="ms-subtitle">
+                  <Inline value={fields.subheading} />
+                </p>
+              )}
+              <Body value={fields.body} />
+            </div>
+          )}
           <Steps
             {fields}
-            {headingId}
-            {headingLevel}
+            headingId={stepHeading ? undefined : headingId}
+            headingLevel={stepHeading ? 2 : headingLevel}
             {options}
             indicator={
               mode === 'survey'
@@ -162,7 +175,7 @@ const centered = mode === 'centered' || mode === 'centerOverlay';
             <Copy fields={{ heading: fields.heading, eyebrow: fields.eyebrow }} {headingLevel} {headingId} />
             <div class="ms-stack eg-empty">
               <Body value={fields.body} />
-              {overlay && <Actions {fields} {options} />}
+              <Actions {fields} {options} />
             </div>
           </div>
           {!overlay && <Widget value={fields.embed_ref} {fields} {options} />}
@@ -180,6 +193,7 @@ const centered = mode === 'centered' || mode === 'centerOverlay';
           {(imageFirst || overlay) && (
             <Media value={fields.image_ref} resolveAsset={options?.resolveAsset} framed={!overlay} />
           )}
+          {mode === 'banner' && <Copy {fields} {headingId} {headingLevel} />}
           <div
             class:list={[
               'copy eg-empty',
@@ -187,7 +201,19 @@ const centered = mode === 'centered' || mode === 'centerOverlay';
               mode === 'banner' ? 'eg-wrap eg-between' : 'ms-stack',
             ]}
           >
-            <Copy {fields} {headingId} {headingLevel} />
+            {mode !== 'banner' ? (
+              <Copy {fields} {headingId} {headingLevel} />
+            ) : (
+              bannerDetails.length > 0 && (
+                <address class="ms-small">
+                  {bannerDetails.map((key) => (
+                    <p class:list={[key === 'contact_name' && 'eg-label']}>
+                      <Inline value={fields[key]} />
+                    </p>
+                  ))}
+                </address>
+              )
+            )}
             <Actions {fields} {options} />
           </div>
           {!imageFirst && !overlay && <Media value={fields.image_ref} resolveAsset={options?.resolveAsset} framed />}
@@ -245,6 +271,7 @@ const centered = mode === 'centered' || mode === 'centerOverlay';
       padding: 0;
       gap: 0;
     }
+    .padded,
     .imageCard .copy,
     .bleed .copy {
       padding: var(--_ms-card-padding);

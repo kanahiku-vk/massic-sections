@@ -17,7 +17,7 @@ const label = valid
       <ms-event-clock data-start={start}>
         <time datetime={new Date(start).toISOString()}>{label}</time>
         <div hidden role="timer" aria-label="Time until event" class="eg-wrap">
-          {['Days', 'Hours', 'Minutes', 'Seconds'].map((unit) => (
+          {['Days', 'Hours', 'Min', 'Secs'].map((unit) => (
             <div class="ms-small">
               <strong class="ms-subtitle" />
               {unit}
@@ -39,19 +39,20 @@ const label = valid
           const start = Number(this.dataset.start);
           const countdown = this.querySelector<HTMLElement>('[role=timer]');
           const units = this.querySelectorAll('strong');
-          if (!countdown || units.length !== 4) return;
+          const time = this.querySelector('time');
+          if (!Number.isFinite(start) || !time || !countdown || units.length !== 4) return;
+          time.textContent = new Date(start).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+          countdown.hidden = false;
           const tick = () => {
-            const seconds = Math.ceil((start - Date.now()) / 1000);
-            countdown.hidden = !(seconds > 0);
-            if (countdown.hidden) return;
+            const seconds = Math.max(0, Math.floor((start - Date.now()) / 1000));
             const values = [
               Math.floor(seconds / 86400),
               Math.floor(seconds / 3600) % 24,
               Math.floor(seconds / 60) % 60,
               seconds % 60,
             ];
-            units.forEach((unit, i) => (unit.textContent = String(values[i])));
-            this.timer = window.setTimeout(tick, 1000);
+            units.forEach((unit, i) => (unit.textContent = String(values[i]).padStart(i ? 2 : 1, '0')));
+            if (seconds > 0) this.timer = window.setTimeout(tick, 1000);
           };
           tick();
         }

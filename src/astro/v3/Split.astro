@@ -39,11 +39,12 @@ const entries = records(features || bullets ? fields.items : fields.extras);
 const lead = mode === 'lead' && text(entries[0]?.icon);
 const items = entries
   .map((entry, index) => ({
+    actions: mode === 'grid' && records(entry.cta_refs).length ? entry : undefined,
     icon: lead && index === 0 ? '' : text(entry.icon),
     title: text(entry.title),
     body: text(entry.description) || text(entry.text),
   }))
-  .filter((item) => item.title || item.body || item.icon);
+  .filter((item) => item.title || item.body || item.icon || item.actions);
 const cards = features && !!image;
 const dual = records(fields.items).filter((item) => text(item.heading) || text(item.body) || records(item.body).length);
 const Heading = priority || !text(fields.heading) ? 'h2' : 'h3';
@@ -100,8 +101,8 @@ const Heading = priority || !text(fields.heading) ? 'h2' : 'h3';
                 <li>
                   <div class="entry">
                     <Icon value={item.icon} />
-                    {(item.title || item.body) && (
-                      <div>
+                    {(item.title || item.body || item.actions) && (
+                      <div class:list={[item.actions && 'ms-stack']}>
                         {item.title && (
                           <Heading class="ms-item-title">
                             <Inline value={item.title} />
@@ -112,6 +113,7 @@ const Heading = priority || !text(fields.heading) ? 'h2' : 'h3';
                             <Inline value={item.body} />
                           </p>
                         )}
+                        {item.actions && <Actions fields={item.actions} {options} />}
                       </div>
                     )}
                   </div>

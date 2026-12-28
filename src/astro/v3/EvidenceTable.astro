@@ -90,10 +90,12 @@ function mark(value: string) {
                 </th>
                 {Array.from({ length: width }, (_, i) => {
                   const value = row.cells[i] ?? '';
-                  const symbol = mark(value);
+                  const symbol = pricing ? undefined : mark(value);
                   return (
                     <td>
-                      {symbol ? (
+                      {pricing ? (
+                        value
+                      ) : symbol ? (
                         <span role="img" aria-label={symbol}>
                           {symbol === 'Yes' ? '✓' : '×'}
                         </span>
