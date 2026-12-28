@@ -82,8 +82,8 @@
   },
   "peerDependencies": {
     "astro": ">=5.0.0",
-    "react": "^18.0.0 || ^19.0.0",
-    "sanity": "^3.88.0 || ^4.0.0"
+    "react": "^19.2.2",
+    "sanity": "^6.27.0 || ^7.0.0"
   },
   "peerDependenciesMeta": {
     "astro": {
@@ -113,15 +113,15 @@
     "@astrojs/check": "^0.9.10",
     "@types/mdast": "^4.0.4",
     "@types/node": "^22.10.0",
-    "@types/react": "^18.3.0",
+    "@types/react": "^19.3.0",
     "astro": "^7.2.0",
     "prettier": "^3.10.1",
     "prettier-plugin-astro": "^0.14.1",
     "publint": "^0.3.25",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
-    "sanity": "3.99.0",
-    "styled-components": "^6.1.15",
-    "typescript": "^5.9.3"
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sanity": "^7.1.0",
+    "styled-components": "^6.7.0",
+    "typescript": "^6.0.3"
   }
 }
